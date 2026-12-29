@@ -1,6 +1,7 @@
 import { EXPEDITIONS } from '../config/fishing';
 import { INITIAL_SAVE } from '../config/game';
-import { SAVE_VERSION, type Expedition, type Order, type PlacedBuilding, type SaveData, type TutorialStatus } from '../../shared/save';
+import { GARDEN, KITCHEN, MAX_PLOTS } from '../config/garden';
+import { SAVE_VERSION, type Expedition, type Kitchen, type Order, type PlacedBuilding, type Plot, type SaveData, type TutorialStatus } from '../../shared/save';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isCount = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v) && v >= 0;
@@ -26,6 +27,27 @@ const isOrder = (v: unknown): v is Order =>
   typeof v.customerId === 'string' &&
   Array.isArray(v.lines) &&
   v.lines.every((l) => isRecord(l) && typeof l.speciesId === 'string' && typeof l.form === 'string' && isCount(l.quantity));
+
+const isPlot = (v: unknown): v is Plot =>
+  isRecord(v) && (v.cropId === null || typeof v.cropId === 'string') && isCount(v.plantedAt) && isCount(v.readyAt);
+
+/** Sempre com ao menos os canteiros gratuitos. */
+function garden(v: unknown): Plot[] {
+  const plots = (Array.isArray(v) ? v.filter(isPlot) : []).slice(0, MAX_PLOTS);
+  while (plots.length < GARDEN.freePlots) plots.push({ cropId: null, plantedAt: 0, readyAt: 0 });
+  return plots;
+}
+
+function kitchen(v: unknown): Kitchen {
+  const { stoves, jobs } = isRecord(v) ? v : {};
+  const max = KITCHEN.freeStoves + KITCHEN.extraStoves.length;
+  return {
+    stoves: Number.isInteger(stoves) ? Math.min(max, Math.max(KITCHEN.freeStoves, stoves as number)) : KITCHEN.freeStoves,
+    jobs: Array.isArray(jobs)
+      ? (jobs.filter((j) => isRecord(j) && typeof j.dishId === 'string' && isCount(j.startedAt) && isCount(j.endsAt)) as Kitchen['jobs'])
+      : [],
+  };
+}
 
 const TUTORIAL_STATUS: readonly unknown[] = ['new', 'active', 'done'] satisfies TutorialStatus[];
 
@@ -56,8 +78,10 @@ export function migrateSave(raw: unknown): SaveData | null {
     const played = data.buildings instanceof Array && data.buildings.length > 0;
     const caught = isRecord(data.stats) && Number(data.stats.caught) > 0;
     const experienced = Number(raw.player.totalXp) > INITIAL_SAVE.player.totalXp;
-    data = { ...data, version: SAVE_VERSION, tutorial: played || caught || experienced ? 'done' : 'new' };
+    data = { ...data, version: 6, tutorial: played || caught || experienced ? 'done' : 'new' };
   }
+  // v6 não tinha horta, cozinha nem despensa.
+  if (data.version === 6) data = { ...data, version: SAVE_VERSION, garden: [], kitchen: {}, pantry: {} };
   const { coins, gems, totalXp } = raw.player;
   if (data.version !== SAVE_VERSION || !isCount(coins) || !isCount(totalXp) || !isRecord(data.discovered)) return null;
   return {
@@ -74,7 +98,10 @@ export function migrateSave(raw: unknown): SaveData | null {
     claimedGoals: strings(data.claimedGoals),
     baits: isRecord(data.baits) ? counts(data.baits) : {},
     activeBait: typeof data.activeBait === 'string' ? data.activeBait : null,
-    stats: { caught: 0, sold: 0, orders: 0, expeditions: 0, produced: 0, ...(isRecord(data.stats) ? counts(data.stats) : {}) },
+    stats: { caught: 0, sold: 0, orders: 0, expeditions: 0, produced: 0, harvested: 0, cooked: 0, ...(isRecord(data.stats) ? counts(data.stats) : {}) },
+    garden: garden(data.garden),
+    kitchen: kitchen(data.kitchen),
+    pantry: isRecord(data.pantry) ? counts(data.pantry) : {},
     tutorial: TUTORIAL_STATUS.includes(data.tutorial) ? (data.tutorial as TutorialStatus) : 'done',
   };
 }

@@ -16,6 +16,7 @@ import { mountHud } from '../ui/Hud';
 import { createActions } from './actions';
 import { FishingController } from './FishingController';
 import { lotViews } from './lotViews';
+import { plotViews } from './plotViews';
 import { bindSaveSounds, fishingSounds } from './soundEvents';
 
 /** Raiz de composição: o único lugar que conhece renderização, UI, gameplay e serviços juntos. */
@@ -61,6 +62,7 @@ export async function startGame(
     const now = Date.now();
     village.boat.setAway(remainingMs(store.get(), now) > 0, firstSync);
     village.lots.sync(lotViews(store.get(), now));
+    village.garden.sync(plotViews(store.get(), now));
     village.decorations.sync(store.get().decorations);
     village.residents.setBuilt(store.get().buildings.filter((b) => now >= b.readyAt).map((b) => b.buildingId));
     village.residents.setAlerts(
@@ -83,6 +85,13 @@ export async function startGame(
     zoomIn: () => renderer.controls.zoomBy(step),
     zoomOut: () => renderer.controls.zoomBy(1 / step),
     resetCamera: () => renderer.controls.reset(),
+    approachGarden() {
+      const [a, b] = village.garden.pickables.map((p) => renderer.toScreen(p));
+      if (!a || !b || Math.hypot(a.x - b.x, a.y - b.y) >= CAMERA.minPlotTap) return false;
+      const { u, v, zoom } = CAMERA.gardenView;
+      renderer.controls.focus(u, v, zoom);
+      return true;
+    },
     setPlacing(placing) {
       village.lots.setPlacing(placing);
       const { u, v, zoom } = CAMERA.buildView;
@@ -96,6 +105,8 @@ export async function startGame(
     if (resident && village.residents.greet(resident)) return ui.tapResident(resident);
     const place = renderer.pick(px, py, village.places.pickables)?.userData.placeId as string | undefined;
     if (place) return ui.tapPlace(place);
+    const plot = renderer.pick(px, py, village.garden.pickables)?.userData.plot as number | undefined;
+    if (plot !== undefined) return ui.tapPlot(plot);
     const lotId = renderer.pick(px, py, village.lots.pickables)?.userData.lotId as string | undefined;
     if (lotId) ui.tapLot(lotId);
   };

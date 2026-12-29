@@ -273,6 +273,12 @@ try {
     assert.ok(await page.locator('.guide').isHidden(), 'guia por baixo do aviso de nível');
     await settle();
     await shot('36-nivel-celular');
+    // O pior caso: vários níveis de uma vez, com novidades demais para a tela.
+    await page.evaluate(() => window.__mare.store.update((s) => ({ ...s, player: { ...s.player, totalXp: s.player.totalXp + 1500 } })));
+    await settle();
+    await shot('36b-nivel-muitas-novidades');
+    const [card, bar] = await Promise.all([levelUp.boundingBox(), page.locator('.toolbar').boundingBox()]);
+    assert.ok(card.y + card.height <= bar.y, 'aviso de nível por cima da barra');
     await page.getByRole('button', { name: 'Continuar' }).click();
     assert.ok(await levelUp.isHidden());
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -457,6 +463,10 @@ try {
     await page.evaluate(() => {
       const save = JSON.parse(localStorage.getItem('mare-mansa:save:teste'));
       for (const line of save.orders[0].lines) {
+        if (line.form === 'despensa') {
+          save.pantry[line.speciesId] = line.quantity;
+          continue;
+        }
         const key = line.form === 'fresco' ? `${line.speciesId}:normal` : `${line.speciesId}:normal:${line.form}`;
         save.inventory[key] = line.quantity;
       }
@@ -527,6 +537,84 @@ try {
     await page.waitForTimeout(3500);
     await shot('23-vila-enfeitada');
     return `${(await state()).decorations.length} enfeites`;
+  });
+
+  await step('horta e cozinha: plantar, colher na vila e preparar um prato', async () => {
+    const drawer = page.locator('#drawer');
+    const patch = (change) => page.evaluate(change);
+    const tapPlot = async (index) => {
+      await settle();
+      const point = await page.evaluate((i) => {
+        const { renderer, village } = window.__mare;
+        return renderer.toScreen(village.garden.pickables.find((p) => p.userData.plot === i));
+      }, index);
+      await page.mouse.click(point.x, point.y);
+    };
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Centralizar a vila' }).click();
+    await tapPlot(0);
+    assert.equal(await drawer.locator('h2').textContent(), 'Horta');
+    await drawer.locator('.card', { hasText: 'Tomate' }).getByRole('button', { name: 'Plantar 3' }).click();
+    assert.equal((await state()).garden.filter((p) => p.cropId === 'tomate').length, 3);
+    await drawer.locator('[data-action="buy-plot"]').click();
+    assert.equal((await state()).garden.length, 4);
+    await shot('37-horta-plantada');
+    await page.keyboard.press('Escape');
+    // Adianta o relógio das plantas em vez de esperar.
+    await patch(() => window.__mare.store.update((s) => ({ ...s, garden: s.garden.map((p) => ({ ...p, readyAt: p.cropId ? 1 : 0 })) })));
+    await tapPlot(1);
+    assert.equal((await state()).pantry.tomate, 2, 'tocar no canteiro pronto deveria colher');
+    await page.getByRole('button', { name: /^Horta/ }).click();
+    await shot('38-horta-pronta');
+    await drawer.getByRole('button', { name: 'Colher os 2 prontos' }).click();
+    assert.equal((await state()).pantry.tomate, 6);
+    await patch(() =>
+      window.__mare.store.update((s) => ({
+        ...s,
+        buildings: [...s.buildings, { buildingId: 'kitchen', lotId: 'ponta-oeste', readyAt: 0, job: null }],
+        inventory: { ...s.inventory, 'sardinha:normal': 4 },
+      })),
+    );
+    await drawer.getByRole('tab', { name: 'Cozinha' }).click();
+    await drawer.locator('.card', { hasText: 'Escabeche' }).getByRole('button', { name: 'Cozinhar' }).click();
+    assert.equal((await state()).kitchen.jobs.length, 1);
+    await shot('39-cozinha');
+    await patch(() => window.__mare.store.update((s) => ({ ...s, kitchen: { ...s.kitchen, jobs: s.kitchen.jobs.map((j) => ({ ...j, endsAt: 1 })) } })));
+    await drawer.getByRole('button', { name: 'Servir' }).click();
+    assert.equal((await state()).pantry.escabeche, 1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settle();
+    await shot('40-cozinha-celular');
+    await drawer.getByRole('tab', { name: 'Canteiros' }).click();
+    await shot('41-horta-celular');
+    const overflow = await page.evaluate(() => {
+      const bar = document.querySelector('.toolbar').getBoundingClientRect();
+      return [...document.querySelectorAll('.toolbar button span')].some((s) => s.getBoundingClientRect().right > bar.right || s.scrollWidth > s.parentElement.clientWidth);
+    });
+    assert.ok(!overflow, 'nome cortado na barra do celular');
+    // No celular o primeiro toque aproxima a câmera; o segundo colhe.
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Centralizar a vila' }).click();
+    await patch(() => window.__mare.store.update((s) => ({ ...s, garden: s.garden.map((p, i) => (i ? p : { cropId: 'tomate', plantedAt: 1, readyAt: 2 })) })));
+    const tomatoes = (await state()).pantry.tomate ?? 0;
+    await tapPlot(0);
+    await settle();
+    assert.equal((await state()).pantry.tomate ?? 0, tomatoes, 'o primeiro toque no celular só aproxima');
+    await shot('41b-horta-celular-perto');
+    await tapPlot(0);
+    assert.equal((await state()).pantry.tomate, tomatoes + 2, 'o segundo toque deveria colher');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.keyboard.press('Escape');
+  });
+
+  await step('quem volta é recebido com as novidades', async () => {
+    await page.evaluate(() => window.__mare.store.update((s) => ({ ...s, garden: s.garden.map((p, i) => (i ? p : { cropId: 'tomate', plantedAt: 1, readyAt: 2 })) })));
+    await page.reload();
+    await ready();
+    assert.match(await page.locator('.talk p').textContent(), /um canteiro está no ponto de colher/);
+    await settle();
+    await shot('42-de-volta');
+    await page.locator('.talk').waitFor({ state: 'hidden', timeout: 15_000 });
   });
 
   await step('moradores, loja de pesca, iscas e restaurante', async () => {

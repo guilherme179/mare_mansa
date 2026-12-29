@@ -27,7 +27,7 @@ export interface Panel {
 }
 
 export interface ToolbarPanel extends Panel {
-  id: 'build' | 'inventory' | 'market' | 'fishing' | 'goals';
+  id: 'build' | 'inventory' | 'garden' | 'market' | 'fishing' | 'goals';
   icon: IconName;
 }
 

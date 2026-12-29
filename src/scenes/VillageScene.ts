@@ -7,6 +7,7 @@ import { createCabin } from '../entities/Cabin';
 import { createDecorations, type DecorationsEntity } from '../entities/Decorations';
 import { createDock } from '../entities/Dock';
 import type { Entity } from '../entities/Entity';
+import { createGarden, type GardenEntity } from '../entities/Garden';
 import { createJumpingFish } from '../entities/JumpingFish';
 import { createPlaces, type PlacesEntity } from '../entities/Places';
 import { createResidents, type ResidentsEntity } from '../entities/Residents';
@@ -34,6 +35,7 @@ export interface VillageScene extends Entity {
   decorations: DecorationsEntity;
   places: PlacesEntity;
   residents: ResidentsEntity;
+  garden: GardenEntity;
   setGrassDensity(density: number): void;
 }
 
@@ -44,6 +46,7 @@ export function createVillageScene(): VillageScene {
   const decorations = createDecorations();
   const places = createPlaces();
   const residents = createResidents();
+  const garden = createGarden();
   const vegetation = createVegetation();
   const entities: Entity[] = [
     { object: createTerrain() },
@@ -58,6 +61,7 @@ export function createVillageScene(): VillageScene {
     decorations,
     places,
     residents,
+    placed(garden, LAYOUT.garden),
     createJumpingFish(),
     createRowboat(),
     createLighthouse(),
@@ -74,6 +78,7 @@ export function createVillageScene(): VillageScene {
     decorations,
     places,
     residents,
+    garden,
     setGrassDensity: vegetation.setGrassDensity,
     object: root,
     update: (dt, time) => {

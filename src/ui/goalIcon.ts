@@ -3,7 +3,9 @@ import { buildingIcon } from './buildingIcon';
 import { fishIcon } from './fishIcon';
 import { portrait } from './portrait';
 import { expeditionIcon } from './thumbs/boat';
+import { cropIcon } from './thumbs/crops';
 import { decorationIcon } from './thumbs/decorations';
+import { dishIcon } from './thumbs/dishes';
 import { rodIcon } from './thumbs/gear';
 import { SCENES } from './thumbs/scenes';
 
@@ -13,6 +15,8 @@ const STATS = {
   expeditions: expeditionIcon('curta'),
   orders: portrait('cida'),
   produced: SCENES.stock,
+  harvested: cropIcon('tomate'),
+  cooked: dishIcon('moqueca'),
 };
 
 /** Desenho que resume o objetivo de uma meta. */

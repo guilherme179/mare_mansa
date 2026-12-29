@@ -10,7 +10,7 @@ export function soundForChange(before: SaveData, after: SaveData): Parameters<So
   if (after.buildings.length > before.buildings.length) return 'build';
   if (after.player.coins !== before.player.coins) return 'coins';
   // Produção ou expedição recolhida.
-  if (after.stats.produced > before.stats.produced || after.stats.expeditions > before.stats.expeditions) return 'collect';
+  if (after.stats.produced > before.stats.produced || after.stats.expeditions > before.stats.expeditions || after.stats.harvested > before.stats.harvested || after.stats.cooked > before.stats.cooked) return 'collect';
   return null;
 }
 

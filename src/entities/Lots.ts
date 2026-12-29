@@ -11,9 +11,16 @@ import {
 import { PALETTE } from '../config/palette';
 import { LAYOUT } from '../config/world';
 import type { BuildingId } from '../data/buildings';
+import type { Vec3 } from '../render/ShapeBuilder';
 import { terrainHeight } from '../world/terrain';
 import { createBuildingModel, createConstructionSite, createLotSign } from './buildingModels';
 import type { Entity } from './Entity';
+
+/** Boca da chaminé de quem solta fumaça trabalhando. */
+const CHIMNEYS: Partial<Record<BuildingId, Vec3>> = {
+  smokehouse: [0.7, 3.7, -0.3],
+  kitchen: [1.85, 2.8, -0.15],
+};
 
 export interface LotView {
   lotId: string;
@@ -93,11 +100,12 @@ export function createLots(): LotsEntity {
         lot.marker.material.opacity = 0.65 + Math.sin(time * 4) * 0.3;
         lot.bubble.visible = lot.status === 'ready';
         lot.bubble.position.y = 4 + Math.sin(time * 3) * 0.18;
-        const smoking = lot.status === 'working' && lot.buildingId === 'smokehouse';
+        const chimney = lot.status === 'working' && lot.buildingId ? CHIMNEYS[lot.buildingId] : undefined;
         lot.puffs.forEach((puff, i) => {
-          puff.visible = smoking;
+          puff.visible = !!chimney;
+          if (!chimney) return;
           const t = (time * 0.2 + i / lot.puffs.length) % 1;
-          puff.position.set(0.7 + t * 0.7, 3.7 + t * 1.8, -0.3);
+          puff.position.set(chimney[0] + t * 0.7, chimney[1] + t * 1.8, chimney[2]);
           puff.scale.setScalar(0.5 + t);
           puff.material.opacity = 0.7 * Math.sin(Math.PI * t);
         });

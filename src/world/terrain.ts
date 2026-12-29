@@ -1,9 +1,19 @@
-import { TERRAIN } from '../config/world';
+import { LAYOUT, TERRAIN } from '../config/world';
 
 const smooth = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+
+/** Distância até a cerca da horta: negativa dentro dela. */
+export function gardenDistance(u: number, v: number): number {
+  const { garden } = LAYOUT;
+  const [du, dv] = [u - garden.u, v - garden.v];
+  const [cos, sin] = [Math.cos(garden.rotation), Math.sin(garden.rotation)];
+  const x = Math.abs(du * cos - dv * sin) - garden.width / 2;
+  const z = Math.abs(du * sin + dv * cos) - garden.depth / 2;
+  return Math.hypot(Math.max(x, 0), Math.max(z, 0)) + Math.min(Math.max(x, z), 0);
+}
 
 /** Distância aproximada até a costa: positiva em terra, negativa no mar. */
 export function shoreDistance(u: number, v: number): number {
@@ -14,7 +24,9 @@ export function shoreDistance(u: number, v: number): number {
   const wobble = 1 + 0.055 * Math.sin(angle * 5 + 1.3) + 0.03 * Math.sin(angle * 11);
   const main = (wobble - Math.hypot(du, dv)) * island.radiusV;
   const small = islet.radius - Math.hypot(u - islet.u, v - islet.v);
-  return Math.max(main, small);
+  // A horta fica plana e seca: a praia avança um pouco na frente dela.
+  const garden = Math.min(3.2, (LAYOUT.garden.beach - gardenDistance(u, v)) * 2.5);
+  return Math.max(main, small, garden);
 }
 
 /** Altura do terreno; o nível do mar é y = 0. */

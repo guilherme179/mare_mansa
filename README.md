@@ -29,6 +29,7 @@ npm run dev        # http://localhost:5173
 | `npm test` | Testes unitários (Vitest) |
 | `npm run build` | Tipos + build de produção em `dist/` |
 | `npm run preview` | Serve o build de produção |
+| `npm run simulate` | Joga sozinho com as regras reais e mostra em quantos dias o conteúdo acaba |
 | `npm run smoke` | Teste em navegador real; capturas em `test-artifacts/` |
 
 O `smoke` usa o Edge instalado (`playwright-core`, sem baixar navegadores). Para Chrome: defina `SMOKE_BROWSER=chrome`.

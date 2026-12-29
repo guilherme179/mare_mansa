@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { NODES, PLACES } from '../src/config/village';
+import { EDGES, NODES, PLACES } from '../src/config/village';
 import { LAYOUT } from '../src/config/world';
-import { terrainHeight } from '../src/world/terrain';
+import { gardenDistance, terrainHeight } from '../src/world/terrain';
 import { waveHeight } from '../src/world/waves';
 
 describe('terreno e ondas', () => {
@@ -32,6 +32,45 @@ describe('terreno e ondas', () => {
     const { u, startV, length } = LAYOUT.dock;
     expect(terrainHeight(u, startV)).toBeGreaterThan(0);
     expect(terrainHeight(u, startV + length)).toBeLessThan(-0.5);
+  });
+
+  it('deixa a horta plana e sem nada por cima', () => {
+    const { garden, dock, stall, cabin } = LAYOUT;
+    const [cos, sin] = [Math.cos(garden.rotation), Math.sin(garden.rotation)];
+    for (const x of [-0.5, 0, 0.5]) {
+      for (const z of [-0.5, 0, 0.5]) {
+        const [dx, dz] = [x * garden.width, z * garden.depth];
+        const [u, v] = [garden.u + dx * cos + dz * sin, garden.v - dx * sin + dz * cos];
+        expect(gardenDistance(u, v)).toBeLessThan(0.01);
+        expect(terrainHeight(u, v), `${u},${v}`).toBeGreaterThan(0.55);
+      }
+    }
+    // Os volumes de toque dos terrenos medem 3,4 × 2,8; os dos lugares, 3,4 × 2,6.
+    const houses = [...LAYOUT.lots, ...Object.values(PLACES), stall, cabin];
+    for (const { u, v, rotation } of houses) {
+      for (let x = -1.7; x <= 1.7; x += 0.34) {
+        for (let z = -1.4; z <= 1.4; z += 0.28) {
+          const at = [u + x * Math.cos(rotation) + z * Math.sin(rotation), v - x * Math.sin(rotation) + z * Math.cos(rotation)] as const;
+          expect(gardenDistance(...at), `${u},${v}`).toBeGreaterThan(0);
+        }
+      }
+    }
+    const free: (readonly [number, number, number])[] = [
+      ...Object.values(LAYOUT.decorations).map((d) => [d.u, d.v, 0.6] as const),
+      ...[...LAYOUT.roundTrees, ...LAYOUT.pines, ...LAYOUT.bushes, ...LAYOUT.rocks].map(([u, v]) => [u, v, 0.6] as const),
+      ...[...LAYOUT.crates, ...LAYOUT.barrels, ...LAYOUT.lanterns].map(([u, v]) => [u, v, 0.3] as const),
+      [dock.u + dock.width / 2, dock.startV, 0.5],
+    ];
+    for (const [u, v, room] of free) expect(gardenDistance(u, v), `${u},${v}`).toBeGreaterThan(room);
+  });
+
+  it('não deixa morador atravessar a horta', () => {
+    for (const [from, to] of EDGES) {
+      const [[au, av], [bu, bv]] = [NODES[from], NODES[to]];
+      for (let t = 0; t <= 1; t += 0.05) {
+        expect(gardenDistance(au + (bu - au) * t, av + (bv - av) * t), `${from} a ${to}`).toBeGreaterThan(0.4);
+      }
+    }
   });
 
   it('move a água ao longo do tempo, sem ondas em terra', () => {

@@ -1,12 +1,16 @@
-import type { Order, OrderLine, SaveData } from '../../shared/save';
+import { PANTRY_FORM, type Order, type OrderLine, type SaveData } from '../../shared/save';
 import { ORDERS } from '../config/production';
 import { createRandom } from '../core/random';
+import { CROPS } from '../data/crops';
 import { CUSTOMERS } from '../data/customers';
+import { DISHES } from '../data/dishes';
 import { FISH } from '../data/fish';
 import { RECIPES, type Form } from '../data/recipes';
 import { isBuilt } from './construction';
 import { addCoins, addItem, addXp } from './economy';
 import { itemKey, parseItem, unitPrice } from './items';
+import { dishUnlocked } from './kitchen';
+import { addToPantry, inPantry, pantryItem } from './pantry';
 import { levelFromXp } from './progression';
 
 /** Pedido derivado do número sequencial: recarregar não muda o conteúdo. */
@@ -19,6 +23,12 @@ export function createOrder(save: SaveData, id: number, availableAt: number, now
   const forms: Form[] = ['fresco', ...RECIPES.filter((r) => isBuilt(save, r.buildingId, now)).map((r) => r.output)];
   const lines: OrderLine[] = [];
   const count = level >= 3 && random() < 0.4 ? 2 : 1;
+  // No máximo uma linha da despensa: o resto do pedido continua vindo do mar.
+  const dishes = isBuilt(save, 'kitchen', now) ? DISHES.filter((d) => dishUnlocked(save, d, now)) : [];
+  const crops = CROPS.filter((c) => c.minLevel <= level);
+  const roll = random();
+  if (dishes.length && roll < ORDERS.dishChance) lines.push({ speciesId: pick(dishes).id, form: PANTRY_FORM, quantity: 1 });
+  else if (crops.length && roll > 1 - ORDERS.cropChance) lines.push({ speciesId: pick(crops).id, form: PANTRY_FORM, quantity: 2 + Math.floor(random() * 3) });
   while (lines.length < count) {
     const speciesId = pick(species).id;
     if (lines.some((l) => l.speciesId === speciesId)) continue;
@@ -36,11 +46,11 @@ export function ensureOrders(save: SaveData, now: number): SaveData {
   return { ...save, orders, orderSerial: serial };
 }
 
+const linePrice = (l: OrderLine): number =>
+  l.form === PANTRY_FORM ? (pantryItem(l.speciesId)?.price ?? 0) : unitPrice(itemKey(l.speciesId, 'normal', l.form as Form));
+
 export function orderReward(order: Order): { coins: number; xp: number } {
-  const value = order.lines.reduce(
-    (sum, l) => sum + unitPrice(itemKey(l.speciesId, 'normal', l.form as Form)) * l.quantity,
-    0,
-  );
+  const value = order.lines.reduce((sum, l) => sum + linePrice(l) * l.quantity, 0);
   const coins = Math.round(value * ORDERS.bonus);
   return { coins, xp: Math.max(5, Math.round(coins / ORDERS.coinsPerXp)) };
 }
@@ -56,7 +66,7 @@ function matching(save: SaveData, line: OrderLine): [string, number][] {
 }
 
 export const stockFor = (save: SaveData, line: OrderLine): number =>
-  matching(save, line).reduce((sum, [, n]) => sum + n, 0);
+  line.form === PANTRY_FORM ? inPantry(save, line.speciesId) : matching(save, line).reduce((sum, [, n]) => sum + n, 0);
 
 const replaceOrder = (save: SaveData, orderId: number, availableAt: number, now: number): SaveData => ({
   ...save,
@@ -74,6 +84,10 @@ export function deliverOrder(save: SaveData, orderId: number, now: number): { sa
   }
   let next = save;
   for (const line of order.lines) {
+    if (line.form === PANTRY_FORM) {
+      next = addToPantry(next, line.speciesId, -line.quantity);
+      continue;
+    }
     let missing = line.quantity;
     for (const [key, have] of matching(next, line)) {
       const used = Math.min(have, missing);

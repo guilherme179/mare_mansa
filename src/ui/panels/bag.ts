@@ -2,7 +2,9 @@ import { FIGHT, QUALITIES } from '../../config/fishing';
 import { FISH } from '../../data/fish';
 import { stockCount, storageCapacity } from '../../gameplay/construction';
 import { itemName } from '../../gameplay/items';
+import { isDish, pantryItem } from '../../gameplay/pantry';
 import { fishIcon } from '../fishIcon';
+import { pantryIcon } from '../pantryIcon';
 import { SCENES } from '../thumbs/scenes';
 import { card, stock, type PanelContext, type ToolbarPanel } from './common';
 
@@ -17,6 +19,20 @@ const inventory = ({ save }: PanelContext): string =>
       }),
     )
     .join('') || card({ art: SCENES.basket, title: 'Vazio', detail: 'Vá pescar!' });
+
+const pantry = ({ save }: PanelContext): string =>
+  Object.entries(save.pantry)
+    .map(([id, quantity]) => {
+      const item = pantryItem(id);
+      if (!item) return '';
+      return card({
+        art: pantryIcon(id),
+        title: item.name,
+        detail: `${isDish(item) ? 'Prato pronto' : 'Colheita da horta'}, vale ${item.price} moedas`,
+        side: `<b>×${quantity}</b>`,
+      });
+    })
+    .join('') || card({ art: SCENES.basket, title: 'Despensa vazia', detail: 'Colha na horta ou prepare um prato.' });
 
 const album = ({ save }: PanelContext): string =>
   [...FISH]
@@ -50,6 +66,7 @@ export const BAG_PANEL: ToolbarPanel = {
       notice: ({ save, now }) => `Ocupado: ${stockCount(save)} de ${storageCapacity(save, now)}.`,
       render: inventory,
     },
+    { id: 'pantry', label: 'Despensa', notice: () => 'Colheitas e pratos não ocupam o estoque de peixe.', render: pantry },
     {
       id: 'album',
       label: 'Álbum',

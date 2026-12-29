@@ -83,8 +83,8 @@ export class ShapeBuilder {
   }
 
   /** Bolha irregular e suave, para copas, arbustos e pedras. */
-  blob(radius: number, color: number, o: PartOptions = {}, roughness = 0.1): this {
-    const raw = new IcosahedronGeometry(radius, 2);
+  blob(radius: number, color: number, o: PartOptions = {}, roughness = 0.1, detail = 2): this {
+    const raw = new IcosahedronGeometry(radius, detail);
     raw.deleteAttribute('uv');
     raw.deleteAttribute('normal');
     const g = mergeVertices(raw);

@@ -11,6 +11,7 @@ import { fishIcon } from '../fishIcon';
 import { formatDuration } from '../format';
 import { SCENES } from '../thumbs/scenes';
 import { action, card, countdown, stock, type Panel, type PanelContext } from './common';
+import { kitchenCards } from './garden';
 import { orderCards } from './market';
 
 function production(placed: PlacedBuilding, { save, now }: PanelContext): string {
@@ -97,6 +98,7 @@ export function buildingPanel(lotId: string): Panel {
             });
           }
           if (placed.buildingId === 'market') return orderCards(context);
+          if (placed.buildingId === 'kitchen') return kitchenCards(context);
           if (placed.buildingId === 'warehouse') {
             const used = stockCount(save);
             const capacity = storageCapacity(save, now);

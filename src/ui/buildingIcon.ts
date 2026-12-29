@@ -1,5 +1,5 @@
 import type { BuildingId } from '../data/buildings';
-import { C, ball, dot, flat, ground, line, miniFish, oval, shape, sparkle, thumb, tone, tube, xy } from './thumbs/draw';
+import { C, SHADE, ball, dot, flat, ground, line, miniFish, oval, shape, sparkle, thumb, tone, tube, xy } from './thumbs/draw';
 import { box, castShadow, chimney, door, front, house, pane, roof, smoke, view, type View } from './thumbs/house';
 
 const post = (v: View, x: number, z: number, h: number): string => tube(`M${xy(v(x, 0, z))}L${xy(v(x, h, z))}`, C.wood, 2);
@@ -80,6 +80,34 @@ function smokehouse(): string {
   );
 }
 
+function kitchen(): string {
+  const v = view(6, 43.5);
+  const w = 31;
+  const roofTone = '#dda12f';
+  const cloth = Array.from({ length: 6 }, (_, i) =>
+    shape(`M${xy(v(2.5 + i * 4, 8.5, -7))}L${xy(v(6.5 + i * 4, 8.5, -7))}L${xy(v(6.5 + i * 4, 3, -7))}L${xy(v(4.5 + i * 4, 1.6, -7))}L${xy(v(2.5 + i * 4, 3, -7))}Z`, i % 2 ? C.white : C.red, 'stroke-width="1"'),
+  ).join('');
+  const [px, py] = v(13, 9, -4.5);
+  const pan = (x: number, r: number): string => {
+    const [cx, cy] = v(x, 13);
+    return line(`M${xy([cx, cy - 5])}L${xy([cx, cy])}`, C.cream, 1.2) + ball(cx, cy, r, C.roof, 'stroke-width="1.2"');
+  };
+  return (
+    house(
+      { view: v, w, h: 21, d: 17, rise: 10, wall: C.cream, post: C.wood, roof: [roofTone, tone(roofTone, -0.22)] },
+      shape(front(v, 3, 5, 25, 12.5), tone(C.woodDark, -0.3), 'stroke-width="1.5"') + pan(23, 2.8),
+    ) +
+    box(v, [1.5, 0, -7], [27, 8.5, 6], C.wood, 'stroke-width="1.5"') + cloth +
+    // Panelão no balcão, por cima da beira do telhado.
+    tube(`M${xy([px - 9.5, py - 5])}H${(px + 9.5).toFixed(1)}`, C.iron, 1.6, 2.2) +
+    shape(`M${xy([px - 7.5, py - 9])}V${(py - 1).toFixed(1)}Q${xy([px, py + 4])} ${xy([px + 7.5, py - 1])}V${(py - 9).toFixed(1)}Z`, C.teal) + line(`M${xy([px - 4.5, py - 4])}v3`, tone(C.teal, 0.5), 1.8) + oval(px, py - 9, 7.5, 2.8, '#f0862b', 'stroke-width="1.4"') +
+    // Forno de barro com a chaminé própria.
+    tube('M54 41V20', '#c96f45', 4.4) + shape('M50.6 20.5h6.8v-3h-6.8Z', '#a9552f', 'stroke-width="1.4"') + smoke(52, 15) +
+    shape('M38 57C36 43 43 37 50 37C58 37 63 44 61.5 55Q50 62 38 57Z', '#d98456') + flat('M61 54C63 45 58 38.5 52 37.5C58 44 57 53 54 58Q59 57 61 54Z', SHADE, 0.25) +
+    shape('M42.5 57.5V52Q42.5 46.5 47.5 46.8Q52.5 47 52.5 52.5V58.5Q47 59 42.5 57.5Z', tone(C.woodDark, -0.5), 'stroke-width="1.4"') + flat('M44.5 57.5Q44 54 47 50.5Q51 54 50.5 58Q47 58.3 44.5 57.5Z', '#ffb03a')
+  );
+}
+
 function cottage(): string {
   const v = view(7, 45.5);
   const w = 28;
@@ -150,6 +178,7 @@ const DRAWINGS: Record<BuildingId, string> = {
   warehouse: ground(C.path) + warehouse(),
   fishmonger: ground(C.grass) + fishmonger(),
   smokehouse: ground(C.grass) + smokehouse(),
+  kitchen: ground(C.grass) + kitchen(),
   cottage: ground(C.grass) + cottage(),
   oysters: ground(C.sand, 48) + oysters() + sparkle(51, 14, 5),
   inn: ground(C.grass) + inn(),

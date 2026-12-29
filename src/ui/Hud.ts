@@ -6,7 +6,10 @@ import { PLACES, type PlaceId } from '../config/village';
 import { RESIDENTS } from '../data/residents';
 import { canDeliver } from '../gameplay/orders';
 import { activeGoals, goalProgress } from '../gameplay/goals';
+import { cropOf, isRipe } from '../gameplay/garden';
 import { incomeState } from '../gameplay/income';
+import { readyNews, sentence } from '../gameplay/news';
+import { pantryItem } from '../gameplay/pantry';
 import { levelFromXp } from '../gameplay/progression';
 import { unlocksAt } from '../gameplay/unlocks';
 import { mountCoinCounter } from './CoinCounter';
@@ -26,6 +29,8 @@ export interface CameraActions {
   zoomOut(): void;
   resetCamera(): void;
   setPlacing(placing: boolean): void;
+  /** Aproxima a câmera se os canteiros estiverem pequenos demais para o dedo; diz se precisou. */
+  approachGarden(): boolean;
 }
 
 export interface Hud {
@@ -33,6 +38,7 @@ export interface Hud {
   tapLot(lotId: string): void;
   tapPlace(placeId: string): void;
   tapResident(residentId: string): void;
+  tapPlot(index: number): void;
 }
 
 const el = <T extends HTMLElement>(root: ParentNode, selector: string): T => root.querySelector<T>(selector)!;
@@ -221,6 +227,27 @@ export function mountHud(
     talkTimer = window.setTimeout(hideTalk, 6000);
   };
 
+  /** Quem recebe o jogador de volta conta o que ficou pronto. */
+  const welcomeBack = (): void => {
+    const { save, now } = context();
+    const news = save.tutorial === 'done' ? readyNews(save, now) : [];
+    if (!news.length) return;
+    const box = el<HTMLElement>(root, '.talk');
+    el(box, 'figure').innerHTML = portrait('cida');
+    el(box, 'strong').textContent = 'Dona Cida';
+    el(box, 'small').textContent = '';
+    el(box, 'p').textContent = `Que bom ver você de novo! Olha só: ${sentence(news)}.`;
+    el(box, '.row').innerHTML = '';
+    box.hidden = false;
+    talkTimer = window.setTimeout(hideTalk, 9000);
+  };
+
+  const gather = (index?: number): void => {
+    const { gathered, xp } = game.harvest(index);
+    const items = Object.entries(gathered).map(([id, n]) => `${n}× ${pantryItem(id)?.name ?? id}`);
+    if (items.length) toast(`Colheita: ${sentence(items)}. +${xp} XP`);
+  };
+
   const visit = (placeId: string): void => {
     if (!Object.hasOwn(PLACES, placeId)) return;
     fishing.stop();
@@ -289,6 +316,25 @@ export function mountHud(
       hideTalk();
       openPanel(PANELS.find((p) => p.id === 'market')!);
       renderDrawer();
+    } else if (name === 'plant') {
+      game.plant(arg, quantity);
+    } else if (name === 'harvest') {
+      gather(arg === '' ? undefined : Number(arg));
+    } else if (name === 'buy-plot') {
+      game.buyPlot();
+      toast('Canteiro novo na horta!');
+    } else if (name === 'cook') {
+      game.cook(arg);
+      toast('Panela no fogo!');
+    } else if (name === 'serve') {
+      const { served, xp } = game.serve();
+      if (served.length) toast(`Pronto: ${sentence(served.map((id) => pantryItem(id)?.name ?? id))}. +${xp} XP`);
+    } else if (name === 'buy-stove') {
+      game.buyStove();
+      toast('Fogão novo na Cozinha!');
+    } else if (name === 'sell-pantry') {
+      const { coins, xp } = game.sellFromPantry(arg, quantity);
+      if (coins) toast(`Vendido por ${coins} moedas. +${xp} XP`);
     } else if (name === 'claim') {
       const { goal } = game.claimGoal(arg);
       if (goal) toast(`Meta concluída! +${goal.coins} moedas, +${goal.xp} XP`);
@@ -334,11 +380,14 @@ export function mountHud(
   // Atualiza só os cronômetros; redesenha o painel quando algum termina.
   window.setInterval(() => {
     const now = Date.now();
+    let finished = false;
     for (const element of root.querySelectorAll<HTMLElement>('[data-until]')) {
       const left = Number(element.dataset.until) - now;
       if (left > 0) element.textContent = formatDuration(left);
-      else renderDrawer();
+      else finished = true;
     }
+    // Uma vez só, mesmo com vários canteiros prontos no mesmo instante.
+    if (finished) renderDrawer();
     // O cofre aberto na tela sobe junto com o tempo.
     const box = root.querySelector<HTMLElement>('[data-income]');
     const placed = box && store.get().buildings.find((b) => b.lotId === box.dataset.income);
@@ -366,9 +415,14 @@ export function mountHud(
       track(`work:${b.lotId}`, b.readyAt, `${name}: obra concluída!`);
       if (b.job) track(`job:${b.lotId}`, b.job.endsAt, `${name}: produção pronta!`);
     }
+    for (const plot of save.garden) {
+      const crop = cropOf(plot);
+      if (crop) track(`crop:${crop.id}:${plot.readyAt}`, plot.readyAt, `${crop.name}: hora de colher!`);
+    }
+    for (const job of save.kitchen.jobs) track(`dish:${job.dishId}:${job.endsAt}`, job.endsAt, `${pantryItem(job.dishId)?.name ?? 'Prato'}: está no ponto!`);
     pending = running;
     if (done.length) {
-      toast(done.join(' '));
+      toast([...new Set(done)].join(' '));
       renderDrawer();
     }
   }, 500);
@@ -393,7 +447,18 @@ export function mountHud(
     renderAlerts();
   });
 
+  welcomeBack();
+
   return {
+    tapPlot(index) {
+      if (placing || view.approachGarden()) return;
+      const plot = store.get().garden[index];
+      if (plot && isRipe(plot, Date.now())) return gather(index);
+      fishing.stop();
+      openPanel(PANELS.find((p) => p.id === 'garden')!);
+      tab = 'plots';
+      renderDrawer();
+    },
     tapPlace(placeId) {
       if (!placing) visit(placeId);
     },

@@ -13,6 +13,10 @@ export const CAMERA = {
   /** Quanto maior, mais rápido a câmera alcança o destino. */
   damping: 14,
   buildView: { u: 0, v: -9.5, zoom: 0.66 },
+  /** Enquadra a horta: no celular, livre dos botões e com canteiros de uns 53 × 31 px, fora a planta. */
+  /** Distância mínima em px entre canteiros para o dedo acertar; abaixo dela, o toque aproxima a câmera. */
+  minPlotTap: 40,
+  gardenView: { u: 7.2, v: 1.2, zoom: 2 },
   fishingView: { u: -1, v: 6, zoom: 1.6 },
   keyboardSpeed: 14,
 } as const;

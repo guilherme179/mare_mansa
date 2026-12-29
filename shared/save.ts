@@ -2,7 +2,7 @@
  * Contrato de persistência compartilhado entre o frontend e a futura API Node.js.
  * Mantenha este arquivo livre de dependências de DOM, Three.js ou Node.
  */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface PlayerProgress {
   coins: number;
@@ -30,7 +30,11 @@ export interface PlacedBuilding {
   collectedAt?: number;
 }
 
+/** Forma usada nos pedidos de colheitas e pratos. */
+export const PANTRY_FORM = 'despensa';
+
 export interface OrderLine {
+  /** Espécie do peixe; com a forma `PANTRY_FORM`, o id da planta ou do prato. */
   speciesId: string;
   form: string;
   quantity: number;
@@ -64,6 +68,21 @@ export interface Stats {
   orders: number;
   expeditions: number;
   produced: number;
+  harvested: number;
+  cooked: number;
+}
+
+/** Um canteiro da horta. */
+export interface Plot {
+  cropId: string | null;
+  plantedAt: number;
+  readyAt: number;
+}
+
+export interface Kitchen {
+  stoves: number;
+  /** Um preparo por fogão ocupado. */
+  jobs: { dishId: string; startedAt: number; endsAt: number }[];
 }
 
 export type TutorialStatus = 'new' | 'active' | 'done';
@@ -88,6 +107,11 @@ export interface SaveData {
   baits: Record<string, number>;
   activeBait: string | null;
   stats: Stats;
+  /** Canteiros do jogador, em ordem de compra. */
+  garden: Plot[];
+  kitchen: Kitchen;
+  /** planta ou prato -> quantidade */
+  pantry: Record<string, number>;
   /** Primeiros passos com o Seu Nico. */
   tutorial: TutorialStatus;
 }

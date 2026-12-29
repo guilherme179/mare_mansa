@@ -5,7 +5,10 @@ import type { Store } from '../core/Store';
 import { build, isStorageFull } from '../gameplay/construction';
 import { collectExpedition, startExpedition } from '../gameplay/expedition';
 import { claimGoal } from '../gameplay/goals';
+import { buyPlot, harvest, plant } from '../gameplay/garden';
+import { buyStove, cook, serve } from '../gameplay/kitchen';
 import { sellItem } from '../gameplay/market';
+import { sellFromPantry } from '../gameplay/pantry';
 import { buyDecoration, buyUpgrade } from '../gameplay/upgrades';
 import { deliverOrder, dismissOrder, ensureOrders } from '../gameplay/orders';
 import { collectIncome } from '../gameplay/income';
@@ -54,6 +57,19 @@ export function createActions(store: Store<SaveData>, now: () => number = Date.n
       store.update((save) => selectBait(save, id || null));
     },
     sellDish: (key: string, quantity: number) => apply(sellToRestaurant(store.get(), key, quantity, now())),
+    plant: (cropId: string, quantity: number) => apply(plant(store.get(), cropId, quantity, now())),
+    harvest: (index?: number) => apply(harvest(store.get(), now(), index)),
+    buyPlot() {
+      store.update(buyPlot);
+    },
+    cook(dishId: string) {
+      store.update((save) => cook(save, dishId, now()));
+    },
+    serve: () => apply(serve(store.get(), now())),
+    buyStove() {
+      store.update((save) => buyStove(save, now()));
+    },
+    sellFromPantry: (id: string, quantity: number) => apply(sellFromPantry(store.get(), id, quantity)),
     startTutorial() {
       store.update(startTutorial);
     },

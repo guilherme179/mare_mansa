@@ -8,6 +8,9 @@ export const ORDERS = {
   /** Prêmio sobre o preço de venda direta. */
   bonus: 1.5,
   coinsPerXp: 4,
+  /** Chance de o pedido incluir um prato ou uma colheita. */
+  dishChance: 0.45,
+  cropChance: 0.25,
   /** Espera até chegar outro pedido no lugar de um dispensado. */
   dismissCooldownMs: 2 * 60_000,
 } as const;

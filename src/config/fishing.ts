@@ -53,6 +53,9 @@ export const FIRST_CATCH_XP = 20;
 /** XP por venda: 1 a cada tantas moedas. */
 export const COINS_PER_XP = 5;
 
+/** O barco vale pelos peixes: quem dá experiência é a pesca de verdade. Descobrir uma espécie vale igual. */
+export const EXPEDITION_XP = 0.2;
+
 export const EXPEDITIONS = [
   { id: 'curta', label: 'Volta rápida', durationMs: 60_000, catches: 3 },
   { id: 'media', label: 'Manhã no mar', durationMs: 5 * 60_000, catches: 9 },

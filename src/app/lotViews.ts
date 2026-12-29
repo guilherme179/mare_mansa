@@ -10,10 +10,13 @@ export function lotViews(save: SaveData, now: number): LotView[] {
     // O aviso amarelo aparece quando há pelo menos uma hora de renda.
     const income = incomeState(save, building, now);
     const rich = !!income && income.amount >= income.perHour;
+    // A Cozinha tem vários preparos ao mesmo tempo: um pronto já vale o aviso.
+    const ends = buildingId === 'kitchen' ? save.kitchen.jobs.map((j) => j.endsAt) : job ? [job.endsAt] : [];
+    const done = rich || ends.some((end) => now >= end);
     return {
-    lotId,
-    buildingId: buildingId as BuildingId,
-    status: now < readyAt ? 'building' : rich ? 'ready' : !job ? 'idle' : now < job.endsAt ? 'working' : 'ready',
+      lotId,
+      buildingId: buildingId as BuildingId,
+      status: now < readyAt ? 'building' : done ? 'ready' : ends.length ? 'working' : 'idle',
     };
   });
 }

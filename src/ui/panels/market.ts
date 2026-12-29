@@ -1,4 +1,5 @@
 import { QUALITIES } from '../../config/fishing';
+import { PANTRY_FORM, type OrderLine } from '../../../shared/save';
 import { ORDERS } from '../../config/production';
 import { CUSTOMERS } from '../../data/customers';
 import { FISH } from '../../data/fish';
@@ -8,9 +9,19 @@ import { itemName, unitPrice } from '../../gameplay/items';
 import { canDeliver, orderReward, stockFor } from '../../gameplay/orders';
 import { buildingIcon } from '../buildingIcon';
 import { fishIcon } from '../fishIcon';
+import { pantryItem } from '../../gameplay/pantry';
+import { pantryIcon } from '../pantryIcon';
 import { portrait } from '../portrait';
 import { SCENES } from '../thumbs/scenes';
 import { action, card, countdown, reward, stock, type PanelContext, type ToolbarPanel } from './common';
+
+/** Nome e desenho do que o pedido quer; vazio se o jogo não conhece mais o item. */
+function describe(line: OrderLine): [string, string] {
+  if (line.form === PANTRY_FORM) return [pantryItem(line.speciesId)?.name ?? '', pantryIcon(line.speciesId)];
+  const species = FISH.find((f) => f.id === line.speciesId);
+  if (!species || !Object.hasOwn(FORMS, line.form)) return ['', ''];
+  return [itemName({ species, quality: 'normal', form: line.form as Form }), fishIcon(species.id)];
+}
 
 export function orderCards({ save, now }: PanelContext): string {
   if (!isBuilt(save, 'market', now)) {
@@ -21,11 +32,10 @@ export function orderCards({ save, now }: PanelContext): string {
       if (order.availableAt > now) return card({ art: SCENES.hourglass, title: 'Novo pedido', detail: 'Chega daqui a pouco', side: countdown(order.availableAt, now) });
       const customer = CUSTOMERS.find((c) => c.id === order.customerId)?.name ?? 'Morador';
       const wanted = order.lines.map((line) => {
-        const species = FISH.find((f) => f.id === line.speciesId);
-        if (!species || !Object.hasOwn(FORMS, line.form)) return '';
+        const [name, art] = describe(line);
+        if (!name) return '';
         const have = Math.min(stockFor(save, line), line.quantity);
-        const name = itemName({ species, quality: 'normal', form: line.form as Form });
-        return `<span class="wanted">${fishIcon(species.id)}<span>${line.quantity}× ${name} <b class="${have >= line.quantity ? 'ok' : 'missing'}">${have}/${line.quantity}</b></span></span>`;
+        return `<span class="wanted">${art}<span>${line.quantity}× ${name} <b class="${have >= line.quantity ? 'ok' : 'missing'}">${have}/${line.quantity}</b></span></span>`;
       });
       const { coins, xp } = orderReward(order);
       return card({
@@ -40,7 +50,22 @@ export function orderCards({ save, now }: PanelContext): string {
     .join('');
 }
 
-const sales = ({ save }: PanelContext): string =>
+const pantrySales = ({ save }: PanelContext): string =>
+  Object.entries(save.pantry)
+    .map(([id, quantity]) => {
+      const item = pantryItem(id);
+      return item
+        ? card({
+            art: pantryIcon(id),
+            title: `${item.name} ×${quantity}`,
+            detail: `${item.price} moedas cada`,
+            side: action('sell-pantry', 'Vender 1', id) + action('sell-pantry', `Tudo (${item.price * quantity})`, id, quantity),
+          })
+        : '';
+    })
+    .join('');
+
+const fishSales = ({ save }: PanelContext): string =>
   stock(save)
     .map((i) =>
       card({
@@ -50,7 +75,10 @@ const sales = ({ save }: PanelContext): string =>
         side: action('sell', 'Vender 1', i.key) + action('sell', `Tudo (${unitPrice(i.key) * i.quantity})`, i.key, i.quantity),
       }),
     )
-    .join('') || card({ art: SCENES.basket, title: 'Nada para vender', detail: 'Pesque ou mande o barco.' });
+    .join('');
+
+const sales = (context: PanelContext): string =>
+  fishSales(context) + pantrySales(context) || card({ art: SCENES.basket, title: 'Nada para vender', detail: 'Pesque ou mande o barco.' });
 
 export const MARKET_PANEL: ToolbarPanel = {
   id: 'market',

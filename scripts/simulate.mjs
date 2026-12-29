@@ -1,0 +1,133 @@
+/**
+ * Joga sozinho com as regras reais e mede quanto o conteúdo dura.
+ * Uso: node scripts/simulate.mjs [dias]
+ * O jogador simulado não erra nem passeia: uma pessoa leva mais tempo.
+ */
+import { createServer } from 'vite';
+
+const DAYS = Number(process.argv[2] ?? 60);
+const CAST_SECONDS = 20;
+const CATCH_CHANCE = 0.8;
+const PROFILES = [
+  { name: '2x 5 min por dia', sessions: 2, minutes: 5 },
+  { name: '3x 10 min por dia', sessions: 3, minutes: 10 },
+  { name: '2x 45 min por dia', sessions: 2, minutes: 45 },
+];
+
+const vite = await createServer({ server: { middlewareMode: true, watch: null, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
+const load = async (...names) => Object.assign({}, ...(await Promise.all(names.map((n) => vite.ssrLoadModule(`/src/${n}.ts`)))));
+const g = await load(
+  'config/game', 'config/garden', 'config/world', 'core/random',
+  'data/buildings', 'data/crops', 'data/decorations', 'data/dishes', 'data/fish', 'data/levels', 'data/upgrades',
+  'gameplay/catch', 'gameplay/construction', 'gameplay/expedition', 'gameplay/garden', 'gameplay/goals', 'gameplay/income', 'gameplay/items',
+  'gameplay/kitchen', 'gameplay/market', 'gameplay/orders', 'gameplay/pantry', 'gameplay/production', 'gameplay/progression', 'gameplay/restaurant', 'gameplay/upgrades',
+);
+const lots = g.LAYOUT.lots.map((l) => l.id);
+const level = (s) => g.levelFromXp(s.player.totalXp).level;
+
+/** De onde vêm XP e moedas. */
+const sources = {};
+function track(name, before, after) {
+  const entry = (sources[name] ??= { xp: 0, moedas: 0 });
+  entry.xp += after.player.totalXp - before.player.totalXp;
+  entry.moedas += Math.max(0, after.player.coins - before.player.coins);
+  return after;
+}
+
+/** Tudo o que não é pescar: recolher, vender, produzir, comprar. */
+function manage(save, now, minutesLeft, random) {
+  let s = save;
+  for (const b of s.buildings) {
+    s = track('renda', s, g.collectIncome(s, b.lotId, now).save);
+    if (b.job) s = track('produção', s, g.collectJob(s, b.lotId, now).save);
+  }
+  s = track('horta', s, g.harvest(s, now).save);
+  s = track('cozinha', s, g.serve(s, now).save);
+  s = g.ensureOrders(s, now);
+  if (!g.isStorageFull(s, now)) s = track('expedição', s, g.collectExpedition(s, now).save);
+  for (const order of [...s.orders]) {
+    if (g.canDeliver(s, order, now)) s = track('encomendas', s, g.deliverOrder(s, order.id, now).save);
+    // Troca de vez em quando o pedido que não consegue atender.
+    else if (random() < 0.05) s = g.dismissOrder(s, order.id, now);
+  }
+  // Cozinha o prato mais valioso possível em cada fogão.
+  for (const dish of [...g.DISHES].reverse()) while (true) {
+    const next = g.cook(s, dish.id, now);
+    if (next === s) break;
+    s = next;
+  }
+  for (const id of ['smokehouse', 'fishmonger']) {
+    const lot = s.buildings.find((b) => b.buildingId === id)?.lotId;
+    const best = Object.keys(s.inventory).filter((k) => g.parseItem(k)?.form === 'fresco').sort((a, b) => g.unitPrice(b) - g.unitPrice(a))[0];
+    if (lot && best) s = g.startJob(s, lot, best, Math.min(5, s.inventory[best]), now);
+  }
+  for (const [key, n] of Object.entries(s.inventory)) s = track('restaurante', s, g.sellToRestaurant(s, key, n, now).save);
+  if (g.stockCount(s) > g.storageCapacity(s, now) / 2) {
+    for (const [key, n] of Object.entries(s.inventory)) if (n > 3) s = track('venda de peixe', s, g.sellItem(s, key, n - 3).save);
+  }
+  // Guarda um pouco de cada para os pedidos e vende o resto.
+  for (const [id, n] of Object.entries(s.pantry)) {
+    const keep = g.DISHES.some((d) => d.id === id) ? 1 : 12;
+    if (n > keep) s = track('venda da despensa', s, g.sellFromPantry(s, id, n - keep).save);
+  }
+  // Perto de sair, planta o que demora; no meio da visita, o que é rápido.
+  const crops = g.CROPS.filter((c) => c.minLevel <= level(s));
+  const wanted = crops.filter((c) => (minutesLeft > 3 ? c.growSeconds <= 900 : true)).sort((a, b) => g.inPantry(s, a.id) - g.inPantry(s, b.id));
+  for (const crop of wanted) s = g.plant(s, crop.id, Math.ceil(s.garden.length / wanted.length), now).save;
+  for (let i = 0; i < 3; i++) for (const goal of g.activeGoals(s)) s = track('metas', s, g.claimGoal(s, goal.id, now).save);
+  const freeLot = () => lots.find((l) => !s.buildings.some((b) => b.lotId === l));
+  for (const b of [...g.BUILDINGS].sort((x, y) => x.cost - y.cost)) s = g.build(s, b.id, freeLot(), now, lots).save;
+  s = g.buyStove(g.buyPlot(s), now);
+  for (const u of g.UPGRADES) s = g.buyUpgrade(s, u.id);
+  for (const d of g.DECORATIONS) s = g.buyDecoration(s, d.id);
+  if (!s.expedition) s = g.startExpedition(s, minutesLeft < 5 ? 'longa' : 'media', now, Math.floor(random() * 1e9));
+  return s;
+}
+
+const MILESTONES = {
+  'nível 10': (s) => level(s) >= 10,
+  'nível máximo': (s) => level(s) >= g.LEVEL_THRESHOLDS.length,
+  prédios: (s) => s.buildings.length === g.BUILDINGS.length,
+  'horta e fogões': (s) => !g.nextPlot(s) && !g.nextStove(s),
+  melhorias: (s) => g.UPGRADES.every((u) => g.upgradeLevel(s, u.id) === u.tiers.length),
+  enfeites: (s) => s.decorations.length === g.DECORATIONS.length,
+  metas: (s) => !g.activeGoals(s).length,
+};
+
+function play({ sessions, minutes }, seed) {
+  const random = g.createRandom(seed);
+  let s = { ...structuredClone(g.INITIAL_SAVE), tutorial: 'done' };
+  const reached = {};
+  let hours = 0;
+  for (let day = 1; day <= DAYS; day++) {
+    for (let k = 0; k < sessions; k++) {
+      // Visitas espalhadas entre 8h e 22h.
+      const start = Date.UTC(2027, 0, day, 8) + (k * 14 * 3_600_000) / Math.max(1, sessions - 1);
+      const end = start + minutes * 60_000;
+      for (let now = start; now < end; now += CAST_SECONDS * 1000) {
+        s = manage(s, now, (end - now) / 60_000, random);
+        if (!g.isStorageFull(s, now) && random() < CATCH_CHANCE) {
+          const species = g.pickSpecies(level(s), random);
+          const q = random();
+          const caught = { speciesId: species.id, quality: q < 0.35 ? 'normal' : q < 0.7 ? 'boa' : 'excelente', weightKg: g.rollWeight(species, random) };
+          s = track('pesca', s, g.receiveCatch(s, caught).save);
+        }
+        hours += CAST_SECONDS / 3600;
+        for (const [name, done] of Object.entries(MILESTONES)) if (!reached[name] && done(s)) reached[name] = `dia ${day} (${hours.toFixed(1)} h)`;
+      }
+    }
+  }
+  return { ...reached, [`nível no dia ${DAYS}`]: level(s), [`moedas no dia ${DAYS}`]: s.player.coins, pratos: s.stats.cooked, encomendas: s.stats.orders };
+}
+
+const results = {};
+const daily = {};
+for (const profile of PROFILES) {
+  for (const key of Object.keys(sources)) delete sources[key];
+  results[profile.name] = play(profile, 1);
+  for (const [name, { xp, moedas }] of Object.entries(sources)) (daily[name] ??= {})[profile.name] = `${Math.round(xp / DAYS)} XP, ${Math.round(moedas / DAYS)} moedas`;
+}
+console.table(results);
+console.log('Média por dia, por atividade');
+console.table(daily);
+await vite.close();

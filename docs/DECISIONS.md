@@ -57,3 +57,9 @@ A primeira versão (barra de tensão) foi avaliada em jogo como apenas "legalzin
 ## 12. Função de cada construção
 
 O GDD exige utilidade. O Mercado libera encomendas (a venda direta continua na barraca desde o começo), o Armazém leva o estoque de 30 para 90, a Peixaria faz filé e o Defumador faz defumado. Com o estoque cheio não se pesca nem se recolhe expedição, mas nada é perdido. Produtos mantêm espécie e qualidade.
+
+## 13. Horta e Cozinha para dar motivo de voltar
+
+O simulador (`npm run simulate`) mostrou o conteúdo acabando em 2 a 9 dias, conforme o ritmo. A horta tem tempos de 2 minutos a 8 horas, para cada visita encontrar algo pronto, e nada murcha: ausência não é punida. Os pratos juntam peixe, colheita e, nos melhores, Peixaria e Defumador, então a pesca vale mais. A despensa não disputa espaço com o estoque de peixe.
+
+Na mesma medição, o barco sozinho dava cerca de metade da experiência. Cada peixe de expedição passou a valer 20% da XP do pescado à mão (a descoberta de espécie continua inteira), e os níveis 11 a 15 ficaram mais espaçados. Os níveis 1 a 10 não mudaram, para ninguém perder nível.

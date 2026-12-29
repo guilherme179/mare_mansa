@@ -143,8 +143,12 @@ svg { width: 24px; height: 24px; flex: none; }
 .level-up > strong { font-size: 1.5rem; line-height: 1.2; color: var(--teal); }
 .level-up p { font-size: 0.85rem; color: var(--ink-soft); }
 .level-up ul { list-style: none; width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+/* Muita novidade rola dentro do cartão: o botão e a barra ficam sempre à vista. */
+.level-up { max-height: calc(100dvh - 176px - 116px); }
+.level-up ul { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #dcb878 transparent; }
+.level-up:has(li) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .level-up ul:empty { display: none; }
-.level-up li { flex: 0 1 96px; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 8px 4px; border-radius: 12px; background: var(--paper-dark); font-size: 0.76rem; font-weight: 800; line-height: 1.2; }
+.level-up li { flex: 0 1 92px; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 8px 4px; border-radius: 12px; background: var(--paper-dark); font-size: 0.76rem; font-weight: 800; line-height: 1.2; }
 .level-up li figure { height: 54px; display: grid; place-items: center; }
 .level-up li svg { width: 54px; height: 54px; }
 .level-up li svg.fish-icon { height: 39px; }
@@ -231,3 +235,20 @@ svg { width: 24px; height: 24px; flex: none; }
   #hud:has(.guide:not([hidden])):not(:has(.fishing:not([hidden]))) .toast { top: auto; bottom: 104px; }
 }
 @media (prefers-reduced-motion: reduce) { .guide, .guide-target::after { animation: none; } }
+
+/* ---------- horta ---------- */
+.plots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.plot { display: grid; justify-items: center; gap: 2px; padding: 4px 2px 6px; border-radius: 12px; background: var(--paper-dark); }
+.plot svg.thumb { width: 60px; height: 60px; }
+.plot small { display: inline-flex; align-items: center; gap: 3px; min-height: 16px; font-size: 0.72rem; font-weight: 800; color: var(--ink-soft); }
+.plot small svg { width: 13px; height: 13px; }
+.plot.ripe { background: #ffe7a0; box-shadow: inset 0 0 0 2px #f0b840; }
+.plot.ripe small { color: var(--ink); }
+.plot.sale { background: none; box-shadow: inset 0 0 0 1.5px var(--paper-dark); }
+.plot.sale:not(:disabled):hover { background: var(--paper-dark); }
+.plot.sale:disabled { cursor: default; opacity: 0.75; }
+.wide { display: grid; }
+.wide .action { padding: 9px; font-size: 0.85rem; }
+.drawer .card .wanted svg.thumb { width: 24px; height: 24px; margin: 0; }
+.wanted + .wanted { margin-top: 2px; }
+@media (max-width: 430px) { .toolbar button { font-size: 0.6rem; letter-spacing: -0.01em; } }

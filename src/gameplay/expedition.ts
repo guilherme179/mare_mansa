@@ -1,5 +1,5 @@
 import type { SaveData } from '../../shared/save';
-import { EXPEDITIONS } from '../config/fishing';
+import { EXPEDITION_XP, EXPEDITIONS } from '../config/fishing';
 import { createRandom } from '../core/random';
 import { pickSpecies, receiveCatch, rollWeight, type Catch } from './catch';
 import { levelFromXp } from './progression';
@@ -36,7 +36,7 @@ export function collectExpedition(save: SaveData, now: number): { save: SaveData
     return { speciesId: species.id, quality: 'normal', weightKg: rollWeight(species, random) };
   });
   for (const caught of catches) {
-    const result = receiveCatch(next, caught);
+    const result = receiveCatch(next, caught, EXPEDITION_XP);
     next = result.save;
     xp += result.xp;
   }

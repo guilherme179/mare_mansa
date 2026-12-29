@@ -26,6 +26,10 @@ Uma maquete viva: pequena, ensolarada, artesanal. Dá vontade de aproximar e olh
 
 Mar na frente, vila no centro, mata ao fundo. O cais conduz o olhar; o farol fecha a direita.
 
+## Horta
+
+Cada planta se reconhece pela silhueta e por uma cor só dela: tomate vermelho na estaca, florzinha branca do coentro, raiz da mandioca na terra, limão amarelo-esverdeado, coco marrom sob a copa. Os verdes são mais claros que os das árvores. A planta pronta respira e balança devagar; não há aviso piscando.
+
 ## Assets
 
 Tudo é procedural e original, gerado em código: não há modelos, texturas, fontes nem imagens de terceiros. A fonte é a do sistema e os ícones são SVG escritos para o projeto.

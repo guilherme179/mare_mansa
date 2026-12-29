@@ -1,11 +1,14 @@
 import { REEL_NAMES, ROD_NAMES } from '../data/baits';
 import { BUILDINGS, type BuildingId } from '../data/buildings';
+import { GARDEN, KITCHEN } from '../config/garden';
+import { CROPS, type CropId } from '../data/crops';
+import { DISHES, type DishId } from '../data/dishes';
 import { DECORATIONS, type DecorationId } from '../data/decorations';
 import { FISH } from '../data/fish';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 
 type Entry<K extends string, I = string> = { kind: K; id: I; name: string };
-export type Unlock = Entry<'fish'> | Entry<'building', BuildingId> | (Entry<'upgrade', UpgradeId> & { tier: number }) | Entry<'decoration', DecorationId>;
+export type Unlock = Entry<'fish'> | Entry<'building', BuildingId> | (Entry<'upgrade', UpgradeId> & { tier: number }) | Entry<'decoration', DecorationId> | Entry<'crop', CropId> | Entry<'dish', DishId> | Entry<'plot'> | Entry<'stove'>;
 
 /** Varas e molinetes têm nome próprio; o resto leva o número. */
 function upgradeName(id: string, name: string, tier: number): string {
@@ -18,6 +21,10 @@ export function unlocksAt(level: number): Unlock[] {
   return [
     ...FISH.filter((f) => f.minLevel === level).map((f): Unlock => ({ kind: 'fish', id: f.id, name: f.name })),
     ...BUILDINGS.filter((b) => b.minLevel === level).map((b): Unlock => ({ kind: 'building', id: b.id, name: b.name })),
+    ...CROPS.filter((c) => c.minLevel === level).map((c): Unlock => ({ kind: 'crop', id: c.id, name: c.name })),
+    ...DISHES.filter((d) => d.minLevel === level).map((d): Unlock => ({ kind: 'dish', id: d.id, name: d.name })),
+    ...GARDEN.extraPlots.filter((p) => p.minLevel === level).map((): Unlock => ({ kind: 'plot', id: 'plot', name: 'Mais um canteiro' })),
+    ...KITCHEN.extraStoves.filter((s) => s.minLevel === level).map((): Unlock => ({ kind: 'stove', id: 'stove', name: 'Mais um fogão' })),
     ...UPGRADES.flatMap((u) =>
       u.tiers.flatMap((t, i): Unlock[] => (t.minLevel === level ? [{ kind: 'upgrade', id: u.id, tier: i + 1, name: upgradeName(u.id, u.name, i + 1) }] : [])),
     ),

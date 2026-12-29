@@ -1,4 +1,4 @@
-export type BuildingId = 'market' | 'warehouse' | 'fishmonger' | 'smokehouse' | 'cottage' | 'oysters' | 'inn';
+export type BuildingId = 'market' | 'warehouse' | 'fishmonger' | 'smokehouse' | 'kitchen' | 'cottage' | 'oysters' | 'inn';
 
 export interface BuildingDefinition {
   id: BuildingId;
@@ -17,6 +17,7 @@ export interface BuildingDefinition {
 export const BUILDINGS: readonly BuildingDefinition[] = [
   { id: 'market', name: 'Mercado', description: 'Recebe encomendas dos moradores.', cost: 150, buildSeconds: 30, minLevel: 1 },
   { id: 'warehouse', name: 'Armazém', description: 'Aumenta muito o espaço do estoque.', cost: 300, buildSeconds: 60, minLevel: 1 },
+  { id: 'kitchen', name: 'Cozinha', description: 'Junta o peixe com a horta e faz pratos.', cost: 350, buildSeconds: 60, minLevel: 3 },
   { id: 'fishmonger', name: 'Peixaria', description: 'Transforma peixe fresco em filé.', cost: 500, buildSeconds: 120, minLevel: 6 },
   { id: 'smokehouse', name: 'Defumador', description: 'Transforma peixe fresco em defumado.', cost: 1200, buildSeconds: 180, minLevel: 8 },
   { id: 'cottage', name: 'Casa de Pescador', description: 'Um morador novo se muda e paga aluguel.', cost: 400, buildSeconds: 60, minLevel: 2, income: { perHour: 40, hoursCap: 4 } },

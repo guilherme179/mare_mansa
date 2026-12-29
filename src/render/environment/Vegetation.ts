@@ -4,7 +4,7 @@ import { PALETTE } from '../../config/palette';
 import { LAYOUT, TERRAIN } from '../../config/world';
 import { createRandom } from '../../core/random';
 import type { Entity } from '../../entities/Entity';
-import { shoreDistance, terrainHeight } from '../../world/terrain';
+import { gardenDistance, shoreDistance, terrainHeight } from '../../world/terrain';
 import { ShapeBuilder, vertexMaterial } from '../ShapeBuilder';
 import { distanceToPaths } from './Terrain';
 
@@ -113,7 +113,7 @@ function scatter(geometry: BufferGeometry, { count, seed, minShore, colors }: Sc
     const { island } = TERRAIN;
     const u = island.u + (random() * 2 - 1) * island.radiusU;
     const v = island.v + (random() * 2 - 1) * island.radiusV;
-    if (shoreDistance(u, v) < minShore || distanceToPaths(u, v) < 0.9) continue;
+    if (shoreDistance(u, v) < minShore || distanceToPaths(u, v) < 0.9 || gardenDistance(u, v) < 0.15) continue;
     if (LAYOUT.clearings.some(([cu, cv, r]) => Math.hypot(u - cu, v - cv) < r)) continue;
     const s = 0.6 + random() * 0.8;
     matrix.compose(

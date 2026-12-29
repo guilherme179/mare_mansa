@@ -32,7 +32,9 @@ main.ts ─► app/Game (composição)
 - A interface dos painéis fica em `ui/panels/`, um arquivo por botão da barra.
 - `audio/Sound.ts`: a música é sintetizada com Web Audio; mar, gaivotas e efeitos são gravações CC0 em `public/sounds`. `app/soundEvents.ts` liga mudanças do save e da pesca aos efeitos.
 - `config/village.ts`: estabelecimentos fixos e a malha de caminhos, que desenha a terra batida e guia os moradores (`entities/Residents`).
-- `gameplay/shop.ts` (iscas) e `restaurant.ts` (peixe do dia). Save na versão 5.
+- `gameplay/shop.ts` (iscas) e `restaurant.ts` (peixe do dia).
+- `gameplay/garden.ts`, `kitchen.ts` e `pantry.ts`: canteiros, fogões e despensa. Os horários de plantio e preparo ficam no save, então tudo cresce com o jogo fechado. `app/plotViews.ts` traduz a horta para a cena. Save na versão 7.
+- `gameplay/news.ts`: o que ficou pronto na ausência, contado pela Dona Cida na volta.
 - `app/FishingController` liga o minigame ao loop, à cena e à interface; `app/actions` reúne as demais ações (futuras chamadas à API).
 - Balanceamento em `config/fishing.ts`.
 - O save tem migração das versões anteriores em `services/migrate.ts`.

@@ -25,7 +25,9 @@ Feito: melhorias de vara, molinete, motor e porão; enfeites; álbum com oito es
 - [x] Peixe em destaque na captura (espécie nova, recorde de peso, estrelas) e moedas voando até o contador.
 - [x] Tutorial com o Seu Nico: pescar, vender e erguer o Mercado.
 - [x] Miniaturas de todos os itens, retratos dos moradores e tela de novo nível com as novidades.
-- [ ] Balancear a renda passiva jogando.
+- [x] Horta (12 canteiros, 5 plantas) e Cozinha (8 pratos, até 5 fogões), pedidos com pratos e colheitas, níveis até 15.
+- [x] Simulador de ritmo (`npm run simulate`): mede em quantos dias o conteúdo acaba.
+- [ ] Balancear a renda passiva jogando: ela ainda rende mais do que a vila tem para vender.
 - [ ] Expansão de território comprável.
 - [ ] Melhorias das construções.
 - [ ] Posicionar enfeites livremente (hoje cada um tem lugar fixo).

@@ -11,6 +11,7 @@ export type PlaceId = keyof typeof PLACES;
 
 export const NODES = {
   dock: [1.5, 0.8],
+  garden: [3.1, 0.1],
   cross: [0.8, -2],
   cabin: [-1.5, -4],
   porch: [-4, -4.6],
@@ -47,6 +48,7 @@ export const EDGES: readonly (readonly [NodeId, NodeId])[] = [
   ['cross', 'mid'], ['mid', 'centro'], ['centro', 'north'], ['north', 'fork'], ['fork', 'northLot'],
   ['fork', 'northWest'], ['fork', 'cida'], ['stall', 'back'], ['back', 'backLot'], ['backLot', 'backTop'],
   ['backTop', 'blue'], ['backTop', 'northEast'], ['backTop', 'yellow'],
+  ['dock', 'garden'],
 ];
 
 /** Por onde cada morador começa. */
