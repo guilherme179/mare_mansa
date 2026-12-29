@@ -1,0 +1,41 @@
+import type { SaveData } from '../../shared/save';
+import { FIGHT, FIRST_CATCH_XP, type Quality } from '../config/fishing';
+import { FISH, type FishSpecies } from '../data/fish';
+import { addItem, addXp } from './economy';
+import { itemKey } from './items';
+
+export interface Catch {
+  speciesId: string;
+  quality: Quality;
+  weightKg: number;
+}
+
+export type Random = () => number;
+
+/** Sorteia uma espécie liberada no nível, ponderada pela raridade. */
+export function pickSpecies(level: number, random: Random): FishSpecies {
+  const pool = FISH.filter((f) => f.minLevel <= level);
+  const total = pool.reduce((sum, f) => sum + FIGHT[f.rarity].weight, 0);
+  let roll = random() * total;
+  for (const species of pool) {
+    roll -= FIGHT[species.rarity].weight;
+    if (roll < 0) return species;
+  }
+  return pool[pool.length - 1]!;
+}
+
+export function rollWeight(species: FishSpecies, random: Random): number {
+  const [min, max] = species.weight;
+  return Math.round((min + random() * (max - min)) * 100) / 100;
+}
+
+/** Guarda o peixe, registra a descoberta e concede XP. */
+export function receiveCatch(save: SaveData, caught: Catch): { save: SaveData; xp: number; isNew: boolean } {
+  const species = FISH.find((f) => f.id === caught.speciesId);
+  if (!species) return { save, xp: 0, isNew: false };
+  const isNew = !Object.hasOwn(save.discovered, species.id);
+  const xp = FIGHT[species.rarity].xp + (isNew ? FIRST_CATCH_XP : 0);
+  const best = Math.max(save.discovered[species.id] ?? 0, caught.weightKg);
+  const next = addXp(addItem(save, itemKey(species.id, caught.quality), 1), xp);
+  return { save: { ...next, discovered: { ...next.discovered, [species.id]: best } }, xp, isNew };
+}

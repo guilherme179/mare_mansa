@@ -1,0 +1,29 @@
+import { TERRAIN } from '../config/world';
+
+const smooth = (a: number, b: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** Distância aproximada até a costa: positiva em terra, negativa no mar. */
+export function shoreDistance(u: number, v: number): number {
+  const { island, islet } = TERRAIN;
+  const du = (u - island.u) / island.radiusU;
+  const dv = (v - island.v) / island.radiusV;
+  const angle = Math.atan2(dv, du);
+  const wobble = 1 + 0.055 * Math.sin(angle * 5 + 1.3) + 0.03 * Math.sin(angle * 11);
+  const main = (wobble - Math.hypot(du, dv)) * island.radiusV;
+  const small = islet.radius - Math.hypot(u - islet.u, v - islet.v);
+  return Math.max(main, small);
+}
+
+/** Altura do terreno; o nível do mar é y = 0. */
+export function terrainHeight(u: number, v: number): number {
+  const d = shoreDistance(u, v);
+  if (d <= 0) return Math.max(TERRAIN.minHeight, d * 0.5);
+  // Inclinação não nula na linha d'água: evita uma costa serrilhada.
+  const rise = Math.min(1, d / 3.2);
+  const base = (1 - (1 - rise) ** 2) * TERRAIN.villageHeight;
+  const hills = smooth(-12, -17, v) * smooth(1, 5, d) * (0.8 + 0.3 * Math.sin(u * 0.45));
+  return base + hills;
+}

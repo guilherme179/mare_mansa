@@ -1,0 +1,68 @@
+# Arquitetura
+
+## Visão geral
+
+```
+main.ts ─► app/Game (composição)
+             ├─ core/Store<SaveData> ◄─ gameplay (regras puras)
+             │        ├─► ui (HUD HTML/CSS)
+             │        └─► services/SaveRepository ─► localStorage (hoje) / API (futuro)
+             └─ render/SceneRenderer ─► scenes/VillageScene ─► entities
+```
+
+## Regras de dependência
+
+- `gameplay`, `data`, `world` e `shared` não importam Three.js nem DOM.
+- `ui` não conhece Three.js; fala com a câmera por `HudActions`.
+- `render` e `entities` não conhecem a interface nem a persistência.
+- Só `app/Game` conecta as camadas.
+- Ajustes de layout, câmera, cores e ondas ficam em `config/`. Catálogos ficam em `data/`. As dimensões internas de cada modelo ficam no próprio arquivo do modelo.
+
+## Gameplay
+
+- `gameplay/fishing.ts`: máquina de estados pura (espera, fisgada, briga, fim). O passo recebe `dt`, a entrada e a fonte de sorteio.
+- `gameplay/expedition.ts`: recebe o instante atual e a semente. O resultado é determinado na partida.
+- `gameplay/market.ts` e `catch.ts`: venda, captura, XP e coleção.
+- `app/FishingController` liga o minigame ao loop, à cena e à interface; `app/actions` reúne as demais ações (futuras chamadas à API).
+- Balanceamento em `config/fishing.ts`.
+- Save na versão 2, com migração da versão 1 em `services/migrate.ts`.
+
+## Coordenadas
+
+A vila usa um plano `(u, v)`: `u` para a direita da tela, `v` em direção à câmera. O grupo raiz é rotacionado pelo azimute da câmera, então o layout se lê como a tela. `y` é a altura; o mar está em `y = 0`.
+
+## Renderização
+
+- Câmera ortográfica; alvo limitado por `CAMERA.bounds`; movimento amortecido.
+- `ShapeBuilder` funde as peças de um modelo em uma malha com cores por vértice.
+- Grama e flores usam `InstancedMesh`.
+- Terreno: `world/terrain.ts` é a única fonte de altura, usada pela malha, pela água, pelo posicionamento e pelos testes.
+- Água: shader próprio. O terreno é assado em textura para cor por profundidade e espuma. As ondas vêm de `config/waves.ts`, que gera o GLSL e também move barco e boias.
+- Uma entidade implementa `{ object, update?(dt, time) }`.
+
+Medido no teste de fumaça (1440×900, Intel Iris Xe, Edge headless): cerca de 102 draw calls, 643 mil triângulos e 60 fps.
+
+## Como adicionar
+
+- **Construção:** definição em `data/buildings.ts`, modelo em `entities/`, posição salva em `SaveData.buildings`.
+- **Sistema de jogo:** regras puras em `gameplay/`, estado em `shared/save.ts` (incremente `SAVE_VERSION` e escreva a migração), painel em `ui/panels.ts`.
+- **Seleção de objetos (ainda não existe):** um `Raycaster` em `render/` que emite o id da entidade, sem a UI tocar em objetos 3D.
+
+## Backend futuro
+
+Não há servidor nesta etapa. Plano:
+
+- Node.js com API HTTP em `server/`, importando `shared/`.
+- PostgreSQL: `players`, `saves` (JSONB versionado no início), tabelas normalizadas quando houver consultas que justifiquem.
+- `HttpSaveRepository` implementa a interface `SaveRepository`.
+- Autenticação por sessão antes de qualquer dado de jogador no servidor.
+
+**Atenção:** trocar o repositório resolve o salvamento, não a confiança. O GDD (seção 10) exige o servidor como autoridade sobre moedas, inventário, produção, expedições, XP, construções e desbloqueios, com tempo medido por timestamps do servidor. Até a Fase 5, as regras de `gameplay/` devem receber o instante atual e a fonte de sorteio como parâmetros, para rodar no servidor sem reescrita. O cliente passará a enviar ações (`/expeditions`, `/orders/:id/deliver`) em vez do save inteiro. As regras puras de `gameplay/` podem rodar nos dois lados.
+
+## Limitações conhecidas
+
+- Sem tratamento de perda de contexto WebGL.
+- Sem níveis de qualidade para aparelhos fracos.
+- `localStorage` pode ser editado pelo jogador (aceitável só no protótipo).
+- Save irrecuperável ou de versão desconhecida volta ao estado inicial.
+- Duas abas abertas sobrescrevem o save uma da outra.

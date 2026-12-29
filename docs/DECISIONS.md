@@ -1,0 +1,55 @@
+# Decisões técnicas
+
+## 1. Three.js (e não Babylon.js)
+
+| Critério | Three.js | Babylon.js |
+| --- | --- | --- |
+| Facilidade | API pequena; mais coisas montadas à mão | Mais pronto para jogos, mais a aprender |
+| Câmera isométrica | Ortográfica + controle próprio | `ArcRotateCamera` ortográfica, também simples |
+| Performance | Suficiente | Suficiente |
+| Cenas | Grafo de cena; o resto é nosso | Gerenciamento mais completo |
+| Iluminação e materiais | Bons, fáceis de estender com shader | Bons, com editor de nós |
+| Animações | `AnimationMixer` para glTF | Sistema mais rico |
+| Expansão | Ecossistema grande | Física, GUI e inspector integrados |
+
+**Escolha:** Three.js. A arte é procedural, a água é um shader próprio e a interface é HTML, então os subsistemas extras do Babylon teriam pouco uso agora. **Custo aceito:** seleção de objetos e gerenciamento de estados de cena serão escritos por nós. Reavaliar se surgir necessidade de física ou de um editor visual.
+
+## 2. Sem framework de interface
+
+HTML/CSS puro atende um HUD pequeno. Reavaliar quando houver inventário interativo, lojas e arrastar-e-soltar.
+
+## 3. Modelos procedurais
+
+Sem dependência de assets ou licenças e com estilo consistente. O limite é a riqueza de detalhe e de animação de personagens; glTF entra quando isso for necessário.
+
+## 4. Câmera própria em vez de `OrbitControls`
+
+A vila não gira, o movimento é limitado em um retângulo alinhado à tela e o zoom segue o cursor. A matemática fica em funções puras testadas.
+
+## 5. Interface de persistência assíncrona desde já
+
+`localStorage` hoje, HTTP depois, sem mudar os consumidores. Ver a ressalva sobre autoridade do servidor em `ARCHITECTURE.md`.
+
+## 6. Sem backend, banco ou autenticação nesta etapa
+
+Nada no protótipo precisa deles.
+
+## 7. npm como gerenciador de pacotes
+
+Já vem com o Node e dispensa configuração.
+
+## 8. Testes com `playwright-core` + Edge
+
+Verifica o que teste unitário não vê (WebGL, controles, console) sem baixar navegadores. A aparência continua exigindo olhar as capturas.
+
+## 9. MVP nos níveis 1–10
+
+Defumador liberado no nível 8, para a cadeia completa caber no MVP. Os marcos do GDD (seção 6.1) continuam valendo para o jogo completo.
+
+## 10. Relógio do navegador até a Fase 5
+
+Até o servidor existir, as expedições usam o relógio do cliente, que pode ser burlado. Aceito para validar a diversão. Condição: as regras de `gameplay/` recebem o instante atual e o sorteio como parâmetros, para migrar ao servidor sem reescrita. Se houver teste público com progresso que precise valer, a Fase 5 vem antes.
+
+## 11. Minigame de barra e peixe
+
+A primeira versão (barra de tensão) foi avaliada em jogo como apenas "legalzinha". Trocada, a pedido, pelo esquema popularizado por Stardew Valley: manter o peixe dentro de uma barra que sobe ao segurar e cai ao soltar. Só a mecânica serve de referência; arte e código são próprios. A raridade define velocidade do peixe; a espécie, o temperamento; o nível do jogador, o tamanho da barra.

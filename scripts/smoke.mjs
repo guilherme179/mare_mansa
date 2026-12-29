@@ -1,0 +1,240 @@
+/**
+ * Teste de fumaça em navegador real (Edge instalado; use SMOKE_BROWSER=chrome para Chrome).
+ * Sobe o Vite, exercita câmera, água e HUD, e grava capturas em test-artifacts/.
+ */
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+
+const OUT = 'test-artifacts';
+await mkdir(OUT, { recursive: true });
+const server = await createServer({ server: { port: 0 }, logLevel: 'error' });
+await server.listen();
+const url = server.resolvedUrls.local[0];
+const browser = await chromium.launch({
+  channel: process.env.SMOKE_BROWSER ?? 'msedge',
+  args: ['--enable-gpu', '--ignore-gpu-blocklist'],
+});
+
+let failed = false;
+const step = async (name, run) => {
+  try {
+    const detail = await run();
+    console.log(`OK    ${name}${detail ? ` — ${detail}` : ''}`);
+  } catch (error) {
+    failed = true;
+    console.log(`FALHA ${name}: ${error.message}`);
+  }
+};
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const problems = [];
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(`${m.type()}: ${m.text()}`));
+  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+  page.on('requestfailed', (r) => problems.push(`requestfailed: ${r.url()}`));
+
+  const camera = () => page.evaluate(() => window.__mare.renderer.controls.state);
+  const settle = () => page.waitForTimeout(700);
+  const shot = (name) => page.screenshot({ path: `${OUT}/${name}.png` });
+
+  await page.goto(url);
+
+  await step('cena carrega', async () => {
+    await page.waitForFunction(() => window.__mare?.renderer.stats.frames > 10, null, { timeout: 60_000 });
+    await settle();
+    await shot('01-vila');
+    const info = await page.evaluate(() => {
+      const gl = document.getElementById('scene').getContext('webgl2');
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return { gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '?', ...window.__mare.renderer.stats };
+    });
+    return `${info.drawCalls} draw calls, ${info.triangles} triângulos, GPU: ${info.gpu}`;
+  });
+
+  await step('quadros por segundo', async () => {
+    const count = () => page.evaluate(() => window.__mare.renderer.stats.frames);
+    const before = await count();
+    await page.waitForTimeout(3000);
+    return `~${Math.round(((await count()) - before) / 3)} fps (headless)`;
+  });
+
+  await step('água se move', async () => {
+    const clip = { x: 1150, y: 700, width: 200, height: 120 };
+    const a = await page.screenshot({ clip });
+    await page.waitForTimeout(900);
+    assert.ok(!a.equals(await page.screenshot({ clip })), 'capturas idênticas');
+  });
+
+  await step('zoom pela roda', async () => {
+    const before = await camera();
+    await page.mouse.move(520, 380);
+    await page.mouse.wheel(0, -700);
+    await settle();
+    const after = await camera();
+    assert.ok(after.zoom > before.zoom);
+    await shot('02-zoom');
+    return `${before.zoom.toFixed(2)} → ${after.zoom.toFixed(2)}`;
+  });
+
+  await step('arrastar move a câmera', async () => {
+    const before = await camera();
+    await page.mouse.move(700, 450);
+    await page.mouse.down();
+    await page.mouse.move(850, 500, { steps: 8 });
+    await page.mouse.up();
+    const after = await camera();
+    assert.ok(after.u < before.u && after.v < before.v, JSON.stringify({ before, after }));
+  });
+
+  await step('movimento e zoom são limitados', async () => {
+    for (let i = 0; i < 6; i++) {
+      await page.mouse.move(100, 100);
+      await page.mouse.down();
+      await page.mouse.move(1300, 800, { steps: 4 });
+      await page.mouse.up();
+    }
+    for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 900);
+    const state = await camera();
+    assert.ok(state.u >= -12 && state.v >= -13 && state.zoom >= 0.75, JSON.stringify(state));
+    await settle();
+    await shot('03-limite');
+  });
+
+  await step('botão centralizar', async () => {
+    await page.getByRole('button', { name: 'Centralizar a vila' }).click();
+    const state = await camera();
+    assert.equal(state.u, 0);
+    assert.equal(state.zoom, 1.08);
+  });
+
+  await step('teclado move e R centraliza', async () => {
+    await page.locator('#scene').click({ position: { x: 700, y: 450 } });
+    await page.keyboard.down('KeyD');
+    await page.waitForTimeout(400);
+    await page.keyboard.up('KeyD');
+    assert.ok((await camera()).u > 0);
+    await page.keyboard.press('KeyR');
+    assert.equal((await camera()).u, 0);
+  });
+
+  await step('HUD e painéis', async () => {
+    assert.equal(await page.locator('h1').textContent(), 'Maré Mansa');
+    assert.equal(await page.locator('[data-coins]').textContent(), '250');
+    for (const name of ['Construções', 'Inventário', 'Mercado', 'Pescar']) {
+      await page.getByRole('button', { name, exact: true }).click();
+      assert.equal(await page.locator('#drawer h2').textContent(), name);
+      if (name === 'Construções') {
+        await settle();
+        await shot('04-painel');
+      }
+    }
+    await page.keyboard.press('Escape');
+    assert.ok(await page.locator('#drawer').isHidden());
+  });
+
+  const fishingState = () => page.evaluate(() => window.__mare.fishing.state);
+  const coins = async () => Number((await page.locator('[data-coins]').textContent()).replace(/\D/g, ''));
+
+  await step('pesca ativa de ponta a ponta', async () => {
+    await page.getByRole('button', { name: 'Pescar', exact: true }).click();
+    await page.getByRole('button', { name: 'Lançar', exact: true }).click();
+    let held = false;
+    const shots = new Set();
+    const deadline = Date.now() + 90_000;
+    let state = await fishingState();
+    while (state.phase !== 'caught' && state.phase !== 'escaped' && Date.now() < deadline) {
+      const want =
+        state.phase === 'bite' ||
+        (state.phase === 'reeling' && state.fishPos > state.barPos + state.barSize / 2 + state.barSpeed * 0.25);
+      if (want !== held) {
+        await page.keyboard[want ? 'down' : 'up']('Space');
+        held = want;
+      }
+      if (!shots.has(state.phase) && (state.phase === 'waiting' || (state.phase === 'reeling' && state.elapsed > 1))) {
+        shots.add(state.phase);
+        await shot(`06-pesca-${state.phase}`);
+      }
+      await page.waitForTimeout(30);
+      state = await fishingState();
+    }
+    if (held) await page.keyboard.up('Space');
+    assert.equal(state.phase, 'caught', state.reason);
+    await shot('07-captura');
+    const text = await page.locator('.fishing .status').textContent();
+    await page.getByRole('button', { name: 'Guardar a vara' }).click();
+    return text;
+  });
+
+  await step('vender no mercado rende moedas', async () => {
+    const before = await coins();
+    await page.getByRole('button', { name: 'Mercado', exact: true }).click();
+    await shot('08-mercado');
+    await page.getByRole('button', { name: /^Tudo/ }).first().click();
+    const after = await coins();
+    assert.ok(after > before);
+    return `${before} → ${after}`;
+  });
+
+  await step('expedição leva o barco e sobrevive à recarga', async () => {
+    await page.getByRole('button', { name: 'Pescar', exact: true }).click();
+    await page.getByRole('button', { name: 'Partir' }).first().click();
+    await page.locator('[data-countdown]').waitFor();
+    await page.waitForTimeout(3000);
+    await shot('09-barco-saindo');
+    const saved = await coins();
+    await page.reload();
+    await page.waitForFunction(() => window.__mare?.renderer.stats.frames > 5);
+    assert.equal(await coins(), saved);
+    assert.ok(await page.evaluate(() => window.__mare.store.get().expedition !== null));
+  });
+
+  await step('recolher a expedição', async () => {
+    // Adianta o relógio da expedição no save em vez de esperar um minuto.
+    await page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem('mare-mansa:save'));
+      save.expedition.endsAt = Date.now() - 1;
+      localStorage.setItem('mare-mansa:save', JSON.stringify(save));
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.__mare?.renderer.stats.frames > 5);
+    await page.getByRole('button', { name: 'Pescar', exact: true }).click();
+    await page.getByRole('button', { name: 'Recolher' }).click();
+    const total = await page.evaluate(() => Object.values(window.__mare.store.get().inventory).reduce((a, b) => a + b, 0));
+    assert.ok(total >= 3, `inventário: ${total}`);
+    await page.getByRole('button', { name: 'Inventário', exact: true }).click();
+    await shot('10-inventario');
+    await page.keyboard.press('Escape');
+  });
+
+  await step('pesca no celular', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Pescar', exact: true }).click();
+    await page.getByRole('button', { name: 'Lançar', exact: true }).click();
+    await settle();
+    await shot('11-celular-pesca');
+    await page.getByRole('button', { name: 'Guardar a vara' }).click();
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  await step('viewport de celular', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settle();
+    await shot('05-celular');
+    const overflow = await page.evaluate(() =>
+      [...document.querySelectorAll('.panel-box:not([hidden]), .camera-controls')]
+        .map((e) => e.getBoundingClientRect())
+        .some((r) => r.left < 0 || r.right > innerWidth || r.bottom > innerHeight),
+    );
+    assert.ok(!overflow, 'HUD sai da tela');
+  });
+
+  await step('console sem erros nem avisos', async () => {
+    assert.equal(problems.length, 0, problems.join('\n'));
+  });
+} finally {
+  await browser.close();
+  await server.close();
+}
+process.exitCode = failed ? 1 : 0;

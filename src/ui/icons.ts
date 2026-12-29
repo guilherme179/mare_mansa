@@ -1,0 +1,16 @@
+const svg = (body: string): string =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+export const ICONS = {
+  build: svg('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
+  inventory: svg('<path d="M4 8h16l-1 12H5z"/><path d="M8 8V6a4 4 0 018 0v2"/><path d="M9 13h6"/>'),
+  market: svg('<path d="M4 10l2-6h12l2 6"/><path d="M4 10a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0 2.7 2.7 0 005.3 0"/><path d="M5 13v7h14v-7"/>'),
+  fishing: svg('<path d="M3 12c3-5 10-7 15 0-5 7-12 5-15 0z"/><path d="M18 12l3-4v8z"/><circle cx="8" cy="11" r="1"/>'),
+  coin: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 010 3h-3a1.5 1.5 0 000 3h4"/>'),
+  close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  minus: svg('<path d="M5 12h14"/>'),
+  home: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),
+} as const;
+
+export type IconName = keyof typeof ICONS;
