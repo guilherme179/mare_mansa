@@ -15,6 +15,9 @@ import { ICONS } from './icons';
 import { buildingName, buildingPanel, PANELS, placePanel, type Panel } from './panels/index';
 
 export interface CameraActions {
+  toggleSound(channel: 'music' | 'effects'): boolean;
+  soundOn(channel: 'music' | 'effects'): boolean;
+  click(): void;
   zoomIn(): void;
   zoomOut(): void;
   resetCamera(): void;
@@ -58,6 +61,8 @@ export function mountHud(
       <button type="button" data-camera="zoomIn" aria-label="Aproximar">${ICONS.plus}</button>
       <button type="button" data-camera="zoomOut" aria-label="Afastar">${ICONS.minus}</button>
       <button type="button" data-camera="resetCamera" aria-label="Centralizar a vila" title="Centralizar (R)">${ICONS.home}</button>
+      <button type="button" data-sound="music" aria-label="Música" title="Música">${ICONS.music}</button>
+      <button type="button" data-sound="effects" aria-label="Sons" title="Sons do mar e efeitos">${ICONS.speaker}</button>
     </div>
 
     <section class="drawer panel-box" id="drawer" hidden>
@@ -79,6 +84,9 @@ export function mountHud(
       ${PANELS.map((p) => `<button type="button" data-panel="${p.id}" aria-expanded="false" aria-controls="drawer">${ICONS[p.icon]}<span>${p.label}</span><b class="dot" hidden></b></button>`).join('')}
     </nav>`;
 
+  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-sound]')) {
+    button.setAttribute('aria-pressed', String(view.soundOn(button.dataset.sound as 'music' | 'effects')));
+  }
   const drawer = el<HTMLElement>(root, '#drawer');
   let open: Panel | null = null;
   let tab = '';
@@ -266,6 +274,9 @@ export function mountHud(
   root.addEventListener('click', (event) => {
     const button = (event.target as Element).closest('button');
     if (!button) return;
+    view.click();
+    const channel = button.dataset.sound as 'music' | 'effects' | undefined;
+    if (channel) button.setAttribute('aria-pressed', String(view.toggleSound(channel)));
     const { panel, camera, action, arg, quantity } = button.dataset;
     if ('dismiss' in button.dataset) el<HTMLElement>(root, '.level-up').hidden = true;
     if (button.dataset.tab) {

@@ -1,4 +1,5 @@
 import type { SaveData } from '../../shared/save';
+import { Sound } from '../audio/Sound';
 import { CAMERA } from '../config/camera';
 import { INITIAL_SAVE, SAVE_KEY } from '../config/game';
 import { Store } from '../core/Store';
@@ -12,6 +13,7 @@ import { mountHud } from '../ui/Hud';
 import { createActions } from './actions';
 import { FishingController } from './FishingController';
 import { lotViews } from './lotViews';
+import { bindSaveSounds, fishingSounds } from './soundEvents';
 
 /** Raiz de composição: o único lugar que conhece renderização, UI, gameplay e serviços juntos. */
 export async function startGame(
@@ -23,13 +25,16 @@ export async function startGame(
   store: Store<SaveData>;
   fishing: FishingController;
   village: ReturnType<typeof createVillageScene>;
+  sound: Sound;
 }> {
   const store = new Store<SaveData>((await saves.load()) ?? structuredClone(INITIAL_SAVE));
   const renderer = new SceneRenderer(canvas);
   const village = createVillageScene();
   renderer.add(village);
 
-  const fishing = new FishingController(store, village.bobber, renderer.controls);
+  const sound = new Sound();
+  const fishing = new FishingController(store, village.bobber, renderer.controls, Math.random, fishingSounds(sound));
+  bindSaveSounds(store, sound);
   renderer.onFrame((dt) => fishing.update(dt));
 
   const actions = createActions(store);
@@ -55,6 +60,9 @@ export async function startGame(
 
   const step = CAMERA.zoom.buttonStep;
   const ui = mountHud(hud, store, fishing, actions, {
+    toggleSound: (channel) => sound.toggle(channel),
+    soundOn: (channel) => sound.isOn(channel),
+    click: () => sound.play('click'),
     zoomIn: () => renderer.controls.zoomBy(step),
     zoomOut: () => renderer.controls.zoomBy(1 / step),
     resetCamera: () => renderer.controls.reset(),
@@ -77,5 +85,5 @@ export async function startGame(
   actions.refreshOrders();
   store.subscribe((save) => void saves.save(save));
   renderer.start();
-  return { renderer, store, fishing, village };
+  return { renderer, store, fishing, village, sound };
 }

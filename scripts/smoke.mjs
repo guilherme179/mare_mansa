@@ -33,7 +33,7 @@ try {
   const problems = [];
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(`${m.type()}: ${m.text()}`));
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-  page.on('requestfailed', (r) => problems.push(`requestfailed: ${r.url()}`));
+  page.on('requestfailed', (r) => !r.url().includes('kaspersky-labs.com') && problems.push(`requestfailed: ${r.url()}`));
 
   const camera = () => page.evaluate(() => window.__mare.renderer.controls.state);
   const settle = () => page.waitForTimeout(700);
@@ -479,6 +479,35 @@ try {
     assert.equal((await state()).player.coins, before + 160);
     assert.ok(await drawer.getByRole('button', { name: 'Recolher' }).isDisabled());
     await page.keyboard.press('Escape');
+  });
+
+  await step('som toca, desliga e a escolha é lembrada', async () => {
+    const level = async () => {
+      let peak = 0;
+      for (let i = 0; i < 12; i++) {
+        peak = Math.max(peak, await page.evaluate(() => window.__mare.sound.level()));
+        await page.waitForTimeout(150);
+      }
+      return peak;
+    };
+    await page.getByRole('button', { name: 'Centralizar a vila' }).click();
+    assert.ok(await page.evaluate(() => window.__mare.sound.running), 'áudio não iniciou');
+    const on = await level();
+    assert.ok(on > 0.01, `sem sinal: ${on}`);
+    assert.ok(on < 1, `estourando: ${on}`);
+    assert.equal(await page.evaluate(() => window.__mare.sound.loaded), 13, 'faltam gravações');
+    await page.getByRole('button', { name: 'Música' }).click();
+    await page.getByRole('button', { name: 'Sons', exact: true }).click();
+    await page.waitForTimeout(900);
+    const off = await level();
+    assert.ok(off < 0.01, `ainda tocando: ${off}`);
+    await shot('31-som');
+    await page.reload();
+    await page.locator('#boot').waitFor({ state: 'hidden', timeout: 60000 });
+    assert.equal(await page.getByRole('button', { name: 'Música' }).getAttribute('aria-pressed'), 'false');
+    await page.getByRole('button', { name: 'Música' }).click();
+    await page.getByRole('button', { name: 'Sons', exact: true }).click();
+    return `pico ${on.toFixed(2)}`;
   });
 
   await step('vila de teste não altera o save real', async () => {

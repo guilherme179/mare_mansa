@@ -129,3 +129,7 @@ svg { width: 24px; height: 24px; flex: none; }
 .talk small { font-weight: 800; opacity: 0.65; }
 .talk p { font-size: 0.9rem; font-weight: 700; }
 .talk .row:empty { display: none; }
+.camera-controls [data-sound] { position: relative; }
+.camera-controls [data-sound] svg { width: 22px; height: 22px; }
+.camera-controls [data-sound][aria-pressed='false'] { opacity: 0.6; }
+.camera-controls [data-sound][aria-pressed='false']::after { content: ''; position: absolute; width: 30px; height: 3px; border-radius: 2px; background: var(--ink); rotate: -45deg; }

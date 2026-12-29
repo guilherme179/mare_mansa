@@ -30,6 +30,7 @@ export class FishingController {
     private readonly bobber: BobberEntity,
     private readonly camera: IsoCameraController,
     private readonly random: Random = Math.random,
+    private readonly observe: (state: FishingState | null) => void = () => {},
   ) {}
 
   get state(): FishingState | null {
@@ -87,6 +88,7 @@ export class FishingController {
     const state = this.current;
     const active = state && state.phase !== 'caught' && state.phase !== 'escaped';
     this.bobber.setMode(active ? (state.phase as 'waiting' | 'bite' | 'reeling') : 'hidden', state?.progress);
+    this.observe(state);
     this.listener(state, this.outcome);
   }
 }

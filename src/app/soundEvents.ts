@@ -1,0 +1,37 @@
+/** Traduz o que muda no jogo em efeitos sonoros. */
+import type { SaveData } from '../../shared/save';
+import type { Sound } from '../audio/Sound';
+import type { Store } from '../core/Store';
+import type { FishingState, Phase } from '../gameplay/fishing';
+import { levelFromXp } from '../gameplay/progression';
+
+export function soundForChange(before: SaveData, after: SaveData): Parameters<Sound['play']>[0] | null {
+  if (levelFromXp(after.player.totalXp).level > levelFromXp(before.player.totalXp).level) return 'level';
+  if (after.buildings.length > before.buildings.length) return 'build';
+  if (after.player.coins !== before.player.coins) return 'coins';
+  // Produção ou expedição recolhida.
+  if (after.stats.produced > before.stats.produced || after.stats.expeditions > before.stats.expeditions) return 'collect';
+  return null;
+}
+
+export function bindSaveSounds(store: Store<SaveData>, sound: Sound): void {
+  let before = store.get();
+  store.subscribe((after) => {
+    const effect = soundForChange(before, after);
+    before = after;
+    if (effect) sound.play(effect);
+  });
+}
+
+export function fishingSounds(sound: Sound): (state: FishingState | null) => void {
+  let phase: Phase | undefined;
+  return (state) => {
+    if (state?.phase === 'reeling' && state.inside) sound.play('reel');
+    if (state?.phase === phase) return;
+    phase = state?.phase;
+    if (phase === 'waiting') sound.play('splash');
+    else if (phase === 'bite') sound.play('bite');
+    else if (phase === 'caught') sound.play('catch');
+    else if (phase === 'escaped') sound.play('escape');
+  };
+}

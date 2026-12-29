@@ -20,6 +20,7 @@ Quatro terrenos predefinidos; Mercado, Armazém, Peixaria e Defumador com custo,
 Feito: melhorias de vara, molinete, motor e porão; enfeites; álbum com oito espécies; metas; aviso do que cada nível libera.
 - [x] Ilha maior, com nove terrenos.
 - [x] Moradores andando pela vila, Loja de Pesca (varas, molinetes, iscas), restaurante com peixe do dia e casas.
+- [x] Som: mar, gaivotas e efeitos gravados (CC0), música gerada por código, com botões para desligar.
 - [x] Renda passiva: Casa de Pescador, Viveiro de Ostras e Pousada, com cofre limitado.
 - [ ] Balancear a renda passiva jogando.
 - [ ] Expansão de território comprável.
