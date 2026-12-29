@@ -5,6 +5,7 @@ export type Objective =
   | { kind: 'stat'; stat: keyof Stats; need: number }
   | { kind: 'species'; need: number }
   | { kind: 'building'; building: BuildingId }
+  | { kind: 'renovations'; need: number }
   | { kind: 'upgrades'; need: number }
   | { kind: 'decorations'; need: number };
 
@@ -35,6 +36,7 @@ export const GOALS: readonly Goal[] = [
   { id: 'catch-30', text: 'Pesque 30 peixes', objective: { kind: 'stat', stat: 'caught', need: 30 }, coins: 100, xp: 80 },
   { id: 'harvest-60', text: 'Colha 60 itens da horta', objective: { kind: 'stat', stat: 'harvested', need: 60 }, coins: 150, xp: 80 },
   { id: 'order-5', text: 'Entregue 5 encomendas', objective: { kind: 'stat', stat: 'orders', need: 5 }, coins: 150, xp: 100 },
+  { id: 'renovate-1', text: 'Reforme uma construção', objective: { kind: 'renovations', need: 1 }, coins: 200, xp: 80 },
   { id: 'deco-4', text: 'Tenha 4 enfeites', objective: { kind: 'decorations', need: 4 }, coins: 150, xp: 100 },
   { id: 'fishmonger', text: 'Construa a Peixaria', objective: { kind: 'building', building: 'fishmonger' }, coins: 200, xp: 120 },
   { id: 'cook-10', text: 'Prepare 10 pratos', objective: { kind: 'stat', stat: 'cooked', need: 10 }, coins: 200, xp: 120 },
@@ -43,8 +45,11 @@ export const GOALS: readonly Goal[] = [
   { id: 'species-8', text: 'Complete o álbum com 8 espécies', objective: { kind: 'species', need: 8 }, coins: 400, xp: 250 },
   { id: 'upgrade-6', text: 'Compre 6 melhorias', objective: { kind: 'upgrades', need: 6 }, coins: 300, xp: 200 },
   { id: 'smokehouse', text: 'Construa o Defumador', objective: { kind: 'building', building: 'smokehouse' }, coins: 400, xp: 250 },
+  { id: 'renovate-6', text: 'Conclua 6 reformas', objective: { kind: 'renovations', need: 6 }, coins: 800, xp: 250 },
   { id: 'catch-200', text: 'Pesque 200 peixes', objective: { kind: 'stat', stat: 'caught', need: 200 }, coins: 600, xp: 400 },
   { id: 'harvest-500', text: 'Colha 500 itens da horta', objective: { kind: 'stat', stat: 'harvested', need: 500 }, coins: 800, xp: 400 },
   { id: 'cook-60', text: 'Prepare 60 pratos', objective: { kind: 'stat', stat: 'cooked', need: 60 }, coins: 1200, xp: 500 },
   { id: 'order-100', text: 'Entregue 100 encomendas', objective: { kind: 'stat', stat: 'orders', need: 100 }, coins: 2000, xp: 600 },
+  { id: 'renovate-14', text: 'Conclua 14 reformas', objective: { kind: 'renovations', need: 14 }, coins: 3000, xp: 600 },
+  { id: 'renovate-24', text: 'Deixe a vila inteira no nível máximo', objective: { kind: 'renovations', need: 24 }, coins: 10000, xp: 1500 },
 ];

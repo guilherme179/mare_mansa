@@ -63,3 +63,9 @@ O GDD exige utilidade. O Mercado libera encomendas (a venda direta continua na b
 O simulador (`npm run simulate`) mostrou o conteúdo acabando em 2 a 9 dias, conforme o ritmo. A horta tem tempos de 2 minutos a 8 horas, para cada visita encontrar algo pronto, e nada murcha: ausência não é punida. Os pratos juntam peixe, colheita e, nos melhores, Peixaria e Defumador, então a pesca vale mais. A despensa não disputa espaço com o estoque de peixe.
 
 Na mesma medição, o barco sozinho dava cerca de metade da experiência. Cada peixe de expedição passou a valer 20% da XP do pescado à mão (a descoberta de espécie continua inteira), e os níveis 11 a 15 ficaram mais espaçados. Os níveis 1 a 10 não mudaram, para ninguém perder nível.
+
+## 14. Reformas como destino das moedas
+
+O simulador mostrou centenas de milhares de moedas paradas depois do nível 10. As reformas somam 24 obras e cerca de 700 mil moedas, com duração de 10 minutos, 2 horas e 8 horas. A construção segue funcionando no nível antigo durante a obra: parar a produção puniria quem investe.
+
+Reforma dá pouca experiência (1% do preço). Como estoque, lotes e encomendas maiores também rendem XP, os níveis 12 a 15 ficaram mais espaçados. Pelo simulador, todas as reformas terminam entre o dia 24 e o dia 56, conforme o ritmo; antes, o conteúdo acabava entre o dia 14 e o dia 32.

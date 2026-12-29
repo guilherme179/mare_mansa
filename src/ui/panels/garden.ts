@@ -6,7 +6,7 @@ import { DISHES, FISH_GROUPS, type DishDefinition } from '../../data/dishes';
 import { RECIPES } from '../../data/recipes';
 import { isBuilt } from '../../gameplay/construction';
 import { cropOf, gardenOpen, growth, isEmpty, isRipe, nextPlot } from '../../gameplay/garden';
-import { cropsOf, dishUnlocked, fishFor, hasIngredients, nextStove } from '../../gameplay/kitchen';
+import { cookMs, cropsOf, dishUnlocked, fishFor, hasIngredients, nextStove } from '../../gameplay/kitchen';
 import { inPantry, pantryItem } from '../../gameplay/pantry';
 import { buildingIcon } from '../buildingIcon';
 import { formatDuration } from '../format';
@@ -85,7 +85,7 @@ function recipe(dish: DishDefinition, { save, level, now }: PanelContext): strin
   return card({
     art,
     title: dish.name,
-    detail: `${ingredients}<span class="facts"><span>Vale</span><b>${coins(dish.price)}</b>${time(dish.cookSeconds)}</span>`,
+    detail: `${ingredients}<span class="facts"><span>Vale</span><b>${coins(dish.price)}</b>${time(cookMs(save, dish, now) / 1000)}</span>`,
     side: action('cook', 'Cozinhar', dish.id, 1, busy || !hasIngredients(save, dish)),
   });
 }

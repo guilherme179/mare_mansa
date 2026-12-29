@@ -539,6 +539,34 @@ try {
     return `${(await state()).decorations.length} enfeites`;
   });
 
+  await step('reformar uma construção, que segue funcionando', async () => {
+    const drawer = page.locator('#drawer');
+    // Termina a obra que o passo do celular deixou começada.
+    await page.evaluate(() => window.__mare.store.update((s) => ({ ...s, buildings: s.buildings.map((b) => ({ ...b, readyAt: 1 })) })));
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /^Construções/ }).click();
+    await drawer.getByRole('tab', { name: 'Prédios' }).click();
+    const card = drawer.locator('.card', { hasText: 'Armazém' });
+    assert.match(await card.textContent(), /Nível 1/);
+    await card.getByRole('button', { name: 'Abrir' }).click();
+    await drawer.getByRole('tab', { name: 'Reforma' }).click();
+    await shot('43-reforma');
+    const before = (await state()).player.coins;
+    await drawer.getByRole('button', { name: 'Reformar' }).click();
+    const warehouse = (save) => save.buildings.find((b) => b.buildingId === 'warehouse');
+    const after = await state();
+    assert.equal(warehouse(after).level, 2);
+    assert.ok(after.player.coins < before);
+    assert.match(await drawer.textContent(), /90 lugares/);
+    await shot('44-em-reforma');
+    await page.evaluate(() => window.__mare.store.update((s) => ({ ...s, buildings: s.buildings.map((b) => (b.upgradedAt ? { ...b, upgradedAt: Date.now() + 700 } : b)) })));
+    await page.waitForFunction(() => /Armazém nível 2/.test(document.querySelector('#drawer').textContent));
+    assert.match(await drawer.textContent(), /150 lugares/);
+    await page.keyboard.press('Escape');
+    await settle();
+    await shot('45-reformado');
+  });
+
   await step('horta e cozinha: plantar, colher na vila e preparar um prato', async () => {
     const drawer = page.locator('#drawer');
     const patch = (change) => page.evaluate(change);

@@ -28,6 +28,10 @@ export interface PlacedBuilding {
   job: Job | null;
   /** Última coleta da renda, em ms. Ausente enquanto nada foi recolhido. */
   collectedAt?: number;
+  /** Nível da construção, já contando a reforma em andamento. Ausente no nível 1. */
+  level?: number;
+  /** Fim da última reforma, em ms. Antes disso vale o nível anterior. */
+  upgradedAt?: number;
 }
 
 /** Forma usada nos pedidos de colheitas e pratos. */

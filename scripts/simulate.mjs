@@ -17,10 +17,10 @@ const PROFILES = [
 const vite = await createServer({ server: { middlewareMode: true, watch: null, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
 const load = async (...names) => Object.assign({}, ...(await Promise.all(names.map((n) => vite.ssrLoadModule(`/src/${n}.ts`)))));
 const g = await load(
-  'config/game', 'config/garden', 'config/world', 'core/random',
+  'config/buildingLevels', 'config/game', 'config/garden', 'config/world', 'core/random',
   'data/buildings', 'data/crops', 'data/decorations', 'data/dishes', 'data/fish', 'data/levels', 'data/upgrades',
   'gameplay/catch', 'gameplay/construction', 'gameplay/expedition', 'gameplay/garden', 'gameplay/goals', 'gameplay/income', 'gameplay/items',
-  'gameplay/kitchen', 'gameplay/market', 'gameplay/orders', 'gameplay/pantry', 'gameplay/production', 'gameplay/progression', 'gameplay/restaurant', 'gameplay/upgrades',
+  'gameplay/kitchen', 'gameplay/market', 'gameplay/orders', 'gameplay/pantry', 'gameplay/production', 'gameplay/progression', 'gameplay/renovation', 'gameplay/restaurant', 'gameplay/upgrades',
 );
 const lots = g.LAYOUT.lots.map((l) => l.id);
 const level = (s) => g.levelFromXp(s.player.totalXp).level;
@@ -59,7 +59,7 @@ function manage(save, now, minutesLeft, random) {
   for (const id of ['smokehouse', 'fishmonger']) {
     const lot = s.buildings.find((b) => b.buildingId === id)?.lotId;
     const best = Object.keys(s.inventory).filter((k) => g.parseItem(k)?.form === 'fresco').sort((a, b) => g.unitPrice(b) - g.unitPrice(a))[0];
-    if (lot && best) s = g.startJob(s, lot, best, Math.min(5, s.inventory[best]), now);
+    if (lot && best) s = g.startJob(s, lot, best, Math.min(g.batchSize(s.buildings.find((b) => b.lotId === lot), now), s.inventory[best]), now);
   }
   for (const [key, n] of Object.entries(s.inventory)) s = track('restaurante', s, g.sellToRestaurant(s, key, n, now).save);
   if (g.stockCount(s) > g.storageCapacity(s, now) / 2) {
@@ -78,6 +78,9 @@ function manage(save, now, minutesLeft, random) {
   const freeLot = () => lots.find((l) => !s.buildings.some((b) => b.lotId === l));
   for (const b of [...g.BUILDINGS].sort((x, y) => x.cost - y.cost)) s = g.build(s, b.id, freeLot(), now, lots).save;
   s = g.buyStove(g.buyPlot(s), now);
+  // Sempre a reforma mais barata.
+  const cost = (b) => g.nextRenovation(b)?.cost ?? Infinity;
+  for (const b of [...s.buildings].sort((x, y) => cost(x) - cost(y))) s = g.renovate(s, b.lotId, now);
   for (const u of g.UPGRADES) s = g.buyUpgrade(s, u.id);
   for (const d of g.DECORATIONS) s = g.buyDecoration(s, d.id);
   if (!s.expedition) s = g.startExpedition(s, minutesLeft < 5 ? 'longa' : 'media', now, Math.floor(random() * 1e9));
@@ -91,6 +94,7 @@ const MILESTONES = {
   'horta e fogões': (s) => !g.nextPlot(s) && !g.nextStove(s),
   melhorias: (s) => g.UPGRADES.every((u) => g.upgradeLevel(s, u.id) === u.tiers.length),
   enfeites: (s) => s.decorations.length === g.DECORATIONS.length,
+  'todas as reformas': (s, now) => g.renovationCount(s, now) === g.BUILDINGS.length * (g.MAX_BUILDING_LEVEL - 1),
   metas: (s) => !g.activeGoals(s).length,
 };
 
@@ -113,7 +117,7 @@ function play({ sessions, minutes }, seed) {
           s = track('pesca', s, g.receiveCatch(s, caught).save);
         }
         hours += CAST_SECONDS / 3600;
-        for (const [name, done] of Object.entries(MILESTONES)) if (!reached[name] && done(s)) reached[name] = `dia ${day} (${hours.toFixed(1)} h)`;
+        for (const [name, done] of Object.entries(MILESTONES)) if (!reached[name] && done(s, now)) reached[name] = `dia ${day} (${hours.toFixed(1)} h)`;
       }
     }
   }

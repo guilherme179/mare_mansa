@@ -1,6 +1,8 @@
 import type { PlacedBuilding, SaveData } from '../../shared/save';
 import { BUILDINGS } from '../data/buildings';
+import { EXTRA_INCOME_HOURS, INCOME_FACTOR } from '../config/buildingLevels';
 import { addCoins } from './economy';
+import { atLevel, levelOf } from './renovation';
 
 const HOUR_MS = 3_600_000;
 
@@ -12,11 +14,22 @@ export interface IncomeState {
   fullAt: number;
 }
 
-/** Quanto uma construção já juntou; null se ela não gera renda. */
-export function incomeState(save: SaveData, building: PlacedBuilding, now: number): IncomeState | null {
-  const rule = BUILDINGS.find((b) => b.id === building.buildingId)?.income;
+/** Quanto uma construção rende em um nível; null se ela não gera renda. */
+export function incomeRule(save: SaveData, buildingId: string, level: number): { perHour: number; hoursCap: number } | null {
+  const rule = BUILDINGS.find((b) => b.id === buildingId)?.income;
   if (!rule) return null;
-  const perHour = rule.perHour + (rule.perDecoration ?? 0) * save.decorations.length;
+  const base = rule.perHour + (rule.perDecoration ?? 0) * save.decorations.length;
+  return { perHour: Math.round(base * atLevel(INCOME_FACTOR, level)), hoursCap: rule.hoursCap + atLevel(EXTRA_INCOME_HOURS, level) };
+}
+
+/**
+ * Quanto uma construção já juntou; null se ela não gera renda.
+ * Quando a reforma termina, o que estava no cofre passa a contar pelo nível novo: um agrado, não um erro.
+ */
+export function incomeState(save: SaveData, building: PlacedBuilding, now: number): IncomeState | null {
+  const rule = incomeRule(save, building.buildingId, levelOf(building, now));
+  if (!rule) return null;
+  const { perHour } = rule;
   const cap = perHour * rule.hoursCap;
   const since = Math.max(building.readyAt, building.collectedAt ?? 0);
   const amount = Math.min(cap, Math.floor((Math.max(0, now - since) / HOUR_MS) * perHour));

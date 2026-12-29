@@ -1,13 +1,17 @@
 import type { PlacedBuilding, SaveData } from '../../shared/save';
-import { BATCH_SIZE } from '../config/production';
+import { BATCH_SIZES } from '../config/buildingLevels';
 import { RECIPES } from '../data/recipes';
 import { addItem, addXp } from './economy';
 import { itemKey, parseItem } from './items';
+import { atLevel, levelOf } from './renovation';
 
 const replace = (save: SaveData, building: PlacedBuilding): SaveData => ({
   ...save,
   buildings: save.buildings.map((b) => (b.lotId === building.lotId ? building : b)),
 });
+
+/** Quantos peixes cabem de uma vez. */
+export const batchSize = (building: PlacedBuilding, now: number): number => atLevel(BATCH_SIZES, levelOf(building, now));
 
 /** Consome peixe fresco e agenda o produto. Devolve o mesmo save se recusar. */
 export function startJob(save: SaveData, lotId: string, inputKey: string, quantity: number, now: number): SaveData {
@@ -15,7 +19,7 @@ export function startJob(save: SaveData, lotId: string, inputKey: string, quanti
   const recipe = RECIPES.find((r) => r.buildingId === building?.buildingId);
   const item = parseItem(inputKey);
   if (!building || !recipe || building.job || now < building.readyAt || item?.form !== 'fresco') return save;
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > BATCH_SIZE || (save.inventory[inputKey] ?? 0) < quantity) {
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > batchSize(building, now) || (save.inventory[inputKey] ?? 0) < quantity) {
     return save;
   }
   const job = {

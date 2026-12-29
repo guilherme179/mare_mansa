@@ -5,9 +5,11 @@ import type { Store } from '../core/Store';
 import type { FishingState, Phase } from '../gameplay/fishing';
 import { levelFromXp } from '../gameplay/progression';
 
+const works = (save: SaveData): number => save.buildings.reduce((sum, b) => sum + (b.level ?? 1), 0);
+
 export function soundForChange(before: SaveData, after: SaveData): Parameters<Sound['play']>[0] | null {
   if (levelFromXp(after.player.totalXp).level > levelFromXp(before.player.totalXp).level) return 'level';
-  if (after.buildings.length > before.buildings.length) return 'build';
+  if (after.buildings.length > before.buildings.length || works(after) > works(before)) return 'build';
   if (after.player.coins !== before.player.coins) return 'coins';
   // Produção ou expedição recolhida.
   if (after.stats.produced > before.stats.produced || after.stats.expeditions > before.stats.expeditions || after.stats.harvested > before.stats.harvested || after.stats.cooked > before.stats.cooked) return 'collect';

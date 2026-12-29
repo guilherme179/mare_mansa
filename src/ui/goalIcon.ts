@@ -1,5 +1,5 @@
 import type { Objective } from '../data/goals';
-import { buildingIcon } from './buildingIcon';
+import { buildingIcon, SITE_ICON } from './buildingIcon';
 import { fishIcon } from './fishIcon';
 import { portrait } from './portrait';
 import { expeditionIcon } from './thumbs/boat';
@@ -23,6 +23,7 @@ const STATS = {
 export function goalIcon(objective: Objective): string {
   if (objective.kind === 'building') return buildingIcon(objective.building);
   if (objective.kind === 'species') return fishIcon('robalo');
+  if (objective.kind === 'renovations') return SITE_ICON;
   if (objective.kind === 'upgrades') return rodIcon('Vara de fibra');
   if (objective.kind === 'decorations') return decorationIcon('flowerbed');
   return STATS[objective.stat];

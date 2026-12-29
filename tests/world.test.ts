@@ -73,6 +73,25 @@ describe('terreno e ondas', () => {
     }
   });
 
+  it('não deixa morador atravessar construção, terreno nem árvore', () => {
+    const houses = [...LAYOUT.lots, ...Object.values(PLACES), LAYOUT.stall, LAYOUT.cabin];
+    for (const [from, to] of EDGES) {
+      const [[au, av], [bu, bv]] = [NODES[from], NODES[to]];
+      for (let t = 0; t <= 1; t += 0.05) {
+        const [u, v] = [au + (bu - au) * t, av + (bv - av) * t];
+        for (const h of houses) {
+          const [du, dv, cos, sin] = [u - h.u, v - h.v, Math.cos(h.rotation), Math.sin(h.rotation)];
+          // Folga até as paredes: 3,5 de largura por 2,6 de fundo, com a frente um pouco adiantada.
+          const x = Math.max(0, Math.abs(du * cos - dv * sin) - 1.75);
+          const z = Math.max(0, Math.abs(du * sin + dv * cos - 0.05) - 1.3);
+          expect(Math.hypot(x, z), `${from} a ${to}, perto de ${h.u},${h.v}`).toBeGreaterThan(0.3);
+        }
+        for (const [tu, tv] of [...LAYOUT.roundTrees, ...LAYOUT.pines, ...LAYOUT.bushes]) expect(Math.hypot(u - tu, v - tv), `${from} a ${to}`).toBeGreaterThan(0.7);
+        for (const d of Object.values(LAYOUT.decorations)) expect(Math.hypot(u - d.u, v - d.v), `${from} a ${to}`).toBeGreaterThan(0.5);
+      }
+    }
+  });
+
   it('move a água ao longo do tempo, sem ondas em terra', () => {
     expect(waveHeight(4, 10, 0)).not.toBeCloseTo(waveHeight(4, 10, 1), 3);
     expect(waveHeight(0, -8, 1)).toBeCloseTo(0);

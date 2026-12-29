@@ -34,6 +34,7 @@ main.ts ─► app/Game (composição)
 - `config/village.ts`: estabelecimentos fixos e a malha de caminhos, que desenha a terra batida e guia os moradores (`entities/Residents`).
 - `gameplay/shop.ts` (iscas) e `restaurant.ts` (peixe do dia).
 - `gameplay/garden.ts`, `kitchen.ts` e `pantry.ts`: canteiros, fogões e despensa. Os horários de plantio e preparo ficam no save, então tudo cresce com o jogo fechado. `app/plotViews.ts` traduz a horta para a cena. Save na versão 7.
+- `gameplay/renovation.ts`: níveis das construções. O save guarda o nível de destino e o fim da reforma; `levelOf` devolve o nível em uso, então ninguém precisa abrir o jogo para concluir a obra. Preços e efeitos ficam em `config/buildingLevels.ts`. Os dois campos são opcionais, por isso a versão do save não mudou.
 - `gameplay/news.ts`: o que ficou pronto na ausência, contado pela Dona Cida na volta.
 - `app/FishingController` liga o minigame ao loop, à cena e à interface; `app/actions` reúne as demais ações (futuras chamadas à API).
 - Balanceamento em `config/fishing.ts`.

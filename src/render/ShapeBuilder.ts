@@ -28,26 +28,37 @@ export interface PartOptions {
 
 export const vertexMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
 
+const matrixOf = ({ at, rot, scale }: PartOptions): Matrix4 =>
+  new Matrix4().compose(
+    new Vector3(...(at ?? [0, 0, 0])),
+    new Quaternion().setFromEuler(new Euler(...(rot ?? [0, 0, 0]))),
+    new Vector3(...(scale ?? [1, 1, 1])),
+  );
+
 /**
  * Junta várias formas coloridas em uma única malha (1 draw call por entidade).
  * É a base da modelagem procedural do jogo.
  */
 export class ShapeBuilder {
   private readonly parts: BufferGeometry[] = [];
+  private frame = new Matrix4();
+
+  /** Desenha um conjunto de peças em outro lugar, giro ou tamanho. */
+  group(o: PartOptions, draw: () => void): this {
+    const outer = this.frame;
+    this.frame = outer.clone().multiply(matrixOf(o));
+    draw();
+    this.frame = outer;
+    return this;
+  }
 
   /** Recebe a geometria e passa a ser dono dela. */
-  add(g: BufferGeometry, color: number, { at, rot, scale }: PartOptions = {}): this {
+  add(g: BufferGeometry, color: number, o: PartOptions = {}): this {
     const count = g.getAttribute('position').count;
     // Para se juntarem, todas as peças precisam de índice.
     if (!g.index) g.setIndex(Array.from({ length: count }, (_, i) => i));
     g.deleteAttribute('uv');
-    g.applyMatrix4(
-      new Matrix4().compose(
-        new Vector3(...(at ?? [0, 0, 0])),
-        new Quaternion().setFromEuler(new Euler(...(rot ?? [0, 0, 0]))),
-        new Vector3(...(scale ?? [1, 1, 1])),
-      ),
-    );
+    g.applyMatrix4(matrixOf(o).premultiply(this.frame));
     const c = new Color(color);
     const colors = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) colors.set([c.r, c.g, c.b], i * 3);

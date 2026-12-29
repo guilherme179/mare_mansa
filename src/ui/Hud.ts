@@ -282,6 +282,9 @@ export function mountHud(
       setPlacing(arg);
     } else if (name === 'open') {
       openLot(arg);
+    } else if (name === 'renovate') {
+      game.renovate(arg);
+      toast(`${buildingName(store.get(), arg)}: reforma começou!`);
     } else if (name === 'produce') {
       const [lotId = '', key = ''] = arg.split('|');
       game.produce(lotId, key, quantity);
@@ -413,6 +416,7 @@ export function mountHud(
     for (const b of save.buildings) {
       const name = buildingName(save, b.lotId);
       track(`work:${b.lotId}`, b.readyAt, `${name}: obra concluída!`);
+      if (b.upgradedAt) track(`renovation:${b.lotId}:${b.level}`, b.upgradedAt, `${name}: agora no nível ${b.level}!`);
       if (b.job) track(`job:${b.lotId}`, b.job.endsAt, `${name}: produção pronta!`);
     }
     for (const plot of save.garden) {

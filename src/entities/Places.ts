@@ -3,7 +3,7 @@ import { PALETTE } from '../config/palette';
 import { PLACES, type PlaceId } from '../config/village';
 import { ShapeBuilder } from '../render/ShapeBuilder';
 import { terrainHeight } from '../world/terrain';
-import { fish, gableRoof, walls } from './buildingModels';
+import { fish, gableRoof, walls } from './buildingParts';
 import type { Entity } from './Entity';
 
 function house(b: ShapeBuilder, wall: [number, number], trim: number, roof: [number, number]): void {

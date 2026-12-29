@@ -16,7 +16,7 @@ import { migrateSave } from '../src/services/migrate';
 
 const HOUR = 3_600_000;
 const T0 = 1_000_000;
-const rich: SaveData = { ...TEST_SAVE, player: { ...TEST_SAVE.player, coins: 99_000, totalXp: 70_000 } };
+const rich: SaveData = { ...TEST_SAVE, player: { ...TEST_SAVE.player, coins: 99_000, totalXp: 1_000_000 } };
 const withKitchen: SaveData = {
   ...rich,
   buildings: [{ buildingId: 'kitchen', lotId: 'a', readyAt: 0, job: null }],

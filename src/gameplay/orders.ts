@@ -1,4 +1,5 @@
 import { PANTRY_FORM, type Order, type OrderLine, type SaveData } from '../../shared/save';
+import { ORDER_SLOTS } from '../config/buildingLevels';
 import { ORDERS } from '../config/production';
 import { createRandom } from '../core/random';
 import { CROPS } from '../data/crops';
@@ -12,6 +13,7 @@ import { itemKey, parseItem, unitPrice } from './items';
 import { dishUnlocked } from './kitchen';
 import { addToPantry, inPantry, pantryItem } from './pantry';
 import { levelFromXp } from './progression';
+import { atLevel, buildingLevel } from './renovation';
 
 /** Pedido derivado do número sequencial: recarregar não muda o conteúdo. */
 export function createOrder(save: SaveData, id: number, availableAt: number, now: number): Order {
@@ -39,10 +41,12 @@ export function createOrder(save: SaveData, id: number, availableAt: number, now
 
 /** Completa os pedidos do mercado. Devolve o mesmo save se nada faltar. */
 export function ensureOrders(save: SaveData, now: number): SaveData {
-  if (!isBuilt(save, 'market', now) || save.orders.length >= ORDERS.slots) return save;
+  const level = buildingLevel(save, 'market', now);
+  const slots = level ? atLevel(ORDER_SLOTS, level) : 0;
+  if (save.orders.length >= slots) return save;
   const orders = [...save.orders];
   let serial = save.orderSerial;
-  while (orders.length < ORDERS.slots) orders.push(createOrder(save, serial++, now, now));
+  while (orders.length < slots) orders.push(createOrder(save, serial++, now, now));
   return { ...save, orders, orderSerial: serial };
 }
 

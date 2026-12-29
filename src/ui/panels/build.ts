@@ -2,6 +2,7 @@ import { BUILDINGS } from '../../data/buildings';
 import { DECORATIONS } from '../../data/decorations';
 import { UPGRADES, type UpgradeDefinition } from '../../data/upgrades';
 import { canBuild, findBuilding } from '../../gameplay/construction';
+import { canRenovate, isRenovating, levelOf } from '../../gameplay/renovation';
 import { upgradeLevel } from '../../gameplay/upgrades';
 import { buildingIcon } from '../buildingIcon';
 import { formatDuration } from '../format';
@@ -18,8 +19,8 @@ function buildings(context: PanelContext): string {
       const busy = placed.readyAt > now;
       return card({
         art: buildingIcon(b.id),
-        title: b.name,
-        detail: busy ? 'Em obras.' : b.description,
+        title: busy ? b.name : `${b.name} <small>Nível ${levelOf(placed, now)}</small>`,
+        detail: busy ? 'Em obras.' : isRenovating(placed, now) ? 'Em reforma, funcionando.' : canRenovate(save, placed, now) ? '<b class="ok">Dá para reformar!</b>' : b.description,
         side: busy ? countdown(placed.readyAt, now) : action('open', 'Abrir', placed.lotId),
       });
     }

@@ -2,6 +2,7 @@ import type { SaveData } from '../../shared/save';
 import { GOALS, type Goal } from '../data/goals';
 import { isBuilt } from './construction';
 import { addCoins, addXp } from './economy';
+import { renovationCount } from './renovation';
 
 export const ACTIVE_GOALS = 3;
 
@@ -18,7 +19,9 @@ export function goalProgress(save: SaveData, goal: Goal, now: number): { have: n
         ? Object.keys(save.discovered).length
         : o.kind === 'building'
           ? Number(isBuilt(save, o.building, now))
-          : o.kind === 'upgrades'
+          : o.kind === 'renovations'
+            ? renovationCount(save, now)
+            : o.kind === 'upgrades'
             ? Object.values(save.upgrades).reduce((a, b) => a + b, 0)
             : save.decorations.length;
   return { have: Math.min(raw, need), need, done: raw >= need };

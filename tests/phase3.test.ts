@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TEST_SAVE } from '../src/app/testSave';
 import { INITIAL_SAVE } from '../src/config/game';
+import { ORDER_SLOTS, WAREHOUSE_CAPACITY } from '../src/config/buildingLevels';
 import { ORDERS, STORAGE } from '../src/config/production';
 import { build, isStorageFull, storageCapacity } from '../src/gameplay/construction';
 import { parseItem, unitPrice } from '../src/gameplay/items';
@@ -20,7 +21,7 @@ describe('construção', () => {
     expect(save.player.coins).toBe(TEST_SAVE.player.coins - 300);
     expect(save.player.totalXp).toBeGreaterThan(TEST_SAVE.player.totalXp);
     expect(storageCapacity(save, 1000)).toBe(STORAGE.base);
-    expect(storageCapacity(save, LATER)).toBe(STORAGE.warehouse);
+    expect(storageCapacity(save, LATER)).toBe(WAREHOUSE_CAPACITY[0]);
   });
 
   it('recusa nível baixo, falta de moedas, repetição e terreno ocupado', () => {
@@ -71,7 +72,7 @@ describe('encomendas', () => {
   it('só chegam com o mercado pronto', () => {
     expect(ensureOrders(TEST_SAVE, LATER).orders).toEqual([]);
     expect(ensureOrders(withBuilding('market'), 0).orders).toEqual([]);
-    expect(market.orders).toHaveLength(ORDERS.slots);
+    expect(market.orders).toHaveLength(ORDER_SLOTS[0]);
     expect(ensureOrders(market, LATER)).toBe(market);
   });
 
@@ -82,7 +83,7 @@ describe('encomendas', () => {
     expect(result.coins).toBe(orderReward(order).coins);
     expect(result.save.inventory).toEqual({});
     expect(result.save.orders.map((o) => o.id)).not.toContain(order.id);
-    expect(result.save.orders).toHaveLength(ORDERS.slots);
+    expect(result.save.orders).toHaveLength(ORDER_SLOTS[0]);
   });
 
   it('não entrega sem estoque e dispensar faz esperar', () => {

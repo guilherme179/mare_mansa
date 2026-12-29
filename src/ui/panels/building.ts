@@ -1,10 +1,10 @@
 import type { PlacedBuilding, SaveData } from '../../../shared/save';
 import { QUALITIES } from '../../config/fishing';
-import { BATCH_SIZE } from '../../config/production';
 import { BUILDINGS } from '../../data/buildings';
 import { RECIPES } from '../../data/recipes';
 import { stockCount, storageCapacity } from '../../gameplay/construction';
 import { incomeState } from '../../gameplay/income';
+import { batchSize } from '../../gameplay/production';
 import { itemKey, itemName, parseItem, unitPrice } from '../../gameplay/items';
 import { SITE_ICON } from '../buildingIcon';
 import { fishIcon } from '../fishIcon';
@@ -13,6 +13,7 @@ import { SCENES } from '../thumbs/scenes';
 import { action, card, countdown, stock, type Panel, type PanelContext } from './common';
 import { kitchenCards } from './garden';
 import { orderCards } from './market';
+import { renovationCards } from './renovation';
 
 function production(placed: PlacedBuilding, { save, now }: PanelContext): string {
   const recipe = RECIPES.find((r) => r.buildingId === placed.buildingId);
@@ -33,7 +34,7 @@ function production(placed: PlacedBuilding, { save, now }: PanelContext): string
     stock(save)
       .filter((i) => i.form === 'fresco')
       .map((i) => {
-        const batch = Math.min(i.quantity, BATCH_SIZE);
+        const batch = Math.min(i.quantity, batchSize(placed, now));
         const price = unitPrice(itemKey(i.species.id, i.quality, recipe.output));
         const time = formatDuration(recipe.secondsPerUnit * 1000);
         const arg = `${placed.lotId}|${i.key}`;
@@ -81,7 +82,7 @@ export function buildingPanel(lotId: string): Panel {
     tabs: [
       {
         id: 'main',
-        label: '',
+        label: 'Dia a dia',
         notice: ({ save }) => definition(save, lotId)?.description ?? '',
         render: (context) => {
           const { save, now } = context;
@@ -105,6 +106,17 @@ export function buildingPanel(lotId: string): Panel {
             return card({ art: SCENES.stock, title: 'Estoque', detail: `${used} de ${capacity}`, progress: Math.min(1, used / capacity) });
           }
           return info.income ? income(placed, context) : production(placed, context);
+        },
+      },
+      {
+        id: 'renovation',
+        label: 'Reforma',
+        notice: () => 'A construção continua funcionando durante a reforma.',
+        render: (context) => {
+          const placed = find(context.save, lotId);
+          if (!placed) return '';
+          if (placed.readyAt > context.now) return card({ art: SITE_ICON, title: 'Primeiro, a obra', detail: 'Dá para reformar assim que ela terminar.' });
+          return renovationCards(placed, context);
         },
       },
     ],

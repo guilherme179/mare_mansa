@@ -1,6 +1,7 @@
 import type { SaveData } from '../../shared/save';
 import type { BuildingId } from '../data/buildings';
 import { incomeState } from '../gameplay/income';
+import { isRenovating, levelOf } from '../gameplay/renovation';
 import type { LotView } from '../entities/Lots';
 
 /** Traduz o save para o que a cena precisa mostrar em cada terreno. */
@@ -16,6 +17,8 @@ export function lotViews(save: SaveData, now: number): LotView[] {
     return {
       lotId,
       buildingId: buildingId as BuildingId,
+      level: levelOf(building, now),
+      renovating: isRenovating(building, now),
       status: now < readyAt ? 'building' : done ? 'ready' : ends.length ? 'working' : 'idle',
     };
   });

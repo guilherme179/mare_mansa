@@ -9,7 +9,7 @@ import { decorationIcon } from './thumbs/decorations';
 import { dishIcon, STOVE_ICON } from './thumbs/dishes';
 import { reelIcon, rodIcon } from './thumbs/gear';
 
-const LABELS: Record<Unlock['kind'], string> = { fish: 'Peixe', building: 'Construção', upgrade: 'Melhoria', decoration: 'Enfeite', crop: 'Planta', dish: 'Receita', plot: 'Horta', stove: 'Cozinha' };
+const LABELS: Record<Unlock['kind'], string> = { fish: 'Peixe', building: 'Construção', upgrade: 'Melhoria', decoration: 'Enfeite', crop: 'Planta', dish: 'Receita', renovation: 'Reforma', plot: 'Horta', stove: 'Cozinha' };
 
 function upgradeArt(id: UpgradeId, tier: number): string {
   if (id === 'rod') return rodIcon(ROD_NAMES[tier] ?? ROD_NAMES[0]);
@@ -19,7 +19,7 @@ function upgradeArt(id: UpgradeId, tier: number): string {
 
 function art(unlock: Unlock): string {
   if (unlock.kind === 'fish') return fishIcon(unlock.id);
-  if (unlock.kind === 'building') return buildingIcon(unlock.id);
+  if (unlock.kind === 'building' || unlock.kind === 'renovation') return buildingIcon(unlock.id);
   if (unlock.kind === 'crop') return cropIcon(unlock.id);
   if (unlock.kind === 'dish') return dishIcon(unlock.id);
   if (unlock.kind === 'plot') return LOCKED_PLOT;

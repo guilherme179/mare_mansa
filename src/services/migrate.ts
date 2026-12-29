@@ -1,3 +1,4 @@
+import { MAX_BUILDING_LEVEL } from '../config/buildingLevels';
 import { EXPEDITIONS } from '../config/fishing';
 import { INITIAL_SAVE } from '../config/game';
 import { GARDEN, KITCHEN, MAX_PLOTS } from '../config/garden';
@@ -19,6 +20,12 @@ const isBuilding = (v: unknown): v is PlacedBuilding =>
   typeof v.lotId === 'string' &&
   isCount(v.readyAt) &&
   (v.job === null || (isRecord(v.job) && typeof v.job.output === 'string' && isCount(v.job.quantity) && isCount(v.job.endsAt)));
+
+/** Descarta nível e reforma inválidos sem perder a construção. */
+function building({ level, upgradedAt, ...rest }: PlacedBuilding): PlacedBuilding {
+  if (!Number.isInteger(level) || level! < 2 || level! > MAX_BUILDING_LEVEL) return rest;
+  return { ...rest, level: level!, upgradedAt: isCount(upgradedAt) ? upgradedAt! : 0 };
+}
 
 const isOrder = (v: unknown): v is Order =>
   isRecord(v) &&
@@ -90,7 +97,7 @@ export function migrateSave(raw: unknown): SaveData | null {
     inventory: counts(raw.inventory),
     discovered: counts(data.discovered),
     expedition: isExpedition(data.expedition) ? data.expedition : null,
-    buildings: Array.isArray(data.buildings) ? data.buildings.filter(isBuilding) : [],
+    buildings: Array.isArray(data.buildings) ? data.buildings.filter(isBuilding).map(building) : [],
     orders: Array.isArray(data.orders) ? data.orders.filter(isOrder) : [],
     orderSerial: isCount(data.orderSerial) ? (data.orderSerial as number) : 1,
     upgrades: isRecord(data.upgrades) ? counts(data.upgrades) : {},

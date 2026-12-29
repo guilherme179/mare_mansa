@@ -1,8 +1,10 @@
 import type { PlacedBuilding, SaveData } from '../../shared/save';
+import { WAREHOUSE_CAPACITY } from '../config/buildingLevels';
 import { BUILD_XP_PER_COIN, STORAGE } from '../config/production';
 import { BUILDINGS, type BuildingId } from '../data/buildings';
 import { addCoins, addXp } from './economy';
 import { levelFromXp } from './progression';
+import { atLevel, buildingLevel } from './renovation';
 
 export type BuildRefusal = 'unknown' | 'level' | 'coins' | 'duplicate' | 'occupied';
 
@@ -41,8 +43,10 @@ export function build(
 
 export const stockCount = (save: SaveData): number => Object.values(save.inventory).reduce((sum, n) => sum + n, 0);
 
-export const storageCapacity = (save: SaveData, now: number): number =>
-  isBuilt(save, 'warehouse', now) ? STORAGE.warehouse : STORAGE.base;
+export function storageCapacity(save: SaveData, now: number): number {
+  const level = buildingLevel(save, 'warehouse', now);
+  return level ? atLevel(WAREHOUSE_CAPACITY, level) : STORAGE.base;
+}
 
 /** Com o estoque cheio não se pesca nem se recolhe expedição; nada é perdido. */
 export const isStorageFull = (save: SaveData, now: number): boolean => stockCount(save) >= storageCapacity(save, now);

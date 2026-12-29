@@ -13,6 +13,7 @@ import { buyDecoration, buyUpgrade } from '../gameplay/upgrades';
 import { deliverOrder, dismissOrder, ensureOrders } from '../gameplay/orders';
 import { collectIncome } from '../gameplay/income';
 import { collectJob, startJob } from '../gameplay/production';
+import { renovate } from '../gameplay/renovation';
 import { sellToRestaurant } from '../gameplay/restaurant';
 import { finishTutorial, startTutorial } from '../gameplay/tutorial';
 import { buyBait, selectBait } from '../gameplay/shop';
@@ -34,6 +35,9 @@ export function createActions(store: Store<SaveData>, now: () => number = Date.n
     collectExpedition: () => apply(collectExpedition(store.get(), now())),
     isStorageFull: () => isStorageFull(store.get(), now()),
     build: (buildingId: string, lotId: string) => apply(build(store.get(), buildingId, lotId, now(), LOT_IDS)),
+    renovate(lotId: string) {
+      store.update((save) => renovate(save, lotId, now()));
+    },
     produce(lotId: string, key: string, quantity: number) {
       store.update((save) => startJob(save, lotId, key, quantity, now()));
     },
