@@ -39,6 +39,7 @@ export interface FishingInput {
 export interface Gear {
   barBonus: number;
   gainBonus: number;
+  biteFactor?: number;
 }
 
 export function castLine(
@@ -53,7 +54,7 @@ export function castLine(
     species,
     weightKg: rollWeight(species, random),
     elapsed: 0,
-    biteDelay: min + random() * (max - min),
+    biteDelay: (min + random() * (max - min)) * (gear.biteFactor ?? 1),
     barPos: 0,
     barSize: MINIGAME.barSize + MINIGAME.barPerLevel * (level - 1) + gear.barBonus,
     gainBoost: 1 + gear.gainBonus,

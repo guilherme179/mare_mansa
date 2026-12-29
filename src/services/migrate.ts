@@ -38,7 +38,7 @@ export function migrateSave(raw: unknown): SaveData | null {
     const trip = data.expedition;
     data = {
       ...data,
-      version: SAVE_VERSION,
+      version: 4,
       upgrades: {},
       decorations: [],
       claimedGoals: [],
@@ -46,6 +46,8 @@ export function migrateSave(raw: unknown): SaveData | null {
       expedition: isRecord(trip) ? { ...trip, catches: EXPEDITIONS.find((e) => e.id === trip.durationId)?.catches ?? 3 } : null,
     };
   }
+  // v4 não tinha iscas.
+  if (data.version === 4) data = { ...data, version: SAVE_VERSION, baits: {}, activeBait: null };
   const { coins, gems, totalXp } = raw.player;
   if (data.version !== SAVE_VERSION || !isCount(coins) || !isCount(totalXp) || !isRecord(data.discovered)) return null;
   return {
@@ -60,6 +62,8 @@ export function migrateSave(raw: unknown): SaveData | null {
     upgrades: isRecord(data.upgrades) ? counts(data.upgrades) : {},
     decorations: strings(data.decorations),
     claimedGoals: strings(data.claimedGoals),
+    baits: isRecord(data.baits) ? counts(data.baits) : {},
+    activeBait: typeof data.activeBait === 'string' ? data.activeBait : null,
     stats: { caught: 0, sold: 0, orders: 0, expeditions: 0, produced: 0, ...(isRecord(data.stats) ? counts(data.stats) : {}) },
   };
 }

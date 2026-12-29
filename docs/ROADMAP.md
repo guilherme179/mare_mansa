@@ -15,11 +15,13 @@ Pesca ativa com fisgada e qualidade, expedição automática, inventário, venda
 Quatro terrenos predefinidos; Mercado, Armazém, Peixaria e Defumador com custo, nível e tempo de obra; filé e defumado; encomendas; limite de estoque.
 - [ ] Balancear custos, tempos, preços e o ritmo até os níveis 6 e 8.
 - [ ] Prato de restaurante: opcional no MVP (GDD, seção 11), não implementado.
-- [ ] Moradores visíveis na vila (hoje só assinam os pedidos).
 
 ## Fase 4 — Progressão (em andamento)
 Feito: melhorias de vara, molinete, motor e porão; enfeites; álbum com oito espécies; metas; aviso do que cada nível libera.
-- [ ] Expansão de território.
+- [x] Ilha maior, com nove terrenos.
+- [x] Moradores andando pela vila, Loja de Pesca (varas, molinetes, iscas), restaurante com peixe do dia e casas.
+- [ ] Construções novas, incluindo renda passiva (pedido do usuário, a detalhar).
+- [ ] Expansão de território comprável.
 - [ ] Melhorias das construções.
 - [ ] Posicionar enfeites livremente (hoje cada um tem lugar fixo).
 - [ ] Níveis acima de 10.

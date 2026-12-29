@@ -64,9 +64,12 @@ const replaceOrder = (save: SaveData, orderId: number, availableAt: number, now:
   orderSerial: save.orderSerial + 1,
 });
 
+export const canDeliver = (save: SaveData, order: Order, now: number): boolean =>
+  now >= order.availableAt && order.lines.every((l) => stockFor(save, l) >= l.quantity);
+
 export function deliverOrder(save: SaveData, orderId: number, now: number): { save: SaveData; coins: number; xp: number } {
   const order = save.orders.find((o) => o.id === orderId);
-  if (!order || now < order.availableAt || order.lines.some((l) => stockFor(save, l) < l.quantity)) {
+  if (!order || !canDeliver(save, order, now)) {
     return { save, coins: 0, xp: 0 };
   }
   let next = save;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NODES, PLACES } from '../src/config/village';
 import { LAYOUT } from '../src/config/world';
 import { terrainHeight } from '../src/world/terrain';
 import { waveHeight } from '../src/world/waves';
@@ -9,6 +10,8 @@ describe('terreno e ondas', () => {
       [LAYOUT.cabin.u, LAYOUT.cabin.v],
       [LAYOUT.stall.u, LAYOUT.stall.v],
       ...LAYOUT.lots.map((l) => [l.u, l.v] as const),
+      ...Object.values(PLACES).map((p) => [p.u, p.v] as const),
+      ...Object.values(NODES),
       ...LAYOUT.roundTrees,
       ...LAYOUT.pines,
       ...LAYOUT.bushes,

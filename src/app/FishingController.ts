@@ -4,6 +4,7 @@ import type { SaveData } from '../../shared/save';
 import type { BobberEntity } from '../entities/Bobber';
 import { pickSpecies, receiveCatch, type Catch, type Random } from '../gameplay/catch';
 import { castLine, catchOf, stepFishing, type FishingState } from '../gameplay/fishing';
+import { activeBait, consumeBait } from '../gameplay/shop';
 import { levelFromXp } from '../gameplay/progression';
 import { upgradeBonus } from '../gameplay/upgrades';
 import type { IsoCameraController } from '../render/IsoCameraController';
@@ -40,11 +41,15 @@ export class FishingController {
   }
 
   cast(): void {
-    const level = levelFromXp(this.store.get().player.totalXp).level;
-    this.current = castLine(pickSpecies(level, this.random), this.random, level, {
-      barBonus: upgradeBonus(this.store.get(), 'rod'),
-      gainBonus: upgradeBonus(this.store.get(), 'reel'),
+    const save = this.store.get();
+    const level = levelFromXp(save.player.totalXp).level;
+    const bait = activeBait(save);
+    this.current = castLine(pickSpecies(level, this.random, bait?.rareBoost), this.random, level, {
+      barBonus: upgradeBonus(save, 'rod') + (bait?.barBonus ?? 0),
+      gainBonus: upgradeBonus(save, 'reel'),
+      biteFactor: bait?.biteFactor,
     });
+    this.store.update(consumeBait);
     this.outcome = null;
     this.holding = this.pressed = false;
     const { u, v, zoom } = CAMERA.fishingView;

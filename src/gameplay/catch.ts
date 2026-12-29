@@ -13,12 +13,13 @@ export interface Catch {
 export type Random = () => number;
 
 /** Sorteia uma espécie liberada no nível, ponderada pela raridade. */
-export function pickSpecies(level: number, random: Random): FishSpecies {
+export function pickSpecies(level: number, random: Random, rareBoost = 1): FishSpecies {
   const pool = FISH.filter((f) => f.minLevel <= level);
-  const total = pool.reduce((sum, f) => sum + FIGHT[f.rarity].weight, 0);
+  const weight = (f: FishSpecies): number => FIGHT[f.rarity].weight * (f.rarity === 'comum' ? 1 : rareBoost);
+  const total = pool.reduce((sum, f) => sum + weight(f), 0);
   let roll = random() * total;
   for (const species of pool) {
-    roll -= FIGHT[species.rarity].weight;
+    roll -= weight(species);
     if (roll < 0) return species;
   }
   return pool[pool.length - 1]!;

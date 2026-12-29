@@ -29,9 +29,11 @@ main.ts ─► app/Game (composição)
 - Um save ilegível é copiado para `mare-mansa:save:backup` antes de ser substituído.
 - `gameplay/upgrades.ts`, `goals.ts` e `unlocks.ts`: melhorias, enfeites, metas e o que cada nível libera, a partir dos catálogos em `data/`.
 - A interface dos painéis fica em `ui/panels/`, um arquivo por botão da barra.
+- `config/village.ts`: estabelecimentos fixos e a malha de caminhos, que desenha a terra batida e guia os moradores (`entities/Residents`).
+- `gameplay/shop.ts` (iscas) e `restaurant.ts` (peixe do dia). Save na versão 5.
 - `app/FishingController` liga o minigame ao loop, à cena e à interface; `app/actions` reúne as demais ações (futuras chamadas à API).
 - Balanceamento em `config/fishing.ts`.
-- Save na versão 4, com migração das versões anteriores em `services/migrate.ts`.
+- O save tem migração das versões anteriores em `services/migrate.ts`.
 
 ## Coordenadas
 

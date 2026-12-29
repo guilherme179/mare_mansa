@@ -3,7 +3,7 @@ import type { BuildingId } from '../data/buildings';
 import { ShapeBuilder, type Vec3 } from '../render/ShapeBuilder';
 
 /** Telhado de duas águas com a cumeeira no eixo x. */
-function gableRoof(b: ShapeBuilder, width: number, depth: number, top: number, rise: number, colors: [number, number]): void {
+export function gableRoof(b: ShapeBuilder, width: number, depth: number, top: number, rise: number, colors: [number, number]): void {
   const run = depth / 2 + 0.3;
   const slope = Math.atan2(rise, run);
   const length = Math.hypot(run, rise);
@@ -27,14 +27,14 @@ function gableRoof(b: ShapeBuilder, width: number, depth: number, top: number, r
   b.cylinder(0.08, 0.08, width + 0.55, PALETTE.woodDark, { at: [0, top + rise + 0.04, 0], rot: [0, 0, Math.PI / 2] });
 }
 
-function walls(b: ShapeBuilder, w: number, h: number, d: number, colors: [number, number], post: number): void {
+export function walls(b: ShapeBuilder, w: number, h: number, d: number, colors: [number, number], post: number): void {
   const planks = 6;
   b.box([w + 0.2, 0.25, d + 0.2], PALETTE.stone, { at: [0, 0.1, 0] });
   for (let i = 0; i < planks; i++) b.box([w, h / planks + 0.015, d], colors[i % 2]!, { at: [0, 0.2 + (i + 0.5) * (h / planks), 0] });
   for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) b.box([0.2, h + 0.1, 0.2], post, { at: [x, 0.2 + h / 2, z] });
 }
 
-function fish(b: ShapeBuilder, at: Vec3, color: number, size = 1): void {
+export function fish(b: ShapeBuilder, at: Vec3, color: number, size = 1): void {
   const [x, y, z] = at;
   b.sphere(0.22 * size, color, { at, scale: [1.3, 0.65, 0.35] });
   b.cone(0.14 * size, 0.22 * size, color, { at: [x - 0.34 * size, y, z], rot: [0, 0, -Math.PI / 2], scale: [1, 1, 0.3] }, 4);

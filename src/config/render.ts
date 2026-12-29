@@ -1,7 +1,8 @@
 export const RENDER = {
   maxPixelRatio: 2,
-  shadowMapSize: 2048,
-  shadowExtent: 26,
+  shadowMapSize: 3072,
+  shadowExtent: 38,
+  shadowFar: 120,
   maxDeltaSeconds: 0.05,
   exposure: 1.0,
 } as const;

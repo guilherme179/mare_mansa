@@ -1,4 +1,3 @@
-import type { SaveData } from '../../../shared/save';
 import { QUALITIES } from '../../config/fishing';
 import { ORDERS } from '../../config/production';
 import { CUSTOMERS } from '../../data/customers';
@@ -6,12 +5,9 @@ import { FISH } from '../../data/fish';
 import { FORMS, type Form } from '../../data/recipes';
 import { isBuilt } from '../../gameplay/construction';
 import { itemName, unitPrice } from '../../gameplay/items';
-import { orderReward, stockFor } from '../../gameplay/orders';
+import { canDeliver, orderReward, stockFor } from '../../gameplay/orders';
 import { fishIcon } from '../fishIcon';
 import { action, card, countdown, stock, type PanelContext, type ToolbarPanel } from './common';
-
-const canDeliver = (save: SaveData, order: SaveData['orders'][number], now: number): boolean =>
-  order.availableAt <= now && order.lines.every((l) => stockFor(save, l) >= l.quantity);
 
 export function orderCards({ save, now }: PanelContext): string {
   if (!isBuilt(save, 'market', now)) {

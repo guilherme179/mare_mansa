@@ -9,6 +9,8 @@ import { sellItem } from '../gameplay/market';
 import { buyDecoration, buyUpgrade } from '../gameplay/upgrades';
 import { deliverOrder, dismissOrder, ensureOrders } from '../gameplay/orders';
 import { collectJob, startJob } from '../gameplay/production';
+import { sellToRestaurant } from '../gameplay/restaurant';
+import { buyBait, selectBait } from '../gameplay/shop';
 
 const LOT_IDS = LAYOUT.lots.map((l) => l.id);
 
@@ -42,6 +44,13 @@ export function createActions(store: Store<SaveData>, now: () => number = Date.n
       store.update((save) => buyDecoration(save, id));
     },
     claimGoal: (id: string) => apply(claimGoal(store.get(), id, now())),
+    buyBait(id: string) {
+      store.update((save) => buyBait(save, id));
+    },
+    selectBait(id: string) {
+      store.update((save) => selectBait(save, id || null));
+    },
+    sellDish: (key: string, quantity: number) => apply(sellToRestaurant(store.get(), key, quantity, now())),
     refreshOrders() {
       store.update((save) => ensureOrders(save, now()));
     },

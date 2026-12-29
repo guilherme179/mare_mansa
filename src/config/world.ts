@@ -1,9 +1,11 @@
+import { EDGES, NODES } from './village';
+
 /**
  * Layout da vila no plano local: u cresce para a direita da tela,
  * v cresce em direção à câmera (o mar fica na frente).
  */
 export const TERRAIN = {
-  island: { u: 0, v: -8, radiusU: 18, radiusV: 11.5 },
+  island: { u: 0, v: -12.5, radiusU: 25, radiusV: 16 },
   islet: { u: 13.6, v: 6, radius: 2.3 },
   villageHeight: 0.6,
   minHeight: -2.6,
@@ -19,6 +21,11 @@ export const LAYOUT = {
     { id: 'leste', u: 9.8, v: -4.2, rotation: -0.55 },
     { id: 'oeste', u: -10.8, v: -6.4, rotation: 0.75 },
     { id: 'fundos', u: 7.2, v: -11, rotation: -0.25 },
+    { id: 'noroeste', u: -9, v: -17, rotation: 0.5 },
+    { id: 'norte', u: 0, v: -20, rotation: 0.15 },
+    { id: 'nordeste', u: 11, v: -18, rotation: -0.45 },
+    { id: 'ponta-oeste', u: -18, v: -8.5, rotation: 0.8 },
+    { id: 'ponta-leste', u: 18, v: -8, rotation: -0.8 },
   ],
   /** Lugar fixo de cada enfeite. */
   decorations: {
@@ -39,19 +46,12 @@ export const LAYOUT = {
   fishing: { rodBase: [0.6, 0.7, 9.6], rodTip: [-0.7, 2, 9.2], bobber: [-2.6, 8.4] },
   /** Deslocamento do barco quando sai em expedição. */
   voyage: { du: 9, dv: 34, seconds: 6 },
-  /** Pontos do caminho de terra. */
-  paths: [
-    [[1.5, 0.8], [0.8, -2], [-1.5, -4], [-4, -4.6]],
-    [[0.8, -2], [3, -3.6], [5.2, -3.8]],
-    [[0.8, -2], [0.2, -5], [0.2, -8.4]],
-    [[5.2, -3.8], [9.4, -2.4]],
-    [[5.2, -3.8], [6.6, -7], [7.2, -9.2]],
-    [[-4, -4.6], [-7.5, -4.6], [-10, -4.8]],
-  ],
-  roundTrees: [[-14, -8.5], [-8.6, -11.8], [-3, -13.6], [12, -9], [13.6, -6], [-13.5, -3.5], [3.4, -15.2]],
-  pines: [[-7, -13.5], [-4.8, -15.2], [6, -14], [8.6, -13.2], [-12, -11], [12.5, -11], [0, -16.5]],
-  bushes: [[-8.6, -8.4], [-2.4, -9], [3.2, -8.8], [13, -2.6], [-11.6, -1.6], [14, -4.2], [3.8, -12.4]],
-  rocks: [[-12.5, 0.6], [-11.4, 1.6], [12.8, -0.5], [8.6, 1.8], [-6, 3], [14, -8]],
+  /** Caminhos de terra, derivados da malha por onde os moradores andam. */
+  paths: EDGES.map(([from, to]) => [NODES[from], NODES[to]]),
+  roundTrees: [[-16.5, -13.5], [-9, -11.8], [-2.8, -10.8], [11.8, -12.2], [17.8, -3.2], [-14.5, -3], [4, -23.5], [-20, -15], [21, -13], [-5.5, -23]],
+  pines: [[-13, -20.5], [-8.5, -23.5], [-2.5, -25.5], [7.5, -23.5], [13, -22.5], [16.5, -18], [-17, -18], [2, -26], [19.5, -16], [-22, -11.5], [6, -25.8]],
+  bushes: [[-8.6, -8.4], [-2.4, -9], [3.2, -8.8], [15.6, -2.4], [-13, -0.6], [-17.4, -10.6], [2, -16], [13.4, -15.6], [-7.8, -20]],
+  rocks: [[-18.6, -1], [-17.4, 0], [17.6, -0.4], [8.6, 1.8], [-6, 3], [23, -8]],
   crates: [[3.2, -0.6], [4, -0.2], [3.6, -0.4]],
   barrels: [[-0.6, -0.4], [-1.3, 0], [-2.2, -6.8]],
   lanterns: [[0.1, -0.2], [2.9, -3], [-2.6, -4.6]],
@@ -60,7 +60,7 @@ export const LAYOUT = {
   rowboat: { u: -3.8, v: 0.4, rotation: 0.9 },
   fence: { fromU: -10, toU: -2.5, v: -10.2 },
   /** Círculos [u, v, raio] onde não nascem grama nem flores. */
-  clearings: [[0.2, -10.2, 2.4], [9.8, -4.2, 2.4], [-10.8, -6.4, 2.4], [7.2, -11, 2.4], [-5, -6.5, 3.3], [5.2, -5.5, 2], [-3.8, 0.4, 1.6], [-9, -2.8, 1.5], [3.6, -0.4, 0.9]],
-  tufts: { count: 900, seed: 7 },
-  flowers: { count: 220, seed: 21 },
+  clearings: [[13.8, -2.8, 2.6], [-14.8, -11.4, 3.2], [-5.2, -15.4, 2.6], [5.4, -16.8, 2.6], [15.2, -12.8, 2.6], [-9, -17, 2.4], [0, -20, 2.4], [11, -18, 2.4], [-18, -8.5, 2.4], [18, -8, 2.4], [0.2, -10.2, 2.4], [9.8, -4.2, 2.4], [-10.8, -6.4, 2.4], [7.2, -11, 2.4], [-5, -6.5, 3.3], [5.2, -5.5, 2], [-3.8, 0.4, 1.6], [-9, -2.8, 1.5], [3.6, -0.4, 0.9]],
+  tufts: { count: 1700, seed: 7 },
+  flowers: { count: 420, seed: 21 },
 } as const;

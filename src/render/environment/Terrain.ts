@@ -3,7 +3,7 @@ import { PALETTE } from '../../config/palette';
 import { LAYOUT, TERRAIN } from '../../config/world';
 import { shoreDistance, terrainHeight } from '../../world/terrain';
 
-const SIZE = { width: 46, depth: 34, centerU: 1, centerV: -6, step: 0.22 };
+const SIZE = { width: 62, depth: 46, centerU: 0, centerV: -12, step: 0.25 };
 
 export function distanceToPaths(u: number, v: number): number {
   let best = Infinity;

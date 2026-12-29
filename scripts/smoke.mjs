@@ -97,7 +97,7 @@ try {
     }
     for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 900);
     const state = await camera();
-    assert.ok(state.u >= -12 && state.v >= -13 && state.zoom >= 0.75, JSON.stringify(state));
+    assert.ok(state.u >= -18 && state.v >= -22 && state.zoom >= 0.52, JSON.stringify(state));
     await settle();
     await shot('03-limite');
   });
@@ -106,7 +106,7 @@ try {
     await page.getByRole('button', { name: 'Centralizar a vila' }).click();
     const state = await camera();
     assert.equal(state.u, 0);
-    assert.equal(state.zoom, 1.08);
+    assert.equal(state.zoom, 0.9);
   });
 
   await step('teclado move e R centraliza', async () => {
@@ -282,6 +282,24 @@ try {
     await shot('14-construcoes');
   });
 
+  await step('todos os terrenos aparecem no modo de construção', async () => {
+    await page.getByRole('button', { name: 'Centralizar a vila' }).click();
+    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Afastar' }).click();
+    await page.waitForTimeout(900);
+    await shot('24-ilha');
+    const hidden = await page.evaluate(() => {
+      const { renderer, village } = window.__mare;
+      return village.lots.pickables
+        .filter((p) => {
+          const { x, y } = renderer.toScreen(p);
+          return x < 0 || y < 0 || x > innerWidth || y > innerHeight;
+        })
+        .map((p) => p.userData.lotId);
+    });
+    assert.deepEqual(hidden, []);
+    await page.getByRole('button', { name: 'Centralizar a vila' }).click();
+  });
+
   await step('arrastar sobre um terreno não abre o painel', async () => {
     const point = await page.evaluate(() => {
       const { renderer, village } = window.__mare;
@@ -391,6 +409,42 @@ try {
     await page.waitForTimeout(3500);
     await shot('23-vila-enfeitada');
     return `${(await state()).decorations.length} enfeites`;
+  });
+
+  await step('moradores, loja de pesca, iscas e restaurante', async () => {
+    await page.getByRole('button', { name: 'Centralizar a vila' }).click();
+    const tap = async (kind, id) => {
+      await settle();
+      const point = await page.evaluate(([kind, id]) => {
+        const { renderer, village } = window.__mare;
+        const key = kind === 'places' ? 'placeId' : 'residentId';
+        return renderer.toScreen(village[kind].pickables.find((p) => p.userData[key] === id));
+      }, [kind, id]);
+      await page.mouse.click(point.x, point.y);
+    };
+    await tap('residents', 'lia');
+    await page.locator('.talk').waitFor();
+    await shot('25-morador');
+    const drawer = page.locator('#drawer');
+    await tap('places', 'tackle');
+    assert.equal(await page.locator('#drawer h2').textContent(), 'Loja de Pesca');
+    await shot('26-loja');
+    await drawer.getByRole('tab', { name: 'Iscas' }).click();
+    await drawer.locator('[data-action="bait"]:enabled').first().click();
+    assert.equal((await state()).activeBait, 'minhoca');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /^Pescar/ }).click();
+    await drawer.getByRole('button', { name: 'Lançar', exact: true }).click();
+    assert.equal((await state()).baits.minhoca, 9);
+    await page.getByRole('button', { name: 'Guardar a vara' }).click();
+    await page.getByRole('button', { name: 'Centralizar a vila' }).click();
+    await tap('places', 'restaurant');
+    assert.match(await page.locator('#drawer').textContent(), /Peixe do dia/);
+    await shot('27-restaurante');
+    await page.keyboard.press('Escape');
+    for (let i = 0; i < 1; i++) await page.getByRole('button', { name: 'Afastar' }).click();
+    await page.waitForTimeout(1500);
+    await shot('28-vila-viva');
   });
 
   await step('vila de teste não altera o save real', async () => {

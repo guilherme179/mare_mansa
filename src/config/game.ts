@@ -16,5 +16,7 @@ export const INITIAL_SAVE: SaveData = {
   upgrades: {},
   decorations: [],
   claimedGoals: [],
+  baits: {},
+  activeBait: null,
   stats: { caught: 0, sold: 0, orders: 0, expeditions: 0, produced: 0 },
 };

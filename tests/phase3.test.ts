@@ -96,7 +96,7 @@ describe('encomendas', () => {
 describe('proteção do save', () => {
   it('migra a versão 2', () => {
     const old = { version: 2, player: { coins: 7, gems: 0, totalXp: 9 }, inventory: { 'tainha:boa': 1 }, discovered: {}, expedition: null, buildings: [] };
-    expect(migrateSave(old)).toMatchObject({ version: 4, inventory: { 'tainha:boa': 1 }, orders: [], orderSerial: 1 });
+    expect(migrateSave(old)).toMatchObject({ version: 5, inventory: { 'tainha:boa': 1 }, orders: [], orderSerial: 1 });
   });
 
   it('guarda cópia do que não consegue ler', async () => {

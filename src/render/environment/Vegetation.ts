@@ -1,6 +1,6 @@
 import { Color, Group, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { PALETTE } from '../../config/palette';
-import { LAYOUT } from '../../config/world';
+import { LAYOUT, TERRAIN } from '../../config/world';
 import { createRandom } from '../../core/random';
 import type { Entity } from '../../entities/Entity';
 import { shoreDistance, terrainHeight } from '../../world/terrain';
@@ -79,8 +79,9 @@ function scatter(geometry: BufferGeometry, { count, seed, minShore, colors }: Sc
   const color = new Color();
   let placed = 0;
   for (let attempt = 0; attempt < count * 30 && placed < count; attempt++) {
-    const u = random() * 38 - 19;
-    const v = random() * 24 - 20;
+    const { island } = TERRAIN;
+    const u = island.u + (random() * 2 - 1) * island.radiusU;
+    const v = island.v + (random() * 2 - 1) * island.radiusV;
     if (shoreDistance(u, v) < minShore || distanceToPaths(u, v) < 0.9) continue;
     if (LAYOUT.clearings.some(([cu, cv, r]) => Math.hypot(u - cu, v - cv) < r)) continue;
     const s = 0.6 + random() * 0.8;

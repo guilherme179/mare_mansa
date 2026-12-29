@@ -109,7 +109,7 @@ export class SceneRenderer {
     const cam = sun.shadow.camera;
     cam.left = cam.bottom = -RENDER.shadowExtent;
     cam.right = cam.top = RENDER.shadowExtent;
-    cam.far = 90;
+    cam.far = RENDER.shadowFar;
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.03;
     this.scene.add(sun);

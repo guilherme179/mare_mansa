@@ -34,7 +34,8 @@ function buildings(context: PanelContext): string {
 }
 
 function upgrades(context: PanelContext): string {
-  return UPGRADES.map((u) => {
+  // Vara e molinete são vendidos na Loja de Pesca.
+  return UPGRADES.filter((u) => u.id === 'engine' || u.id === 'hold').map((u) => {
     const owned = upgradeLevel(context.save, u.id);
     const next = u.tiers[owned];
     return card({
@@ -61,7 +62,7 @@ export const BUILD_PANEL: ToolbarPanel = {
   icon: 'build',
   tabs: [
     { id: 'buildings', label: 'Prédios', notice: () => 'Escolha o que erguer e depois o terreno.', render: buildings },
-    { id: 'upgrades', label: 'Melhorias', notice: () => 'Equipamento melhor para você e para o barco.', render: upgrades },
+    { id: 'upgrades', label: 'Melhorias', notice: () => 'Peças para o barco. Varas e iscas ficam na Loja de Pesca.', render: upgrades },
     { id: 'decorations', label: 'Enfeites', notice: () => 'Deixe a vila com a sua cara.', render: decorations },
   ],
 };

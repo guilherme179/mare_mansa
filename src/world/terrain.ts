@@ -24,6 +24,6 @@ export function terrainHeight(u: number, v: number): number {
   // Inclinação não nula na linha d'água: evita uma costa serrilhada.
   const rise = Math.min(1, d / 3.2);
   const base = (1 - (1 - rise) ** 2) * TERRAIN.villageHeight;
-  const hills = smooth(-12, -17, v) * smooth(1, 5, d) * (0.8 + 0.3 * Math.sin(u * 0.45));
+  const hills = smooth(-23, -28, v) * smooth(1, 5, d) * (0.8 + 0.3 * Math.sin(u * 0.45));
   return base + hills;
 }

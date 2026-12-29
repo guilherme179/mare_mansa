@@ -2,13 +2,16 @@ import type { SaveData } from '../../shared/save';
 import { GAME_NAME } from '../config/game';
 import type { GameActions } from '../app/actions';
 import type { Store } from '../core/Store';
+import { PLACES, type PlaceId } from '../config/village';
+import { RESIDENTS } from '../data/residents';
+import { canDeliver } from '../gameplay/orders';
 import { activeGoals, goalProgress } from '../gameplay/goals';
 import { levelFromXp } from '../gameplay/progression';
 import { unlocksAt } from '../gameplay/unlocks';
 import { mountFishingView, type FishingPort } from './FishingView';
 import { formatDuration } from './format';
 import { ICONS } from './icons';
-import { buildingName, buildingPanel, PANELS, type Panel } from './panels/index';
+import { buildingName, buildingPanel, PANELS, placePanel, type Panel } from './panels/index';
 
 export interface CameraActions {
   zoomIn(): void;
@@ -20,6 +23,8 @@ export interface CameraActions {
 export interface Hud {
   /** Clique em um terreno na cena. */
   tapLot(lotId: string): void;
+  tapPlace(placeId: string): void;
+  tapResident(residentId: string): void;
 }
 
 const el = <T extends HTMLElement>(root: ParentNode, selector: string): T => root.querySelector<T>(selector)!;
@@ -62,6 +67,8 @@ export function mountHud(
     </section>
 
     <div class="toast panel-box" role="status" hidden></div>
+
+    <div class="talk panel-box" role="status" hidden><div><strong></strong><small></small></div><p></p><div class="row"></div></div>
 
     <div class="level-up panel-box" role="status" hidden><strong></strong><ul></ul><button type="button" class="action" data-dismiss>Continuar</button></div>
 
@@ -148,6 +155,41 @@ export function mountHud(
     toastTimer = window.setTimeout(() => (box.hidden = true), 3200);
   };
 
+  let talkTimer = 0;
+  const hideTalk = (): void => {
+    el<HTMLElement>(root, '.talk').hidden = true;
+  };
+  let lineIndex = 0;
+  const talk = (residentId: string): void => {
+    const resident = RESIDENTS.find((r) => r.id === residentId);
+    if (!resident) return;
+    const { save, now } = context();
+    const box = el<HTMLElement>(root, '.talk');
+    const ready = save.orders.some((o) => o.customerId === residentId && canDeliver(save, o, now));
+    el(box, 'strong').textContent = resident.name;
+    el(box, 'small').textContent = resident.role;
+    el(box, 'p').textContent = ready
+      ? 'Vi que você já tem o meu pedido!'
+      : resident.lines[lineIndex++ % resident.lines.length]!;
+    const button = (name: string, arg: string, label: string): string =>
+      `<button type="button" class="action" data-action="${name}" data-arg="${arg}">${label}</button>`;
+    el(box, '.row').innerHTML =
+      (ready ? button('orders', '', 'Entregar') : '') +
+      (residentId === 'nico' ? button('visit', 'tackle', 'Ver a loja') : '') +
+      (residentId === 'bento' ? button('visit', 'restaurant', 'Ver o restaurante') : '');
+    box.hidden = false;
+    window.clearTimeout(talkTimer);
+    talkTimer = window.setTimeout(hideTalk, 6000);
+  };
+
+  const visit = (placeId: string): void => {
+    if (!Object.hasOwn(PLACES, placeId)) return;
+    fishing.stop();
+    hideTalk();
+    openPanel(placePanel(placeId as PlaceId));
+    renderDrawer();
+  };
+
   const openLot = (lotId: string): void => {
     openPanel(buildingPanel(lotId));
     renderDrawer();
@@ -191,6 +233,20 @@ export function mountHud(
     } else if (name === 'decorate') {
       game.buyDecoration(arg);
       toast('Enfeite colocado na vila!');
+    } else if (name === 'bait') {
+      game.buyBait(arg);
+      toast('Isca comprada!');
+    } else if (name === 'use-bait') {
+      game.selectBait(arg);
+    } else if (name === 'dish') {
+      const { coins, xp } = game.sellDish(arg, quantity);
+      if (coins) toast(`O Bento pagou ${coins} moedas. +${xp} XP`);
+    } else if (name === 'visit') {
+      visit(arg);
+    } else if (name === 'orders') {
+      hideTalk();
+      openPanel(PANELS.find((p) => p.id === 'market')!);
+      renderDrawer();
     } else if (name === 'claim') {
       const { goal } = game.claimGoal(arg);
       if (goal) toast(`Meta concluída! +${goal.coins} moedas, +${goal.xp} XP`);
@@ -283,6 +339,12 @@ export function mountHud(
   });
 
   return {
+    tapPlace(placeId) {
+      if (!placing) visit(placeId);
+    },
+    tapResident(residentId) {
+      if (!placing) talk(residentId);
+    },
     tapLot(lotId) {
       const occupied = store.get().buildings.some((b) => b.lotId === lotId);
       if (placing) {

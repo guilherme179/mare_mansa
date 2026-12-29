@@ -1,5 +1,7 @@
 import { startGame } from './app/Game';
-import { SAVE_KEY } from './config/game';
+import { INITIAL_SAVE, SAVE_KEY } from './config/game';
+import { addCoins } from './gameplay/economy';
+import type { SaveRepository } from './services/SaveRepository';
 import { LocalStorageSaveRepository } from './services/LocalStorageSaveRepository';
 import './ui/styles.css';
 
@@ -15,7 +17,21 @@ async function createRepository() {
   return repository;
 }
 
+/** `?moedas=5000` (só em desenvolvimento) soma moedas ao save uma única vez. */
+async function grantCoins(saves: SaveRepository): Promise<SaveRepository> {
+  if (!import.meta.env.DEV) return saves;
+  const url = new URL(location.href);
+  const amount = Number(url.searchParams.get('moedas'));
+  if (!Number.isInteger(amount) || amount <= 0) return saves;
+  await saves.save(addCoins((await saves.load()) ?? INITIAL_SAVE, amount));
+  // Tira o parâmetro do endereço para recarregar não somar de novo.
+  url.searchParams.delete('moedas');
+  history.replaceState(null, '', url);
+  return saves;
+}
+
 createRepository()
+  .then(grantCoins)
   .then((saves) => startGame(document.getElementById('scene') as HTMLCanvasElement, document.getElementById('hud')!, saves))
   .then((game) => {
     boot.hidden = true;
