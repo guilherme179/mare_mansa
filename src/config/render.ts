@@ -25,8 +25,8 @@ export const QUALITY_CHECK = {
 } as const;
 
 export const RENDER = {
-  /** Região sombreada, vista do sol: justa na vila, para não gastar mapa com mar aberto. */
-  shadowArea: { left: -30, right: 20, bottom: -22, top: 26 },
+  /** Metade do lado da região sombreada, que acompanha a câmera: a menor que cobre a tela. */
+  shadowReach: [18, 26, 38, 56],
   shadowFar: 120,
   maxDeltaSeconds: 0.05,
   exposure: 1.0,

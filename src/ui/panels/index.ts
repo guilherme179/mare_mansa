@@ -6,6 +6,7 @@ import { GARDEN_PANEL } from './garden';
 import { GOALS_PANEL } from './goals';
 import { MARKET_PANEL } from './market';
 
+export { areaPanel } from './areas';
 export { buildingName, buildingPanel } from './building';
 export type { Panel, PanelContext } from './common';
 export { placePanel } from './places';

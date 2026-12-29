@@ -1,15 +1,18 @@
 import type { SaveData } from '../../shared/save';
+import { TRIP_CATCHES, TRIP_TIME } from '../config/buildingLevels';
 import { EXPEDITION_XP, EXPEDITIONS } from '../config/fishing';
 import { createRandom } from '../core/random';
 import { pickSpecies, receiveCatch, rollWeight, type Catch } from './catch';
 import { levelFromXp } from './progression';
+import { atLevel, buildingLevel } from './renovation';
 import { upgradeBonus } from './upgrades';
 
-/** Duração e carga já considerando as melhorias do barco. */
-export function expeditionPlan(save: SaveData, option: { durationMs: number; catches: number }): { durationMs: number; catches: number } {
+/** Duração e carga já considerando as melhorias do barco e o Estaleiro. */
+export function expeditionPlan(save: SaveData, option: { durationMs: number; catches: number }, now: number): { durationMs: number; catches: number } {
+  const shipyard = buildingLevel(save, 'shipyard', now);
   return {
-    durationMs: Math.round(option.durationMs * (1 - upgradeBonus(save, 'engine'))),
-    catches: Math.round(option.catches * (1 + upgradeBonus(save, 'hold'))),
+    durationMs: Math.round(option.durationMs * (1 - upgradeBonus(save, 'engine')) * (shipyard ? atLevel(TRIP_TIME, shipyard) : 1)),
+    catches: Math.round(option.catches * (1 + upgradeBonus(save, 'hold')) * (shipyard ? atLevel(TRIP_CATCHES, shipyard) : 1)),
   };
 }
 
@@ -17,7 +20,7 @@ export function startExpedition(save: SaveData, durationId: string, now: number,
   const option = EXPEDITIONS.find((e) => e.id === durationId);
   if (!option || save.expedition) return save;
   const level = levelFromXp(save.player.totalXp).level;
-  const { durationMs, catches } = expeditionPlan(save, option);
+  const { durationMs, catches } = expeditionPlan(save, option, now);
   return { ...save, expedition: { durationId, startedAt: now, endsAt: now + durationMs, seed, level, catches } };
 }
 

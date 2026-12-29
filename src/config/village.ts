@@ -1,3 +1,5 @@
+import type { AreaId } from './areas';
+
 /** Estabelecimentos que já existem na vila e a malha de caminhos por onde se anda. */
 export const PLACES = {
   tackle: { name: 'Loja de Pesca', u: 13.8, v: -2.8, rotation: -0.65 },
@@ -43,6 +45,23 @@ export const NODES = {
   backTop: [10.2, -12.6],
   blue: [5.6, -14.8],
   northEast: [9.6, -16.6],
+  // Trilhas até a placa de cada área nova, e dentro dela.
+  westTrail: [-19.6, -4.7],
+  westGate: [-23.4, -6.6],
+  cove: [-29.4, -8.2],
+  coveMid: [-35, -7.6],
+  coveEnd: [-41, -8.8],
+  northTrail: [8.1, -17.6],
+  northPines: [5.7, -22],
+  northGate: [4.3, -27.6],
+  glade: [1.4, -32.6],
+  gladeWest: [-5.4, -34],
+  gladeEast: [8.2, -34.2],
+  eastTrail: [19.2, -4.5],
+  eastGate: [23.8, -6.9],
+  hillFoot: [29.6, -8.6],
+  hillPath: [34.6, -8.4],
+  hillTop: [38.6, -10.9],
 } as const satisfies Record<string, readonly [number, number]>;
 
 export type NodeId = keyof typeof NODES;
@@ -56,7 +75,17 @@ export const EDGES: readonly (readonly [NodeId, NodeId])[] = [
   ['fork', 'cida'], ['cida', 'northWest'], ['side', 'backLot'], ['back', 'backLot'], ['backLot', 'backSide'],
   ['backSide', 'backTop'], ['backTop', 'blue'], ['backTop', 'northEast'], ['backSide', 'yellow'],
   ['dock', 'garden'],
+  ['westTurn', 'westTrail'], ['westTrail', 'westGate'],
+  ['northEast', 'northTrail'], ['northTrail', 'northPines'], ['northPines', 'northGate'],
+  ['farEast', 'eastTrail'], ['eastTrail', 'eastGate'],
 ];
+
+/** Trechos que só existem com a área aberta. */
+export const AREA_EDGES: Record<AreaId, readonly (readonly [NodeId, NodeId])[]> = {
+  enseada: [['westGate', 'cove'], ['cove', 'coveMid'], ['coveMid', 'coveEnd']],
+  bosque: [['northGate', 'glade'], ['glade', 'gladeWest'], ['glade', 'gladeEast']],
+  mirante: [['eastGate', 'hillFoot'], ['hillFoot', 'hillPath'], ['hillPath', 'hillTop']],
+};
 
 /** Por onde cada morador começa. */
 export const HOMES: Record<string, NodeId> = {

@@ -92,6 +92,14 @@ export class IsoCameraController {
     return this.viewHeight(zoom) / this.height;
   }
 
+  /** Ponto do mundo no centro da tela e a maior distância visível a partir dele, no chão. */
+  get view(): { target: Vector3; reach: number } {
+    const halfH = this.viewHeight(this.zoomLevel) / 2;
+    return { target: this.target.clone(), reach: Math.max(halfH * (this.width / this.height), halfH / Math.sin(CAMERA.elevation)) };
+  }
+
+  private readonly target = new Vector3();
+
   private apply(): void {
     const halfH = this.viewHeight(this.zoomLevel) / 2;
     const halfW = halfH * (this.width / this.height);
@@ -105,7 +113,7 @@ export class IsoCameraController {
     const { azimuth: az, elevation: el, distance } = CAMERA;
     // (u, v) -> mundo: a vila é rotacionada pelo mesmo azimute da câmera.
     const { u, v } = this.current;
-    const target = new Vector3(u * Math.cos(az) + v * Math.sin(az), 0, -u * Math.sin(az) + v * Math.cos(az));
+    const target = this.target.set(u * Math.cos(az) + v * Math.sin(az), 0, -u * Math.sin(az) + v * Math.cos(az));
     cam.position
       .set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))
       .multiplyScalar(distance)

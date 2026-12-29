@@ -8,6 +8,7 @@ import {
   SphereGeometry,
   type Object3D,
 } from 'three';
+import type { AreaId } from '../config/areas';
 import { PALETTE } from '../config/palette';
 import { LAYOUT } from '../config/world';
 import type { BuildingId } from '../data/buildings';
@@ -54,6 +55,8 @@ export interface LotView {
 
 export interface LotsEntity extends Entity {
   sync(views: LotView[]): void;
+  /** Terrenos de uma área fechada não aparecem nem podem ser tocados. */
+  setOpenAreas(ids: readonly AreaId[]): void;
   /** Destaca os terrenos livres durante o posicionamento. */
   setPlacing(placing: boolean): void;
   /** Volumes invisíveis para clique; `userData.lotId` identifica o terreno. */
@@ -96,7 +99,7 @@ export function createLots(): LotsEntity {
     root.add(content, hit, marker, bubble);
     group.add(root);
     return {
-      id: lot.id, content, hit, marker, bubble, puffs, shown: '', bubbleY: 4, hop: HOP_SECONDS,
+      id: lot.id, area: lot.area, root, content, hit, marker, bubble, puffs, shown: '', bubbleY: 4, hop: HOP_SECONDS,
       status: 'empty' as LotView['status'], buildingId: null as BuildingId | null, level: 1,
     };
   });
@@ -130,10 +133,20 @@ export function createLots(): LotsEntity {
     confetti.scale.setScalar(Math.sin(Math.sqrt(t) * Math.PI) * 1.4 + 0.01);
   };
 
+  const setOpenAreas = (ids: readonly AreaId[]): void => {
+    for (const { area, root, hit } of lots) {
+      root.visible = !area || ids.includes(area);
+      if (root.visible) hit.layers.enable(0);
+      else hit.layers.disable(0);
+    }
+  };
+  setOpenAreas([]);
+
   let placing = false;
   return {
     object: group,
     pickables: lots.map((l) => l.hit),
+    setOpenAreas,
     sync(views) {
       for (const lot of lots) {
         const view = views.find((v) => v.lotId === lot.id);

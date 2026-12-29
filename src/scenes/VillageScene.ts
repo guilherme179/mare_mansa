@@ -19,6 +19,8 @@ import { createStall } from '../entities/Stall';
 import { createTerrain } from '../render/environment/Terrain';
 import { createVegetation, type VegetationEntity } from '../render/environment/Vegetation';
 import { createWater } from '../render/environment/Water';
+import type { AreaId } from '../config/areas';
+import { createWilds, type WildsEntity } from '../entities/Wilds';
 import { terrainHeight } from '../world/terrain';
 
 function placed(entity: Entity, at: { u: number; v: number; rotation: number }): Entity {
@@ -36,6 +38,9 @@ export interface VillageScene extends Entity {
   places: PlacesEntity;
   residents: ResidentsEntity;
   garden: GardenEntity;
+  wilds: WildsEntity;
+  /** Trilhas, terrenos e passeios das áreas já abertas. */
+  setOpenAreas(ids: readonly AreaId[]): void;
   setGrassDensity: VegetationEntity['setGrassDensity'];
   clearGrass: VegetationEntity['clearGrass'];
 }
@@ -49,10 +54,13 @@ export function createVillageScene(): VillageScene {
   const residents = createResidents();
   const garden = createGarden();
   const vegetation = createVegetation();
+  const terrain = createTerrain();
+  const wilds = createWilds();
   const entities: Entity[] = [
-    { object: createTerrain() },
+    terrain,
     createWater(),
     vegetation,
+    wilds,
     placed(createCabin(), LAYOUT.cabin),
     placed(createStall(), LAYOUT.stall),
     createDock(),
@@ -80,6 +88,12 @@ export function createVillageScene(): VillageScene {
     places,
     residents,
     garden,
+    wilds,
+    setOpenAreas(ids) {
+      terrain.setOpenAreas(ids);
+      lots.setOpenAreas(ids);
+      residents.setOpenAreas(ids);
+    },
     setGrassDensity: vegetation.setGrassDensity,
     clearGrass: vegetation.clearGrass,
     object: root,

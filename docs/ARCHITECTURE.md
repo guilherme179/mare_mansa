@@ -36,6 +36,8 @@ main.ts ─► app/Game (composição)
 - `gameplay/garden.ts`, `kitchen.ts` e `pantry.ts`: canteiros, fogões e despensa. Os horários de plantio e preparo ficam no save, então tudo cresce com o jogo fechado. `app/plotViews.ts` traduz a horta para a cena. 
 - `gameplay/renovation.ts`: níveis das construções. O save guarda o nível de destino e o fim da reforma; `levelOf` devolve o nível em uso, então ninguém precisa abrir o jogo para concluir a obra. Preços e efeitos ficam em `config/buildingLevels.ts`. Os dois campos são opcionais, por isso a versão do save não mudou.
 - `gameplay/decorating.ts`: onde um enfeite cabe, compra, mudança e devolução. Cada tipo diz em `feet` (`data/decorations.ts`) onde toca o chão; só isso ocupa lugar. `app/DecoratingController` guarda a peça na mão do jogador e recebe o arrasto por `IsoCameraController.onGrab`; nada vai para o save antes de confirmar. Save na versão 8: cada enfeite guarda tipo, posição e giro.
+- `gameplay/areas.ts`: áreas novas da ilha. `SaveData.areas` guarda só quando o mato acaba de sair; sem a chave, a área não foi comprada. `areaAt` (`config/areas.ts`) diz a que área pertence um ponto. O relevo é o mesmo desde o começo: abrir uma área só tira a mata (`entities/Wilds`), pinta as trilhas e libera terrenos, enfeites e passeios dos moradores. Save na versão 9.
+- `gameplay/apiary.ts`: mel, que junta como a renda e vai para a despensa. O Estaleiro age em `expeditionPlan` e o Observatório em `observatoryBoost`.
 - `gameplay/news.ts`: o que ficou pronto na ausência, contado pela Dona Cida na volta.
 - `app/FishingController` liga o minigame ao loop, à cena e à interface; `app/actions` reúne as demais ações (futuras chamadas à API).
 - Balanceamento em `config/fishing.ts`.
@@ -50,7 +52,7 @@ A vila usa um plano `(u, v)`: `u` para a direita da tela, `v` em direção à c�
 - Câmera ortográfica; alvo limitado por `CAMERA.bounds`; movimento amortecido.
 - `ShapeBuilder` funde as peças de um modelo em uma malha com cores por vértice. As caixas têm cantos chanfrados com normais de face, que parecem curvos com 44 triângulos (`render/geometry.ts`). Peças no mesmo plano não devem se sobrepor além dos chanfros.
 - Grama, flores, árvores e os braços e pernas dos moradores usam `InstancedMesh`.
-- A sombra é redesenhada em intervalos, não a cada quadro, e cobre só a vila (`RENDER.shadowArea`).
+- A sombra é redesenhada em intervalos, não a cada quadro, e acompanha a câmera: usa a menor das regiões de `RENDER.shadowReach` que cobre a tela, e anda de pixel em pixel do mapa para a borda não tremer.
 - Qualidade: três níveis em `config/render.ts` (resolução, sombra, grama). `services/deviceQuality.ts` dá o palpite inicial e `render/quality.ts` desce um nível se a lentidão persistir. Nunca sobe durante a visita; o nível medido é lembrado por alguns dias, fora do save.
 - Terreno: `world/terrain.ts` é a única fonte de altura, usada pela malha, pela água, pelo posicionamento e pelos testes.
 - Água: shader próprio, com malha fina só perto da ilha. O terreno é assado em textura para cor por profundidade e espuma. As ondas vêm de `config/waves.ts`, que gera o GLSL e também move barco e boias.

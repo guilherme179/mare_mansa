@@ -1,19 +1,24 @@
 import type { PlacedBuilding, SaveData } from '../../../shared/save';
 import { QUALITIES } from '../../config/fishing';
-import { BUILDINGS } from '../../data/buildings';
+import { BUILDINGS, type BuildingId } from '../../data/buildings';
+import { HONEY } from '../../data/honey';
 import { RECIPES } from '../../data/recipes';
 import { stockCount, storageCapacity } from '../../gameplay/construction';
+import { honeyState } from '../../gameplay/apiary';
 import { incomeState } from '../../gameplay/income';
+import { inPantry } from '../../gameplay/pantry';
+import { levelOf } from '../../gameplay/renovation';
 import { batchSize } from '../../gameplay/production';
 import { itemKey, itemName, parseItem, unitPrice } from '../../gameplay/items';
-import { SITE_ICON } from '../buildingIcon';
+import { buildingIcon, SITE_ICON } from '../buildingIcon';
 import { fishIcon } from '../fishIcon';
 import { formatDuration } from '../format';
+import { HONEY_ICON } from '../thumbs/dishes';
 import { SCENES } from '../thumbs/scenes';
 import { action, card, countdown, stock, type Panel, type PanelContext } from './common';
 import { kitchenCards } from './garden';
 import { orderCards } from './market';
-import { renovationCards } from './renovation';
+import { benefit, renovationCards } from './renovation';
 
 function production(placed: PlacedBuilding, { save, now }: PanelContext): string {
   const recipe = RECIPES.find((r) => r.buildingId === placed.buildingId);
@@ -69,6 +74,25 @@ function income(placed: PlacedBuilding, { save, now }: PanelContext): string {
   );
 }
 
+function honey(placed: PlacedBuilding, { save, now }: PanelContext): string {
+  const { amount, cap, perHour, fullAt } = honeyState(placed, now)!;
+  const full = amount >= cap;
+  const next = fullAt - Math.floor((cap - amount - 1) * (3_600_000 / perHour));
+  return card({
+    art: HONEY_ICON,
+    title: `Mel: ${amount} de ${cap}`,
+    detail: `Você tem ${inPantry(save, HONEY.id)} na despensa. ${full ? 'Os favos estão cheios.' : `Mais um em ${countdown(next, now)}`}`,
+    side: action('honey', 'Recolher', placed.lotId, 1, !amount),
+    progress: amount / cap,
+  });
+}
+
+/** Quem ajuda sem precisar de nada: basta estar de pé. */
+function helper(placed: PlacedBuilding, { save, now }: PanelContext): string {
+  const level = levelOf(placed, now);
+  return card({ art: buildingIcon(placed.buildingId as BuildingId), title: 'Trabalhando por você', detail: benefit(save, placed.buildingId as BuildingId, level) });
+}
+
 const find = (save: SaveData, lotId: string) => save.buildings.find((b) => b.lotId === lotId);
 const definition = (save: SaveData, lotId: string) => BUILDINGS.find((b) => b.id === find(save, lotId)?.buildingId);
 
@@ -105,6 +129,8 @@ export function buildingPanel(lotId: string): Panel {
             const capacity = storageCapacity(save, now);
             return card({ art: SCENES.stock, title: 'Estoque', detail: `${used} de ${capacity}`, progress: Math.min(1, used / capacity) });
           }
+          if (placed.buildingId === 'apiary') return honey(placed, context);
+          if (placed.buildingId === 'shipyard' || placed.buildingId === 'observatory') return helper(placed, context);
           return info.income ? income(placed, context) : production(placed, context);
         },
       },

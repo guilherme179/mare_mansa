@@ -2,6 +2,7 @@ import type { Objective } from '../data/goals';
 import { buildingIcon, SITE_ICON } from './buildingIcon';
 import { fishIcon } from './fishIcon';
 import { portrait } from './portrait';
+import { areaIcon } from './thumbs/areas';
 import { expeditionIcon } from './thumbs/boat';
 import { cropIcon } from './thumbs/crops';
 import { decorationIcon } from './thumbs/decorations';
@@ -27,5 +28,6 @@ export function goalIcon(objective: Objective): string {
   if (objective.kind === 'upgrades') return rodIcon('Vara de fibra');
   if (objective.kind === 'decorations') return decorationIcon('flowerbed');
   if (objective.kind === 'decorationKinds') return decorationIcon('fountain');
+  if (objective.kind === 'areas') return areaIcon('enseada');
   return STATS[objective.stat];
 }

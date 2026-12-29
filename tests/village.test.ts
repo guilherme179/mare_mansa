@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TEST_SAVE } from '../src/app/testSave';
 import { INITIAL_SAVE } from '../src/config/game';
-import { EDGES, HOMES, NODES, type NodeId } from '../src/config/village';
+import { AREA_EDGES, EDGES, HOMES, NODES, type NodeId } from '../src/config/village';
 import { createRandom } from '../src/core/random';
 import { RESIDENTS } from '../src/data/residents';
 import { pickSpecies } from '../src/gameplay/catch';
@@ -54,8 +54,9 @@ describe('restaurante', () => {
 describe('caminhos', () => {
   it('dá para chegar a todos os pontos e todo morador tem casa', () => {
     const reached = new Set<NodeId>(['dock']);
-    for (let i = 0; i < EDGES.length; i++) {
-      for (const [a, b] of EDGES) {
+    const edges = [...EDGES, ...Object.values(AREA_EDGES).flat()];
+    for (let i = 0; i < edges.length; i++) {
+      for (const [a, b] of edges) {
         if (reached.has(a)) reached.add(b);
         if (reached.has(b)) reached.add(a);
       }

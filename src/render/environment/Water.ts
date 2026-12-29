@@ -17,11 +17,13 @@ import { createRandom } from '../../core/random';
 import { terrainHeight } from '../../world/terrain';
 import type { Entity } from '../../entities/Entity';
 
-const MAP_SIZE = 256;
+const MAP_SIZE = 384;
 const SURFACE = {
   from: { u: -30, v: -32 },
   to: { u: 30, v: 18 },
   step: 0.8,
+  /** Costa das áreas novas, sem barco nem cais: malha mais larga até aqui. */
+  outer: { from: { u: -54, v: -54 }, to: { u: 54, v: 18 }, step: 1.6 },
   /** Distância das linhas da malha para fora da área fina. */
   border: [1.5, 3.5, 6, 9, 12, 15, 18, 22, 28, 40, 80],
 };
@@ -60,14 +62,17 @@ function createNoise(): DataTexture {
  * A cor das ondas é calculada por pixel, então a malha larga não aparece.
  */
 function createSurface(): PlaneGeometry {
-  const { from, to, step, border } = SURFACE;
-  const axis = (a: number, b: number): number[] => {
-    const cells = Math.ceil((b - a) / step);
-    const inner = Array.from({ length: cells + 1 }, (_, i) => a + (i * (b - a)) / cells);
+  const { from, to, step, outer, border } = SURFACE;
+  const line = (a: number, b: number, size: number): number[] => {
+    const cells = Math.ceil((b - a) / size);
+    return Array.from({ length: cells + 1 }, (_, i) => a + (i * (b - a)) / cells);
+  };
+  const axis = (a: number, from: number, to: number, b: number): number[] => {
+    const inner = [...line(a, from, outer.step).slice(0, -1), ...line(from, to, step), ...line(to, b, outer.step).slice(1)];
     return [...border.map((d) => a - d).reverse(), ...inner, ...border.map((d) => b + d)];
   };
-  const us = axis(from.u, to.u);
-  const vs = axis(from.v, to.v);
+  const us = axis(outer.from.u, from.u, to.u, outer.to.u);
+  const vs = axis(outer.from.v, from.v, to.v, outer.to.v);
   const geometry = new PlaneGeometry(1, 1, us.length - 1, vs.length - 1);
   const position = geometry.getAttribute('position');
   for (let i = 0; i < position.count; i++) position.setXYZ(i, us[i % us.length]!, 0, vs[Math.floor(i / us.length)]!);

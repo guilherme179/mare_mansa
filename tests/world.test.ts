@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { OLD_SPOTS } from '../src/config/decorations';
-import { EDGES, NODES, PLACES } from '../src/config/village';
+import { AREA_EDGES, EDGES as VILLAGE_EDGES, NODES, PLACES } from '../src/config/village';
 import { LAYOUT } from '../src/config/world';
 import { gardenDistance, terrainHeight } from '../src/world/terrain';
 import { waveHeight } from '../src/world/waves';
+
+const EDGES = [...VILLAGE_EDGES, ...Object.values(AREA_EDGES).flat()];
 
 describe('terreno e ondas', () => {
   it('coloca construções e árvores em terra firme', () => {

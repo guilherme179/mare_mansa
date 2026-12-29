@@ -20,12 +20,11 @@ if (only) PROFILES.splice(0, PROFILES.length, ...PROFILES.slice(only - 1, only))
 const vite = await createServer({ server: { middlewareMode: true, watch: null, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
 const load = async (...names) => Object.assign({}, ...(await Promise.all(names.map((n) => vite.ssrLoadModule(`/src/${n}.ts`)))));
 const g = await load(
-  'config/buildingLevels', 'config/game', 'config/garden', 'config/world', 'core/random',
+  'config/areas', 'config/buildingLevels', 'config/game', 'config/garden', 'core/random',
   'data/buildings', 'data/crops', 'data/decorations', 'data/dishes', 'data/fish', 'data/levels', 'data/upgrades',
-  'gameplay/catch', 'gameplay/construction', 'gameplay/decorating', 'gameplay/expedition', 'gameplay/garden', 'gameplay/goals', 'gameplay/income', 'gameplay/items',
+  'gameplay/apiary', 'gameplay/areas', 'gameplay/catch', 'gameplay/construction', 'gameplay/decorating', 'gameplay/expedition', 'gameplay/garden', 'gameplay/goals', 'gameplay/income', 'gameplay/items',
   'gameplay/kitchen', 'gameplay/market', 'gameplay/orders', 'gameplay/pantry', 'gameplay/production', 'gameplay/progression', 'gameplay/renovation', 'gameplay/restaurant', 'gameplay/upgrades',
 );
-const lots = g.LAYOUT.lots.map((l) => l.id);
 const level = (s) => g.levelFromXp(s.player.totalXp).level;
 
 /** De onde vêm XP e moedas. */
@@ -37,11 +36,15 @@ function track(name, before, after) {
   return after;
 }
 
+/** Enfeites que não couberam na vila de então. */
+const noRoom = new Set();
+
 /** Tudo o que não é pescar: recolher, vender, produzir, comprar. */
 function manage(save, now, minutesLeft, random) {
   let s = save;
   for (const b of s.buildings) {
     s = track('renda', s, g.collectIncome(s, b.lotId, now).save);
+    s = g.collectHoney(s, b.lotId, now).save;
     if (b.job) s = track('produção', s, g.collectJob(s, b.lotId, now).save);
   }
   s = track('horta', s, g.harvest(s, now).save);
@@ -78,15 +81,24 @@ function manage(save, now, minutesLeft, random) {
   const wanted = crops.filter((c) => (minutesLeft > 3 ? c.growSeconds <= 900 : true)).sort((a, b) => g.inPantry(s, a.id) - g.inPantry(s, b.id));
   for (const crop of wanted) s = g.plant(s, crop.id, Math.ceil(s.garden.length / wanted.length), now).save;
   for (let i = 0; i < 3; i++) for (const goal of g.activeGoals(s)) s = track('metas', s, g.claimGoal(s, goal.id, now).save);
-  const freeLot = () => lots.find((l) => !s.buildings.some((b) => b.lotId === l));
-  for (const b of [...g.BUILDINGS].sort((x, y) => x.cost - y.cost)) s = g.build(s, b.id, freeLot(), now, lots).save;
+  for (const a of g.AREAS) s = g.clearArea(s, a.id, now).save;
+  for (const b of [...g.BUILDINGS].sort((x, y) => x.cost - y.cost)) {
+    const [lot] = g.freeLots(s, now);
+    if (lot) s = g.build(s, b.id, lot.id, now, [lot.id]).save;
+  }
   s = g.buyStove(g.buyPlot(s), now);
-  // Sempre a reforma mais barata.
+  // Sempre a reforma mais barata, mas quem já pode abrir uma área junta dinheiro para ela.
+  const saving = g.AREAS.some((a) => g.areaRefusal(s, a.id) === 'coins');
   const cost = (b) => g.nextRenovation(b)?.cost ?? Infinity;
-  for (const b of [...s.buildings].sort((x, y) => cost(x) - cost(y))) s = g.renovate(s, b.lotId, now);
+  if (!saving) for (const b of [...s.buildings].sort((x, y) => cost(x) - cost(y))) s = g.renovate(s, b.lotId, now);
   for (const u of g.UPGRADES) s = g.buyUpgrade(s, u.id);
   for (const d of g.DECORATIONS) {
-    if (!s.decorations.some((p) => p.id === d.id)) s = g.placeDecoration(s, d.id, g.nearestSpot(s.decorations, d.id, { u: 0, v: -14, rotation: 0 })).save;
+    // Procurar lugar é caro: só com dinheiro na mão, e de novo só quando a vila mudar.
+    const tried = `${d.id} ${s.decorations.length} ${g.openAreas(s, now).length}`;
+    if (s.decorations.some((p) => p.id === d.id) || g.buyRefusal(s, d.id, now) || noRoom.has(tried)) continue;
+    const before = s;
+    s = g.placeDecoration(s, d.id, g.nearestSpot(s.decorations, d.id, { u: 0, v: -14, rotation: 0 }, g.openAreas(s, now)), now).save;
+    if (s === before) noRoom.add(tried);
   }
   if (!s.expedition) s = g.startExpedition(s, minutesLeft < 5 ? 'longa' : 'media', now, Math.floor(random() * 1e9));
   return s;
@@ -94,7 +106,11 @@ function manage(save, now, minutesLeft, random) {
 
 const MILESTONES = {
   'nível 10': (s) => level(s) >= 10,
+  'nível 15': (s) => level(s) >= 15,
   'nível máximo': (s) => level(s) >= g.LEVEL_THRESHOLDS.length,
+  '1ª área': (s, now) => g.openAreas(s, now).length >= 1,
+  '2ª área': (s, now) => g.openAreas(s, now).length >= 2,
+  '3ª área': (s, now) => g.openAreas(s, now).length >= 3,
   prédios: (s) => s.buildings.length === g.BUILDINGS.length,
   'horta e fogões': (s) => !g.nextPlot(s) && !g.nextStove(s),
   melhorias: (s) => g.UPGRADES.every((u) => g.upgradeLevel(s, u.id) === u.tiers.length),
@@ -116,7 +132,7 @@ function play({ sessions, minutes }, seed) {
       for (let now = start; now < end; now += CAST_SECONDS * 1000) {
         s = manage(s, now, (end - now) / 60_000, random);
         if (!g.isStorageFull(s, now) && random() < CATCH_CHANCE) {
-          const species = g.pickSpecies(level(s), random);
+          const species = g.pickSpecies(level(s), random, g.observatoryBoost(s, now));
           const q = random();
           const caught = { speciesId: species.id, quality: q < 0.35 ? 'normal' : q < 0.7 ? 'boa' : 'excelente', weightKg: g.rollWeight(species, random) };
           s = track('pesca', s, g.receiveCatch(s, caught).save);
@@ -133,6 +149,7 @@ const results = {};
 const daily = {};
 for (const profile of PROFILES) {
   for (const key of Object.keys(sources)) delete sources[key];
+  noRoom.clear();
   results[profile.name] = play(profile, 1);
   for (const [name, { xp, moedas }] of Object.entries(sources)) (daily[name] ??= {})[profile.name] = `${Math.round(xp / DAYS)} XP, ${Math.round(moedas / DAYS)} moedas`;
 }

@@ -5,6 +5,7 @@ import {
   GOLD, awning, ball, bunting, coneRoof, dormer, fish, flowerBox, gableRoof, lantern, parasol, pennant,
   roundTower, shutterWindow, smallRoof, upperFloor, walls,
 } from './buildingParts';
+import { EXTRA_EAVES, EXTRA_MODELS } from './buildingModelsExtra';
 
 const CLAY = 0xd9825a;
 const CLAY_DARK = 0xa9583a;
@@ -23,6 +24,7 @@ const EAVES: Record<BuildingId, [number, number, number, number]> = {
   cottage: [1.75, 1.75, 2.85, 2.85],
   oysters: [1.2, 1.2, 2.3, 2.3],
   inn: [2.9, 2.9, 2.9, 3.8],
+  ...EXTRA_EAVES,
 };
 
 /**
@@ -31,6 +33,7 @@ const EAVES: Record<BuildingId, [number, number, number, number]> = {
  * Abaixo da cabeça de quem passa (y = 1,9), o que se soma na frente fica até z = 1,5.
  */
 const MODELS: Record<BuildingId, (b: ShapeBuilder, level: number) => void> = {
+  ...EXTRA_MODELS,
   market: (b, level) => {
     b.box([3.2, 0.2, 2.4], PALETTE.woodLight, { at: [0, 0.1, 0] });
     for (const x of [-1.4, 0, 1.4]) for (const z of [-1, 1]) b.cylinder(0.09, 0.11, 2, PALETTE.woodDark, { at: [x, 1.1, z] });

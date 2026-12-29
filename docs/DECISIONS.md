@@ -77,3 +77,11 @@ O jogador escolhe lugar e ângulo e pode repetir peças, até 80 na vila (limite
 A Pousada passou a contar tipos diferentes, até 10, e não a quantidade. Com cópias livres, encher a vila de pedrinhas seria a melhor renda do jogo.
 
 As peças caras (de 4 a 60 mil moedas, dos níveis 10 a 15) são metas de longo prazo. Pelo simulador, reformas e enfeites somados terminam entre o dia 27 e o dia 60, conforme o ritmo.
+
+## 16. Áreas novas em vez de uma ilha que cresce
+
+A ilha já nasce do tamanho final, com três áreas cobertas de mata. Assim o relevo, a água e a sombra são calculados uma vez só, e quem joga vê desde o primeiro dia aonde a vila pode chegar. Abrir custa moedas e horas de limpeza, que correm com o jogo fechado.
+
+As áreas (30, 80 e 180 mil moedas, nos níveis 11, 13 e 16), as quatro construções novas e as reformas delas dão destino às moedas que sobravam. No simulador, juntando dinheiro para cada área, a terceira abre no dia 26 (2 visitas de 45 min) ou no dia 37 (3 de 10 min); com 2 visitas de 5 min, a segunda abre no dia 35. No dia 60 sobram de 9 a 45 mil moedas, contra até 1,4 milhão antes.
+
+Os níveis 16 a 20 pedem mais experiência a cada passo, e a experiência de uma obra tem teto: sem ele, o Observatório daria sozinho 15 mil XP. Os níveis 1 a 15 não mudaram.

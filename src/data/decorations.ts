@@ -34,10 +34,13 @@ export const DECORATIONS = [
   { id: 'boatbed', name: 'Barco florido', cost: 1600, minLevel: 9, width: 2.8, feet: [[-0.8, 0, 0.5], [0, 0, 0.55], [0.8, 0, 0.5]] },
   { id: 'fountain', name: 'Chafariz', cost: 4000, minLevel: 10, width: 2.8, feet: [[0, 0, 1.15]] },
   { id: 'windmill', name: 'Moinho de vento', cost: 9000, minLevel: 11, width: 2.6, feet: [[0, 0, 0.95]] },
+  { id: 'hammock', name: 'Rede na sombra', cost: 12000, minLevel: 12, width: 3, feet: [[-1.15, 0, 0.3], [1.15, 0, 0.3]] },
   { id: 'bandstand', name: 'Coreto', cost: 15000, minLevel: 12, width: 3.6, feet: [[0, 0, 1.5]] },
   { id: 'mermaid', name: 'Estátua da sereia', cost: 22000, minLevel: 13, width: 2, feet: [[0, 0, 0.8]] },
   { id: 'carousel', name: 'Carrossel do mar', cost: 40000, minLevel: 14, width: 3.8, feet: [[0, 0, 1.6]] },
   { id: 'whale', name: 'Baleia de topiaria', cost: 60000, minLevel: 15, width: 3.8, feet: [[-0.9, 0, 0.75], [0, 0, 0.9], [0.9, 0, 0.75]] },
+  { id: 'balloon', name: 'Balão de passeio', cost: 120000, minLevel: 18, width: 3.2, feet: [[0, 0, 0.9]] },
+  { id: 'compass', name: 'Rosa dos ventos', cost: 250000, minLevel: 20, width: 3.8, feet: [[0, 0, 1.6]] },
 ] as const satisfies readonly DecorationDefinition[];
 
 export type DecorationId = (typeof DECORATIONS)[number]['id'];

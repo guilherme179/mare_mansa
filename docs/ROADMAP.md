@@ -29,11 +29,11 @@ Feito: melhorias de vara, molinete, motor e porão; enfeites; álbum com oito es
 - [x] Simulador de ritmo (`npm run simulate`): mede em quantos dias o conteúdo acaba.
 - [x] Reformas: cada construção vai do nível 1 ao 4, com efeito próprio e aparência nova, sem parar de funcionar durante a obra.
 - [x] Enfeites livres: 24 tipos, repetidos, no lugar e no ângulo que o jogador quiser; mudar é grátis e devolver paga o preço inteiro.
-- [ ] Vila que cresce, próximas partes: terrenos novos e níveis até 20.
+- [x] Terrenos novos: três áreas da ilha, fechadas pela mata, que se abrem com moedas e tempo. Cada uma traz dois terrenos e lugar para mais 20 enfeites.
+- [x] Níveis até 20, com Quiosque, Estaleiro, Apiário (mel), Observatório, três pratos e três enfeites.
+- [ ] Moradores com história, amizade e calendário de festas.
+- [ ] Novos mares para pescar.
 - [ ] Balancear a renda passiva jogando: ela ainda rende mais do que a vila tem para vender.
-- [ ] Expansão de território comprável.
-- [ ] Melhorias das construções.
-- [ ] Níveis acima de 10.
 
 ## Fase 5 — Persistência
 API Node.js, PostgreSQL, cadastro e login, salvamento e sincronização, servidor autoritativo.

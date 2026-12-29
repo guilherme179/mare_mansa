@@ -100,11 +100,34 @@ export class SceneRenderer {
     const withShadow = this.sinceShadow >= QUALITY[this.level].shadowInterval;
     if (withShadow) {
       this.sinceShadow = 0;
+      this.aimShadow();
       this.renderer.shadowMap.needsUpdate = true;
     }
     this.renderer.render(this.scene, this.controls.camera);
     const { calls, triangles } = this.renderer.info.render;
     if (withShadow) this.counts = { drawCalls: calls, triangles };
+  }
+
+  /** Leva a sombra para onde a câmera olha. Anda de pixel em pixel do mapa, para a borda da sombra não tremer. */
+  private aimShadow(): void {
+    const { target, reach } = this.controls.view;
+    const { sun } = this;
+    const half = RENDER.shadowReach.find((r) => r >= reach) ?? RENDER.shadowReach.at(-1)!;
+    const texel = (half * 2) / QUALITY[this.level].shadowMapSize;
+    const toSun = new Vector3(...LIGHTING.sunPosition);
+    const right = new Vector3(0, 1, 0).cross(toSun).normalize();
+    const up = toSun.clone().cross(right).normalize();
+    for (const axis of [right, up]) {
+      const at = target.dot(axis);
+      target.addScaledVector(axis, Math.round(at / texel) * texel - at);
+    }
+    sun.target.position.copy(target);
+    // Longe o bastante para o plano da frente não cortar a ilha.
+    sun.position.copy(target).addScaledVector(toSun.normalize(), RENDER.shadowFar / 2);
+    const { camera } = sun.shadow;
+    if (camera.right === half) return;
+    Object.assign(camera, { left: -half, right: half, bottom: -half, top: half });
+    camera.updateProjectionMatrix();
   }
 
   /** Primeiro objeto sob o ponto da tela, entre os candidatos. */
@@ -178,9 +201,9 @@ export class SceneRenderer {
     sun.position.set(...LIGHTING.sunPosition);
     sun.castShadow = true;
     sun.shadow.mapSize.setScalar(QUALITY[this.level].shadowMapSize);
-    Object.assign(sun.shadow.camera, RENDER.shadowArea, { far: RENDER.shadowFar });
+    sun.shadow.camera.far = RENDER.shadowFar;
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.03;
-    this.scene.add(sun);
+    this.scene.add(sun, sun.target);
   }
 }

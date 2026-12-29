@@ -1,7 +1,7 @@
 import { BUILDINGS } from '../../data/buildings';
 import { DECORATIONS } from '../../data/decorations';
-import { DECORATING } from '../../config/decorations';
 import { UPGRADES, type UpgradeDefinition } from '../../data/upgrades';
+import { decorationLimit } from '../../gameplay/areas';
 import { canBuild, findBuilding } from '../../gameplay/construction';
 import { canRenovate, isRenovating, levelOf } from '../../gameplay/renovation';
 import { upgradeLevel } from '../../gameplay/upgrades';
@@ -10,6 +10,7 @@ import { formatDuration } from '../format';
 import { ICONS } from '../icons';
 import { boatPartIcon, type BoatPart } from '../thumbs/boat';
 import { decorationIcon } from '../thumbs/decorations';
+import { areaCards } from './areas';
 import { action, buy, card, coins, countdown, locked, type PanelContext, type ToolbarPanel } from './common';
 
 function buildings(context: PanelContext): string {
@@ -54,8 +55,8 @@ function upgrades(context: PanelContext): string {
 }
 
 function decorations(context: PanelContext): string {
-  const { save, level } = context;
-  const full = save.decorations.length >= DECORATING.max;
+  const { save, level, now } = context;
+  const full = save.decorations.length >= decorationLimit(save, now);
   return DECORATIONS.map((d) => {
     const owned = save.decorations.filter((p) => p.id === d.id).length;
     return card({
@@ -74,7 +75,8 @@ export const BUILD_PANEL: ToolbarPanel = {
   icon: 'build',
   tabs: [
     { id: 'buildings', label: 'Prédios', notice: () => 'Escolha o que erguer e depois o terreno.', render: buildings },
+    { id: 'areas', label: 'Terrenos', notice: () => 'A ilha é maior do que parece. O mato sai mesmo com o jogo fechado.', render: areaCards },
     { id: 'upgrades', label: 'Melhorias', notice: () => 'Peças para o barco. Varas e iscas ficam na Loja de Pesca.', render: upgrades },
-    { id: 'decorations', label: 'Enfeites', notice: ({ save }) => save.decorations.length ? `Para mudar um enfeite de lugar, toque nele na vila. Você tem ${save.decorations.length} de ${DECORATING.max}.` : 'Escolha um enfeite e onde ele vai ficar.', render: decorations },
+    { id: 'decorations', label: 'Enfeites', notice: ({ save, now }) => save.decorations.length ? `Para mudar um enfeite de lugar, toque nele na vila. Você tem ${save.decorations.length} de ${decorationLimit(save, now)}.` : 'Escolha um enfeite e onde ele vai ficar.', render: decorations },
   ],
 };

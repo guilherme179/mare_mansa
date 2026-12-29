@@ -1,5 +1,6 @@
 import type { BuildingId } from '../data/buildings';
 import { C, SHADE, ball, dot, flat, ground, line, miniFish, oval, shape, sparkle, thumb, tone, tube, xy } from './thumbs/draw';
+import { EXTRA_BUILDINGS } from './thumbs/buildingsExtra';
 import { box, castShadow, chimney, door, front, house, pane, roof, smoke, view, type View } from './thumbs/house';
 
 const post = (v: View, x: number, z: number, h: number): string => tube(`M${xy(v(x, 0, z))}L${xy(v(x, h, z))}`, C.wood, 2);
@@ -182,6 +183,7 @@ const DRAWINGS: Record<BuildingId, string> = {
   cottage: ground(C.grass) + cottage(),
   oysters: ground(C.sand, 48) + oysters() + sparkle(51, 14, 5),
   inn: ground(C.grass) + inn(),
+  ...EXTRA_BUILDINGS,
 };
 
 /** Miniatura de cada prédio, com as cores e os detalhes do modelo 3D. */

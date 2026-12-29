@@ -12,7 +12,8 @@ import {
   SphereGeometry,
 } from 'three';
 import { PALETTE } from '../config/palette';
-import { EDGES, HOMES, NODES, type NodeId } from '../config/village';
+import type { AreaId } from '../config/areas';
+import { AREA_EDGES, EDGES, HOMES, NODES, type NodeId } from '../config/village';
 import { createRandom } from '../core/random';
 import { RESIDENTS, type Resident } from '../data/residents';
 import { ShapeBuilder, vertexMaterial } from '../render/ShapeBuilder';
@@ -83,6 +84,8 @@ export interface ResidentsEntity extends Entity {
   setAlerts(ids: readonly string[]): void;
   /** Mostra quem só chega depois de uma construção. */
   setBuilt(buildingIds: readonly string[]): void;
+  /** Áreas abertas: os moradores passam a passear por elas. */
+  setOpenAreas(ids: readonly AreaId[]): void;
   /** Para o morador e o vira para a câmera; false se ele já estava conversando. */
   greet(id: string): boolean;
   /** Deixa o morador parado em um ponto, virado para a câmera; null o libera para andar. */
@@ -94,8 +97,9 @@ export function createResidents(): ResidentsEntity {
   const random = createRandom(99);
   const group = new Group();
   const hidden = new MeshBasicMaterial({ visible: false });
+  let edges = EDGES;
   const neighbours = (node: NodeId): NodeId[] =>
-    EDGES.flatMap(([a, b]) => (a === node ? [b] : b === node ? [a] : []));
+    edges.flatMap(([a, b]) => (a === node ? [b] : b === node ? [a] : []));
 
   const people = RESIDENTS.map((resident) => {
     const person = createPerson(resident);
@@ -131,6 +135,9 @@ export function createResidents(): ResidentsEntity {
         if (p.root.visible) p.hit.layers.enable(0);
         else p.hit.layers.disable(0);
       }
+    },
+    setOpenAreas(ids) {
+      edges = [...EDGES, ...ids.flatMap((id) => AREA_EDGES[id])];
     },
     greet(id) {
       const person = people.find((p) => p.id === id);

@@ -1,5 +1,6 @@
 import { Group, Mesh, Raycaster, Vector3, type Box3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { AREAS } from '../src/config/areas';
 import { MAX_BUILDING_LEVEL } from '../src/config/buildingLevels';
 import { CAMERA } from '../src/config/camera';
 import { LAYOUT } from '../src/config/world';
@@ -146,6 +147,7 @@ describe('terrenos', () => {
 
   it('no nível máximo, a bolinha flutua acima do telhado e o clique não rouba o vizinho', () => {
     const lots = createLots();
+    lots.setOpenAreas(AREAS.map((a) => a.id));
     const toCamera = new Vector3(0, Math.sin(CAMERA.elevation), Math.cos(CAMERA.elevation));
     for (const { id } of BUILDINGS) {
       lots.sync(LAYOUT.lots.map((lot) => view({ lotId: lot.id, buildingId: id as BuildingId, status: 'ready', level: MAX_BUILDING_LEVEL })));

@@ -1,8 +1,8 @@
 import type { SaveData } from '../../shared/save';
 import { COOK_TIME } from '../config/buildingLevels';
 import { KITCHEN } from '../config/garden';
-import type { CropId } from '../data/crops';
-import { DISHES, FISH_GROUPS, type DishDefinition } from '../data/dishes';
+import type { BuildingId } from '../data/buildings';
+import { DISHES, FISH_GROUPS, type DishDefinition, type IngredientId } from '../data/dishes';
 import { RECIPES } from '../data/recipes';
 import { isBuilt } from './construction';
 import { addCoins, addItem, addXp } from './economy';
@@ -24,15 +24,21 @@ function suitableFish(save: SaveData, dish: DishDefinition): [string, number][] 
 
 export const fishFor = (save: SaveData, dish: DishDefinition): number => suitableFish(save, dish).reduce((sum, [, n]) => sum + n, 0);
 
-export const cropsOf = (dish: DishDefinition): [CropId, number][] => Object.entries(dish.crops) as [CropId, number][];
+export const cropsOf = (dish: DishDefinition): [IngredientId, number][] => Object.entries(dish.crops) as [IngredientId, number][];
 
 export const hasIngredients = (save: SaveData, dish: DishDefinition): boolean =>
   fishFor(save, dish) >= dish.fish.quantity && cropsOf(dish).every(([id, n]) => inPantry(save, id) >= n);
 
+/** Construção que ainda falta para ter os ingredientes; null se não falta nenhuma. */
+export function missingMaker(save: SaveData, dish: DishDefinition, now: number): BuildingId | null {
+  const makers = RECIPES.filter((r) => r.output === dish.fish.form).map((r) => r.buildingId);
+  if (dish.crops.mel) makers.push('apiary');
+  return makers.find((id) => !isBuilt(save, id, now)) ?? null;
+}
+
 /** A vila já tem nível e construções para fazer este prato? */
 export const dishUnlocked = (save: SaveData, dish: DishDefinition, now: number): boolean =>
-  levelFromXp(save.player.totalXp).level >= dish.minLevel &&
-  (dish.fish.form === 'fresco' || RECIPES.some((r) => r.output === dish.fish.form && isBuilt(save, r.buildingId, now)));
+  levelFromXp(save.player.totalXp).level >= dish.minLevel && !missingMaker(save, dish, now);
 
 /** Tempo de preparo, em ms, com a Cozinha no nível de agora. */
 export const cookMs = (save: SaveData, dish: DishDefinition, now: number): number =>

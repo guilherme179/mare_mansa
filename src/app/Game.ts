@@ -4,6 +4,8 @@ import { CAMERA } from '../config/camera';
 import { INITIAL_SAVE, SAVE_KEY, TUTORIAL } from '../config/game';
 import { QUALITY } from '../config/render';
 import { Store } from '../core/Store';
+import { AREAS } from '../config/areas';
+import { areaById, clearing, freeLots, isAreaOpen, openAreas } from '../gameplay/areas';
 import { feetOf } from '../gameplay/decorating';
 import { remainingMs } from '../gameplay/expedition';
 import { canDeliver } from '../gameplay/orders';
@@ -63,9 +65,17 @@ export async function startGame(
   // Cena e pedidos acompanham o save e a passagem do tempo (obras, produção, expedição).
   let firstSync = true;
   let decorated: SaveData['decorations'] = [];
+  let opened = '';
   const sync = (): void => {
     const now = Date.now();
     village.boat.setAway(remainingMs(store.get(), now) > 0, firstSync);
+    const save = store.get();
+    village.wilds.sync(AREAS.map(({ id }) => ({ id, cleared: clearing(save, id, now), open: isAreaOpen(save, id, now) })));
+    const areas = openAreas(save, now);
+    if (areas.join() !== opened) {
+      village.setOpenAreas(areas);
+      opened = areas.join();
+    }
     village.lots.sync(lotViews(store.get(), now));
     village.garden.sync(plotViews(store.get(), now));
     const { decorations } = store.get();
@@ -104,8 +114,16 @@ export async function startGame(
     },
     setPlacing(placing) {
       village.lots.setPlacing(placing);
-      const { u, v, zoom } = CAMERA.buildView;
-      if (placing) renderer.controls.focus(u, v, zoom);
+      if (!placing) return;
+      // Com a vila cheia, mostra a área onde ainda há lugar.
+      const free = freeLots(store.get(), Date.now());
+      const area = free.every((l) => l.area) ? AREAS.find((a) => a.id === free[0]?.area) : undefined;
+      const { u, v, zoom } = area?.view ?? CAMERA.buildView;
+      renderer.controls.focus(u, v, zoom);
+    },
+    showArea(id) {
+      const area = areaById(id);
+      if (area) renderer.controls.focus(area.view.u, area.view.v, area.view.zoom);
     },
   });
   renderer.controls.onTap = (px, py) => {
@@ -117,9 +135,10 @@ export async function startGame(
     const plot = renderer.pick(px, py, village.garden.pickables)?.userData.plot as number | undefined;
     if (plot !== undefined) return ui.tapPlot(plot);
     // Entre prédios e enfeites, vale o que está na frente.
-    const { placeId, lotId, decoration } = renderer.pick(px, py, [...village.places.pickables, ...village.lots.pickables, ...village.decorations.pickables])?.userData ?? {};
+    const { placeId, lotId, decoration, areaId } = renderer.pick(px, py, [...village.places.pickables, ...village.lots.pickables, ...village.decorations.pickables, ...village.wilds.pickables])?.userData ?? {};
     if (placeId) ui.tapPlace(placeId as string);
     else if (lotId) ui.tapLot(lotId as string);
+    else if (areaId) ui.tapArea(areaId as string);
     else if (decoration !== undefined) ui.tapDecoration(decoration as number);
   };
   actions.refreshOrders();

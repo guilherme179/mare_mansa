@@ -11,7 +11,7 @@ function expeditions({ save, now }: PanelContext): string {
   const trip = save.expedition;
   if (!trip) {
     return EXPEDITIONS.map((e) => {
-      const plan = expeditionPlan(save, e);
+      const plan = expeditionPlan(save, e, now);
       return card({
         art: expeditionIcon(e.id),
         title: e.label,

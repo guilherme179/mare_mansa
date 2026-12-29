@@ -4,9 +4,11 @@ import { lotViews } from '../src/app/lotViews';
 import { TEST_SAVE } from '../src/app/testSave';
 import { INITIAL_SAVE } from '../src/config/game';
 import { GARDEN, KITCHEN, MAX_PLOTS } from '../src/config/garden';
+import { BUILDINGS } from '../src/data/buildings';
 import { CROPS } from '../src/data/crops';
 import { DISHES, FISH_GROUPS } from '../src/data/dishes';
 import { FISH } from '../src/data/fish';
+import { HONEY } from '../src/data/honey';
 import { buyPlot, growth, harvest, plant } from '../src/gameplay/garden';
 import { buyStove, cook, cropsOf, serve } from '../src/gameplay/kitchen';
 import { readyNews, sentence } from '../src/gameplay/news';
@@ -95,7 +97,7 @@ describe('cozinha', () => {
       const { species } = FISH_GROUPS[dish.fish.group];
       const factor = { fresco: 1, file: 1.8, defumado: 2.6 }[dish.fish.form];
       const cheapest = Math.min(...species.map((id) => FISH.find((f) => f.id === id)!.basePrice));
-      const crops = cropsOf(dish).map(([id, n]) => ({ crop: CROPS.find((c) => c.id === id)!, n }));
+      const crops = cropsOf(dish).map(([id, n]) => ({ crop: CROPS.find((c) => c.id === id) ?? { ...HONEY, minLevel: BUILDINGS.find((b) => b.id === 'apiary')!.minLevel }, n }));
       const value = cheapest * factor * dish.fish.quantity + crops.reduce((sum, { crop, n }) => sum + crop.price * n, 0);
       expect(dish.price, dish.name).toBeGreaterThan(value * 1.3);
       for (const { crop } of crops) expect(crop.minLevel, `${dish.name}: ${crop.name}`).toBeLessThanOrEqual(dish.minLevel);
@@ -145,7 +147,7 @@ describe('save com horta', () => {
   it('migra o save anterior sem perder nada', () => {
     const { garden: _g, kitchen: _k, pantry: _p, ...old } = TEST_SAVE;
     const save = migrateSave({ ...old, version: 6, stats: { caught: 5 } })!;
-    expect(save).toMatchObject({ version: 8, player: TEST_SAVE.player, inventory: TEST_SAVE.inventory, pantry: {}, kitchen: { stoves: 2, jobs: [] } });
+    expect(save).toMatchObject({ version: 9, player: TEST_SAVE.player, inventory: TEST_SAVE.inventory, pantry: {}, kitchen: { stoves: 2, jobs: [] } });
     expect(save.garden).toHaveLength(GARDEN.freePlots);
     expect(save.stats).toMatchObject({ caught: 5, harvested: 0, cooked: 0 });
   });

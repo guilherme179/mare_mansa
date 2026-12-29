@@ -1,5 +1,6 @@
 import { FIGHT, QUALITIES } from '../../config/fishing';
 import { FISH } from '../../data/fish';
+import { HONEY } from '../../data/honey';
 import { stockCount, storageCapacity } from '../../gameplay/construction';
 import { itemName } from '../../gameplay/items';
 import { isDish, pantryItem } from '../../gameplay/pantry';
@@ -28,7 +29,7 @@ const pantry = ({ save }: PanelContext): string =>
       return card({
         art: pantryIcon(id),
         title: item.name,
-        detail: `${isDish(item) ? 'Prato pronto' : 'Colheita da horta'}, vale ${item.price} moedas`,
+        detail: `${isDish(item) ? 'Prato pronto' : id === HONEY.id ? 'Do Apiário' : 'Colheita da horta'}, vale ${item.price} moedas`,
         side: `<b>×${quantity}</b>`,
       });
     })

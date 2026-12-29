@@ -6,6 +6,7 @@ export type Objective =
   | { kind: 'species'; need: number }
   | { kind: 'building'; building: BuildingId }
   | { kind: 'renovations'; need: number }
+  | { kind: 'areas'; need: number }
   | { kind: 'upgrades'; need: number }
   | { kind: 'decorations'; need: number }
   /** Tipos diferentes de enfeite. */
@@ -55,6 +56,14 @@ export const GOALS: readonly Goal[] = [
   { id: 'deco-12', text: 'Tenha 12 tipos de enfeite', objective: { kind: 'decorationKinds', need: 12 }, coins: 1200, xp: 300 },
   { id: 'order-100', text: 'Entregue 100 encomendas', objective: { kind: 'stat', stat: 'orders', need: 100 }, coins: 2000, xp: 600 },
   { id: 'renovate-14', text: 'Conclua 14 reformas', objective: { kind: 'renovations', need: 14 }, coins: 3000, xp: 600 },
-  { id: 'renovate-24', text: 'Deixe a vila inteira no nível máximo', objective: { kind: 'renovations', need: 24 }, coins: 10000, xp: 1500 },
-  { id: 'deco-24', text: 'Tenha os 24 tipos de enfeite', objective: { kind: 'decorationKinds', need: 24 }, coins: 12000, xp: 1500 },
+  { id: 'renovate-24', text: 'Conclua 24 reformas', objective: { kind: 'renovations', need: 24 }, coins: 10000, xp: 1500 },
+  { id: 'deco-24', text: 'Tenha 24 tipos de enfeite', objective: { kind: 'decorationKinds', need: 24 }, coins: 12000, xp: 1500 },
+  { id: 'area-1', text: 'Abra uma área nova da ilha', objective: { kind: 'areas', need: 1 }, coins: 5000, xp: 600 },
+  { id: 'kiosk', text: 'Construa o Quiosque da Praia', objective: { kind: 'building', building: 'kiosk' }, coins: 4000, xp: 600 },
+  { id: 'shipyard', text: 'Construa o Estaleiro', objective: { kind: 'building', building: 'shipyard' }, coins: 6000, xp: 800 },
+  { id: 'apiary', text: 'Construa o Apiário', objective: { kind: 'building', building: 'apiary' }, coins: 8000, xp: 1000 },
+  { id: 'cook-300', text: 'Prepare 300 pratos', objective: { kind: 'stat', stat: 'cooked', need: 300 }, coins: 10000, xp: 1500 },
+  { id: 'area-3', text: 'Abra a ilha inteira', objective: { kind: 'areas', need: 3 }, coins: 20000, xp: 2500 },
+  { id: 'observatory', text: 'Construa o Observatório', objective: { kind: 'building', building: 'observatory' }, coins: 20000, xp: 2500 },
+  { id: 'renovate-36', text: 'Deixe a vila inteira no nível máximo', objective: { kind: 'renovations', need: 36 }, coins: 60000, xp: 6000 },
 ];

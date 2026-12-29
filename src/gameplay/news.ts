@@ -1,4 +1,5 @@
 import type { SaveData } from '../../shared/save';
+import { honeyState } from './apiary';
 import { incomeState } from './income';
 import { isRipe } from './garden';
 
@@ -8,10 +9,12 @@ export function readyNews(save: SaveData, now: number): string[] {
   const dishes = save.kitchen.jobs.filter((j) => now >= j.endsAt).length;
   const products = save.buildings.filter((b) => b.job && now >= b.job.endsAt).length;
   const coins = save.buildings.reduce((sum, b) => sum + (now >= b.readyAt ? (incomeState(save, b, now)?.amount ?? 0) : 0), 0);
+  const honey = save.buildings.reduce((sum, b) => sum + (now >= b.readyAt ? (honeyState(b, now)?.amount ?? 0) : 0), 0);
   return [
     ripe ? (ripe === 1 ? 'um canteiro está no ponto de colher' : `${ripe} canteiros estão no ponto de colher`) : '',
     dishes ? (dishes === 1 ? 'um prato ficou pronto' : `${dishes} pratos ficaram prontos`) : '',
     save.expedition && now >= save.expedition.endsAt ? 'o barco voltou carregado' : '',
+    honey >= 4 ? 'as abelhas encheram os potes de mel' : '',
     products ? 'tem produção esperando por você' : '',
     coins >= 40 ? `os cofres juntaram ${coins.toLocaleString('pt-BR')} moedas` : '',
   ].filter(Boolean);

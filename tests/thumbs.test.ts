@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AREAS } from '../src/config/areas';
 import { BAITS, REEL_NAMES, ROD_NAMES } from '../src/data/baits';
 import { BUILDINGS } from '../src/data/buildings';
 import { CROPS } from '../src/data/crops';
@@ -8,17 +9,21 @@ import { FISH } from '../src/data/fish';
 import { buildingIcon } from '../src/ui/buildingIcon';
 import { fishIcon } from '../src/ui/fishIcon';
 import { ICONS as LINE_ICONS } from '../src/ui/icons';
+import { WILD_ICON, areaIcon } from '../src/ui/thumbs/areas';
 import { baitIcon } from '../src/ui/thumbs/baits';
+import { EXTRA_BUILDINGS } from '../src/ui/thumbs/buildingsExtra';
 import { LOCKED_PLOT, cropIcon, plotIcon } from '../src/ui/thumbs/crops';
 import { decorationIcon } from '../src/ui/thumbs/decorations';
-import { COOKING_ICON, STOVE_ICON, dishIcon, fishGroupIcon } from '../src/ui/thumbs/dishes';
+import { COOKING_ICON, HONEY_ICON, STOVE_ICON, dishIcon, fishGroupIcon } from '../src/ui/thumbs/dishes';
 import { reelIcon, rodIcon } from '../src/ui/thumbs/gear';
 import { SCENES } from '../src/ui/thumbs/scenes';
 
 const GROUPS = Object.keys(FISH_GROUPS) as FishGroup[];
 const PLOTS = [plotIcon(null, 0), LOCKED_PLOT, plotIcon('tomate', 0), ...CROPS.flatMap((c) => [plotIcon(c.id, 0.5), plotIcon(c.id, 1)])];
-const KITCHEN = [...CROPS.map((c) => cropIcon(c.id)), ...DISHES.map((d) => dishIcon(d.id)), ...GROUPS.map(fishGroupIcon), STOVE_ICON, COOKING_ICON];
+const KITCHEN = [...CROPS.map((c) => cropIcon(c.id)), ...DISHES.map((d) => dishIcon(d.id)), ...GROUPS.map(fishGroupIcon), STOVE_ICON, COOKING_ICON, HONEY_ICON];
 const DECOR = DECORATIONS.map((d) => decorationIcon(d.id));
+const LANDS = [...AREAS.map((a) => areaIcon(a.id)), WILD_ICON];
+const EXTRAS = (Object.keys(EXTRA_BUILDINGS) as (keyof typeof EXTRA_BUILDINGS)[]).map(buildingIcon);
 
 const ICONS = [
   ...PLOTS,
@@ -29,6 +34,7 @@ const ICONS = [
   LINE_ICONS.check,
   ...BUILDINGS.map((b) => buildingIcon(b.id)),
   ...DECOR,
+  ...LANDS,
   ...BAITS.map((b) => baitIcon(b.id)),
   ...ROD_NAMES.map(rodIcon),
   ...REEL_NAMES.map(reelIcon),
@@ -52,6 +58,12 @@ describe('miniaturas', () => {
       expect(svg).toContain('viewBox="0 0 64 64"');
       expect(svg.length).toBeLessThanOrEqual(9000);
     }
+  });
+
+  it('áreas, construções novas e pratos têm desenho próprio e leve', () => {
+    const all = [...LANDS, ...EXTRAS, ...KITCHEN];
+    expect(new Set(all).size).toBe(all.length);
+    for (const svg of all) expect(svg.length).toBeLessThanOrEqual(9000);
   });
 
   it('o canteiro muda de fase com o tempo', () => {

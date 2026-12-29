@@ -17,7 +17,7 @@ describe('progressão', () => {
   it('deriva o nível da XP total', () => {
     expect(levelFromXp(0).level).toBe(1);
     expect(levelFromXp(100)).toMatchObject({ level: 2, xpIntoLevel: 0, xpForNext: 150 });
-    expect(levelFromXp(999999)).toMatchObject({ level: 15, xpForNext: 0, ratio: 1 });
+    expect(levelFromXp(999999)).toMatchObject({ level: 20, xpForNext: 0, ratio: 1 });
   });
 });
 

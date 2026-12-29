@@ -39,9 +39,11 @@ const step = async (name, run) => {
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const problems = [];
-  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(`${m.type()}: ${m.text()}`));
+  // O antivírus Kaspersky injeta um script em toda página; a falha dele não é do jogo.
+  const outside = (address) => address.includes('kaspersky-labs.com');
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !outside(m.location().url) && problems.push(`${m.type()}: ${m.text()} ${m.location().url}`));
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-  page.on('requestfailed', (r) => !r.url().includes('kaspersky-labs.com') && problems.push(`requestfailed: ${r.url()}`));
+  page.on('requestfailed', (r) => !outside(r.url()) && problems.push(`requestfailed: ${r.url()}`));
 
   const camera = () => page.evaluate(() => window.__mare.renderer.controls.state);
   const settle = () => page.waitForTimeout(700);
@@ -117,7 +119,7 @@ try {
     }
     for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 900);
     const state = await camera();
-    assert.ok(state.u >= -18 && state.v >= -22 && state.zoom >= 0.52, JSON.stringify(state));
+    assert.ok(state.u >= -40 && state.v >= -40 && state.zoom >= 0.42, JSON.stringify(state));
     await settle();
     await shot('03-limite');
   });
@@ -406,7 +408,7 @@ try {
     await shot('14-construcoes');
   });
 
-  await step('todos os terrenos aparecem no modo de construção', async () => {
+  await step('todos os terrenos da vila aparecem no modo de construção', async () => {
     await page.getByRole('button', { name: 'Centralizar a vila' }).click();
     for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Afastar' }).click();
     await page.waitForTimeout(900);
@@ -415,6 +417,8 @@ try {
       const { renderer, village } = window.__mare;
       return village.lots.pickables
         .filter((p) => {
+          // Os das áreas fechadas ficam escondidos.
+          if (!p.parent.visible) return false;
           const { x, y } = renderer.toScreen(p);
           return x < 0 || y < 0 || x > innerWidth || y > innerHeight;
         })
@@ -636,6 +640,46 @@ try {
     await page.keyboard.press('Escape');
     await settle();
     await shot('45-reformado');
+  });
+
+  await step('abrir uma área nova e construir nela', async () => {
+    const drawer = page.locator('#drawer');
+    const keep = await state();
+    await page.evaluate(() => {
+      const { store, renderer } = window.__mare;
+      store.update((s) => ({ ...s, player: { ...s.player, coins: 60000, totalXp: 12000 } }));
+      renderer.controls.focus(-23, -8, 1);
+    });
+    await page.locator('.level-up').getByRole('button', { name: 'Continuar' }).click();
+    await settle();
+    await shot('51-mata-fechada');
+    // Tocar na placa abre a ficha da área.
+    const sign = await onScreen(-23.2, -8.4, 0.9);
+    await page.mouse.click(sign.x, sign.y);
+    assert.match(await drawer.textContent(), /Enseada dos Coqueiros/);
+    await drawer.getByRole('button', { name: 'Abrir' }).click();
+    assert.equal((await state()).player.coins, 30000);
+    assert.ok((await state()).areas.enseada > Date.now());
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__mare.store.update((s) => ({ ...s, areas: { enseada: Date.now() + 1.2e6 } })));
+    await page.waitForTimeout(1200);
+    await shot('52-limpando');
+    await page.evaluate(() => window.__mare.store.update((s) => ({ ...s, areas: { enseada: Date.now() + 700 } })));
+    await page.waitForFunction(() => /o caminho está aberto/.test(document.querySelector('.toast').textContent));
+    await page.getByRole('button', { name: /^Construções/ }).click();
+    await drawer.getByRole('tab', { name: 'Prédios' }).click();
+    await drawer.locator('.card', { hasText: 'Quiosque da Praia' }).getByRole('button', { name: 'Construir' }).click();
+    await page.evaluate(() => window.__mare.renderer.controls.focus(-33, -7.5, 0.95));
+    await settle();
+    await shot('53-area-aberta');
+    await tapLot('enseada-1');
+    assert.equal((await state()).buildings.at(-1).lotId, 'enseada-1');
+    await page.evaluate(() => window.__mare.store.update((s) => ({ ...s, buildings: s.buildings.map((b) => ({ ...b, readyAt: 1 })) })));
+    await page.waitForTimeout(700);
+    await shot('54-quiosque');
+    await page.evaluate((save) => window.__mare.store.update(() => save), keep);
+    await page.getByRole('button', { name: 'Centralizar a vila' }).click();
+    await settle();
   });
 
   await step('horta e cozinha: plantar, colher na vila e preparar um prato', async () => {

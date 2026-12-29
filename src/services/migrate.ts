@@ -1,3 +1,4 @@
+import { AREA_DECORATIONS, AREAS } from '../config/areas';
 import { MAX_BUILDING_LEVEL } from '../config/buildingLevels';
 import { DECORATING, OLD_SPOTS } from '../config/decorations';
 import { EXPEDITIONS } from '../config/fishing';
@@ -96,8 +97,10 @@ export function migrateSave(raw: unknown): SaveData | null {
   // Até a v7 cada enfeite tinha um lugar fixo e só podia haver um de cada.
   if (data.version === 7) {
     const spots: Record<string, object> = OLD_SPOTS;
-    data = { ...data, version: SAVE_VERSION, decorations: strings(data.decorations).filter((id) => Object.hasOwn(spots, id)).map((id) => ({ id, ...spots[id] })) };
+    data = { ...data, version: 8, decorations: strings(data.decorations).filter((id) => Object.hasOwn(spots, id)).map((id) => ({ id, ...spots[id] })) };
   }
+  // Até a v8 a ilha não tinha áreas novas.
+  if (data.version === 8) data = { ...data, version: SAVE_VERSION, areas: {} };
   const { coins, gems, totalXp } = raw.player;
   if (data.version !== SAVE_VERSION || !isCount(coins) || !isCount(totalXp) || !isRecord(data.discovered)) return null;
   return {
@@ -110,7 +113,7 @@ export function migrateSave(raw: unknown): SaveData | null {
     orders: Array.isArray(data.orders) ? data.orders.filter(isOrder) : [],
     orderSerial: isCount(data.orderSerial) ? (data.orderSerial as number) : 1,
     upgrades: isRecord(data.upgrades) ? counts(data.upgrades) : {},
-    decorations: Array.isArray(data.decorations) ? data.decorations.filter(isDecoration).slice(0, DECORATING.max) : [],
+    decorations: Array.isArray(data.decorations) ? data.decorations.filter(isDecoration).slice(0, DECORATING.max + AREAS.length * AREA_DECORATIONS) : [],
     claimedGoals: strings(data.claimedGoals),
     baits: isRecord(data.baits) ? counts(data.baits) : {},
     activeBait: typeof data.activeBait === 'string' ? data.activeBait : null,
@@ -118,6 +121,7 @@ export function migrateSave(raw: unknown): SaveData | null {
     garden: garden(data.garden),
     kitchen: kitchen(data.kitchen),
     pantry: isRecord(data.pantry) ? counts(data.pantry) : {},
+    areas: isRecord(data.areas) ? counts(data.areas) : {},
     tutorial: TUTORIAL_STATUS.includes(data.tutorial) ? (data.tutorial as TutorialStatus) : 'done',
   };
 }

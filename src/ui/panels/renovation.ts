@@ -1,6 +1,7 @@
 import type { PlacedBuilding, SaveData } from '../../../shared/save';
-import { BATCH_SIZES, COOK_TIME, ORDER_SLOTS, RENOVATION_SECONDS, WAREHOUSE_CAPACITY } from '../../config/buildingLevels';
+import { BATCH_SIZES, COOK_TIME, ORDER_SLOTS, RARE_BOOST, RENOVATION_SECONDS, TRIP_CATCHES, TRIP_TIME, WAREHOUSE_CAPACITY } from '../../config/buildingLevels';
 import { BUILDINGS, type BuildingId } from '../../data/buildings';
+import { honeyRule } from '../../gameplay/apiary';
 import { atLevel, canRenovate, isRenovating, levelOf, nextRenovation } from '../../gameplay/renovation';
 import { incomeRule } from '../../gameplay/income';
 import { buildingIcon, SITE_ICON } from '../buildingIcon';
@@ -18,14 +19,24 @@ const LOOKS: Record<BuildingId, readonly [string, string, string]> = {
   cottage: ['Ganha varanda e canteiro florido', 'Ganha outro andar', 'Ganha uma primavera na parede e um cata-vento'],
   oysters: ['Ganha passarela e um tanque alto', 'Ganha uma casinha sobre estacas', 'Ganha uma concha gigante com pérola'],
   inn: ['Ganha venezianas, flores e lanternas', 'Ganha um torreão', 'Ganha mais um andar e letreiro de lua'],
+  kiosk: ['Ganha balcão maior e pranchas de surfe', 'Ganha um deque no alto com guarda-sol', 'Ganha um coco gigante no telhado'],
+  shipyard: ['Ganha um guindaste de madeira', 'Ganha outro andar com velas', 'Ganha um mastro alto com gávea'],
+  apiary: ['Ganha mais colmeias e flores', 'Ganha uma casa de mel', 'Ganha uma abelha gigante no telhado'],
+  observatory: ['Ganha varanda e lanternas', 'Ganha mais um andar', 'Ganha cúpula dourada e telescópio maior'],
 };
 
 /** O que a construção entrega em um nível, em poucas palavras. */
-function benefit(save: SaveData, id: BuildingId, level: number): string {
+export function benefit(save: SaveData, id: BuildingId, level: number): string {
   if (id === 'market') return `${atLevel(ORDER_SLOTS, level)} encomendas por vez`;
   if (id === 'warehouse') return `${atLevel(WAREHOUSE_CAPACITY, level)} lugares no estoque`;
   if (id === 'kitchen') return level > 1 ? `Pratos ${Math.round((1 - atLevel(COOK_TIME, level)) * 100)}% mais rápidos` : 'Pratos no tempo normal';
   if (id === 'fishmonger' || id === 'smokehouse') return `Até ${atLevel(BATCH_SIZES, level)} peixes de uma vez`;
+  if (id === 'shipyard') return `Barco com ${Math.round((atLevel(TRIP_CATCHES, level) - 1) * 100)}% mais carga e viagens ${Math.round((1 - atLevel(TRIP_TIME, level)) * 100)}% mais curtas`;
+  if (id === 'observatory') return `Peixes raros ${Math.round((atLevel(RARE_BOOST, level) - 1) * 100)}% mais fáceis de achar`;
+  if (id === 'apiary') {
+    const { perHour, hoursCap } = honeyRule(level);
+    return `${perHour.toLocaleString('pt-BR')} ${perHour === 1 ? 'pote' : 'potes'} de mel por hora, até ${Math.floor(perHour * hoursCap)}`;
+  }
   const rule = incomeRule(save, id, level)!;
   return `${rule.perHour} moedas por hora, cofre de ${rule.hoursCap} horas`;
 }

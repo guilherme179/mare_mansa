@@ -3,6 +3,7 @@ import { CAMERA } from '../config/camera';
 import { DECORATING, decorationById } from '../config/decorations';
 import type { Store } from '../core/Store';
 import type { DecorationsEntity } from '../entities/Decorations';
+import { openAreas } from '../gameplay/areas';
 import { buyRefusal, moveDecoration, nearestSpot, nextSpot, placeDecoration, returnDecoration, snapSpot, spotRefusal, type DecorationRefusal, type Spot } from '../gameplay/decorating';
 import type { SceneRenderer } from '../render/SceneRenderer';
 
@@ -33,7 +34,11 @@ export class DecoratingController {
     const piece = this.current;
     if (!piece) return null;
     const save = this.store.get();
-    return { ...piece, refusal: (piece.index === null ? buyRefusal(save, piece.id) : null) ?? spotRefusal(save.decorations, piece.id, piece, piece.index) };
+    return { ...piece, refusal: (piece.index === null ? buyRefusal(save, piece.id, Date.now()) : null) ?? spotRefusal(save.decorations, piece.id, piece, piece.index, this.open) };
+  }
+
+  private get open() {
+    return openAreas(this.store.get(), Date.now());
   }
 
   onChange(listener: (state: DecoratingState | null) => void): void {
@@ -44,7 +49,7 @@ export class DecoratingController {
   start(id: string): void {
     if (!decorationById(id)) return;
     const { u, v } = this.renderer.controls.state;
-    this.current = { id, index: null, ...nearestSpot(this.store.get().decorations, id, { u, v, rotation: 0 }) };
+    this.current = { id, index: null, ...nearestSpot(this.store.get().decorations, id, { u, v, rotation: 0 }, this.open) };
     this.approach();
     this.publish();
   }
@@ -62,7 +67,7 @@ export class DecoratingController {
     if (!this.current) return;
     const turned = { ...this.current, rotation: (this.current.rotation + DECORATING.turn) % (Math.PI * 2) };
     // A cerquinha gira sem se soltar da vizinha: é assim que se faz um canto.
-    this.current = turned.id === 'fence' ? { ...turned, ...snapSpot(this.store.get().decorations, turned.id, turned, turned.index) } : turned;
+    this.current = turned.id === 'fence' ? { ...turned, ...snapSpot(this.store.get().decorations, turned.id, turned, turned.index, this.open) } : turned;
     this.publish();
   }
 
@@ -76,9 +81,10 @@ export class DecoratingController {
   confirm(): DecorationRefusal | null {
     const piece = this.current;
     if (!piece) return null;
-    const { save, refusal } = piece.index === null ? placeDecoration(this.store.get(), piece.id, piece) : moveDecoration(this.store.get(), piece.index, piece);
+    const now = Date.now();
+    const { save, refusal } = piece.index === null ? placeDecoration(this.store.get(), piece.id, piece, now) : moveDecoration(this.store.get(), piece.index, piece, now);
     if (refusal) return refusal;
-    this.current = piece.index === null && !buyRefusal(save, piece.id) ? { ...piece, ...nextSpot(save.decorations, piece.id, piece) } : null;
+    this.current = piece.index === null && !buyRefusal(save, piece.id, now) ? { ...piece, ...nextSpot(save.decorations, piece.id, piece, this.open) } : null;
     // A peça antiga volta a aparecer antes de a cena receber o lugar novo.
     this.scene.hide(null);
     this.store.update(() => save);
@@ -129,7 +135,7 @@ export class DecoratingController {
   private moveTo(u: number, v: number): void {
     const piece = this.current;
     if (!piece) return;
-    const spot = snapSpot(this.store.get().decorations, piece.id, { u, v, rotation: piece.rotation }, piece.index);
+    const spot = snapSpot(this.store.get().decorations, piece.id, { u, v, rotation: piece.rotation }, piece.index, this.open);
     if (spot.u === piece.u && spot.v === piece.v) return;
     this.current = { ...piece, ...spot };
     this.publish();

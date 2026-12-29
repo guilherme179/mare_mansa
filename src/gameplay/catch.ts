@@ -1,8 +1,10 @@
 import type { SaveData } from '../../shared/save';
+import { RARE_BOOST } from '../config/buildingLevels';
 import { FIGHT, FIRST_CATCH_XP, type Quality } from '../config/fishing';
 import { FISH, type FishSpecies } from '../data/fish';
 import { addItem, addXp } from './economy';
 import { itemKey } from './items';
+import { atLevel, buildingLevel } from './renovation';
 
 export interface Catch {
   speciesId: string;
@@ -23,6 +25,12 @@ export function pickSpecies(level: number, random: Random, rareBoost = 1): FishS
     if (roll < 0) return species;
   }
   return pool[pool.length - 1]!;
+}
+
+/** Quanto o Observatório aumenta a chance dos peixes que não são comuns. */
+export function observatoryBoost(save: SaveData, now: number): number {
+  const level = buildingLevel(save, 'observatory', now);
+  return level ? atLevel(RARE_BOOST, level) : 1;
 }
 
 export function rollWeight(species: FishSpecies, random: Random): number {

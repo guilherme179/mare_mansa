@@ -31,15 +31,15 @@ export const flower = (x: number, y: number, r: number, color: string, stroke = 
   ) + dot(x, y, r * 0.38, color === C.yellow ? '#c9772b' : '#ffd97a');
 
 type Bloom = readonly [x: number, y: number, r: number, color: string];
-const blooms = (list: readonly Bloom[], stroke = 1.2): string => list.map(([x, y, r, color]) => flower(x, y, r, color, stroke)).join('');
+export const blooms = (list: readonly Bloom[], stroke = 1.2): string => list.map(([x, y, r, color]) => flower(x, y, r, color, stroke)).join('');
 
 /** Moita redonda: sombra embaixo à direita, luz no alto à esquerda. */
-const bush = (x: number, y: number, rx: number, ry: number, count: number, color: string, turn = 0): string =>
+export const bush = (x: number, y: number, rx: number, ry: number, count: number, color: string, turn = 0): string =>
   shape(lobes(ring(x, y, rx, ry, count, turn)), tone(color, -0.24)) +
   flat(lobes(ring(x - rx * 0.13, y - ry * 0.14, rx * 0.84, ry * 0.82, count, turn)), color) +
   flat(lobes(ring(x - rx * 0.36, y - ry * 0.4, rx * 0.4, ry * 0.36, 6)), tone(color, 0.3));
 
-const tuft = (x: number, y: number, color: string = C.grassDark): string => line(`M${x - 2.5} ${y - 3}L${x - 0.8} ${y}V${y - 4.5}M${x - 0.8} ${y}L${x + 2} ${y - 3}`, tone(color, -0.2), 1.3);
+export const tuft = (x: number, y: number, color: string = C.grassDark): string => line(`M${x - 2.5} ${y - 3}L${x - 0.8} ${y}V${y - 4.5}M${x - 0.8} ${y}L${x + 2} ${y - 3}`, tone(color, -0.2), 1.3);
 
 function stones(): string {
   const slab = (x: number, y: number, s: number, color: string, flip = 1): string => {
@@ -392,6 +392,92 @@ function whale(): string {
   );
 }
 
+/** Folha de coqueiro caindo para a direita, com a beira recortada. */
+const FROND = 'M0 0C3.5 -8 13 -9 18.5 2.5L14.6 .4L14.4 4.6L10.6 -.4L9.4 3.8L6.4 -.6L4 2.8Z';
+
+/** Coqueiro do pé (x, y) até a copa (cx, cy). */
+export function palm(x: number, y: number, cx: number, cy: number, s = 0.75): string {
+  const bend: Point = [x + (cx - x) * 0.25, y + (cy - y) * 0.6];
+  const at = (t: number, dx: number): Point => [x * (1 - t) ** 2 + 2 * t * (1 - t) * bend[0] + cx * t * t + dx, y * (1 - t) ** 2 + 2 * t * (1 - t) * bend[1] + cy * t * t];
+  const rings = [0.16, 0.33, 0.5, 0.67].map((t) => `M${xy(at(t, -1.8 + t))}q${(1.8 - t).toFixed(1)} 1.4 ${(3.6 - t * 2).toFixed(1)} 0`).join('');
+  const frond = (flip: number, rotate: number, color: string): string =>
+    `<path d="${FROND}" fill="${color}" stroke-width="${(1.4 / s).toFixed(1)}" transform="translate(${xy([cx, cy])}) scale(${flip * s} ${s}) rotate(${rotate})"/>`;
+  return (
+    shape(`M${xy(at(0, -3))}Q${xy([bend[0] - 2, bend[1]])} ${xy(at(1, -1.3))}H${(cx + 1.3).toFixed(1)}Q${xy([bend[0] + 2, bend[1]])} ${xy(at(0, 3))}Q${xy(at(0, 0)).replace(/\S+$/, (t) => String(Number(t) + 1.6))} ${xy(at(0, -3))}Z`, C.woodLight, 'stroke-width="1.4"') +
+    line(rings, tone(C.woodLight, -0.42), 1.2) +
+    frond(1, -48, tone(C.leaf, -0.2)) + frond(-1, -48, C.leaf) + frond(1, 34, tone(C.leaf, -0.2)) + frond(-1, 34, C.leaf) +
+    ball(cx + 1.6, cy + 2.4, 2, C.wood, 'stroke-width="1.2"') + ball(cx - 1.8, cy + 2.2, 2, C.wood, 'stroke-width="1.2"') +
+    frond(1, -8, tone(C.leaf, -0.06)) + frond(-1, -8, C.leafLight)
+  );
+}
+
+function hammock(): string {
+  const [l, r, y] = [17.5, 46.5, 36];
+  const hang = (low: number, back = false): string => (back ? `C${r - 3} ${low} ${l + 3} ${low} ${l} ${y}` : `M${l} ${y}C${l + 3} ${low} ${r - 3} ${low} ${r} ${y}`);
+  const lows = [38.5, 42, 45.5, 49, 52.5, 56];
+  const cloth = lows.slice(1).map((low, i) => flat(`${hang(lows[i]!)}${hang(low, true)}Z`, tone(i % 2 ? C.cream : C.red, i < 2 ? -0.18 : i === 3 ? 0 : 0.04))).join('');
+  const edge = (t: number): Point => {
+    const k = 3 * t * (1 - t);
+    return [l * (1 - t) ** 3 + k * ((1 - t) * (l + 3) + t * (r - 3)) + r * t ** 3, y * ((1 - t) ** 3 + t ** 3) + k * lows[5]!];
+  };
+  const fringe = Array.from({ length: 11 }, (_, i) => `M${xy(edge(0.1 + i * 0.08))}v3.2`).join('');
+  return (
+    ground(C.sand, 50, 31, 10.5) + contactShadow(33, 56, 15, 3) + contactShadow(21, 53, 6, 1.8) + contactShadow(49, 53, 6, 1.8) +
+    palm(18, 52, 11.8, 18, 0.6) + palm(46, 52, 52.2, 18, 0.6) +
+    line(`M14.6 33.4L${l} ${y}M49.4 33.4L${r} ${y}`, INK, 3.8) + line(`M14.6 33.4L${l} ${y}M49.4 33.4L${r} ${y}`, C.rope, 1.8) +
+    tube(fringe, C.cream, 1.4, 2) + cloth +
+    line(`${hang(lows[0]!)}M${l} ${y}${hang(lows[5]!).slice(`M${l} ${y}`.length)}`, INK, 1.6)
+  );
+}
+
+function balloon(): string {
+  const gores: readonly (readonly [number, number, string, number])[] = [[-1, -0.7, C.teal, 0.12], [0.7, 1, C.teal, -0.28], [-0.7, -0.26, C.cream, 0], [0.26, 0.7, C.cream, -0.16], [-0.26, 0.26, C.red, 0]];
+  const down = (f: number): string => `C${xy([32 + 27 * f, 3])} ${xy([32 + 25 * f, 27])} ${xy([32 + 4.6 * f, 42])}`;
+  const up = (f: number): string => `L${xy([32 + 4.6 * f, 42])}C${xy([32 + 25 * f, 27])} ${xy([32 + 27 * f, 3])} 32 3Z`;
+  const tether = (x: number, y: number, peg: number): string => line(`M${x} ${y}L${peg} 55`, INK, 2.8) + line(`M${x} ${y}L${peg} 55`, C.rope, 1.2) + tube(`M${peg} 57V52.6`, C.wood, 1.8, 2.2);
+  return (
+    ground(C.grass, 51, 30, 9.6) + contactShadow(36, 58, 12, 2.8) +
+    blooms([[13, 46.4, 3.4, C.pink], [50, 45.8, 3.2, C.yellow]], 1.1) +
+    tether(26, 49.6, 9.5) + tether(38, 49.6, 54.5) +
+    line('M28 42L26 50M36 42L38 50M31 42L30.6 50M33 42L33.4 50', INK, 1.3) +
+    shape('M32 41.6Q35 45 33.6 47.6Q32 49 30.4 47.6Q29 45 32 41.6Z', '#ffb03a', 'stroke-width="1.1"') +
+    gores.map(([a, b, color, light]) => shape(`M32 3${down(a)}${up(b)}`, tone(color, light), 'stroke-width="1.2"')).join('') +
+    flat('M33 3.4C52 4 56 26 36.4 41.6H33.6C47 26 46 9 33 3.4Z', SHADE, 0.13) + line('M15.4 19Q15.8 11.5 21.5 7.4', tone(C.teal, 0.6), 2.2) +
+    line(`M32 3${down(-1)}${up(1)}`, INK, 1.7) +
+    shape('M26.8 40.6H37.2L36.4 43.8H27.6Z', C.yellow, 'stroke-width="1.3"') + ball(32, 3.2, 1.9, C.yellow, 'stroke-width="1.3"') +
+    // Cesto de vime.
+    shape('M25 50.5H39L37.4 59.4Q32 61 26.6 59.4Z', C.woodLight) + flat('M38.2 51L36.8 59Q35 59.6 33.4 59.8Q35 55 35 51Z', SHADE, 0.24) +
+    line('M26 53.6H38.4M26.4 56.6H37.8M28.8 51.5L29.4 59.6M32 51.5V60M35.2 51.5L34.6 59.6', tone(C.woodLight, -0.4), 1) +
+    tube('M25 50.2H39', C.wood, 1.8, 2.4)
+  );
+}
+
+function compass(): string {
+  const pale = tone(C.stone, 0.5);
+  const gold = C.yellow;
+  const at = (radius: number, turn: number): Point => [32 + Math.cos(turn * Math.PI / 4) * radius, 44 + Math.sin(turn * Math.PI / 4) * radius * 0.5];
+  const spike = (turn: number, tip: number, base: number, color: string): string =>
+    flat(poly([32, 44], at(base, turn - 0.5), at(tip, turn)), tone(color, 0.18)) + flat(poly([32, 44], at(base, turn + 0.5), at(tip, turn)), tone(color, -0.3)) +
+    line(`M${xy(at(base, turn - 0.5))}L${xy(at(tip, turn))}L${xy(at(base, turn + 0.5))}`, INK, 1.1);
+  const joints = Array.from({ length: 16 }, (_, i) => `M${xy(at(27.6, i / 2))}L${xy(at(31, i / 2))}`).join('');
+  const hoop = (rx: number, ry: number, rotate: number, color: string): string => {
+    const at0 = `cx="32" cy="18.5" rx="${rx}" ry="${ry}" fill="none" transform="rotate(${rotate} 32 18.5)"`;
+    return `<ellipse ${at0} stroke-width="4"/><ellipse ${at0} stroke="${color}" stroke-width="1.7"/>`;
+  };
+  return (
+    ground(pale, 44, 31, 15.5) + line(joints, tone(pale, -0.3), 1.1) +
+    oval(32, 44, 27.4, 13.7, tone(pale, 0.45), `stroke="${tone(C.blue, -0.1)}" stroke-width="1.6"`) +
+    [1, 3, 5, 7].map((t) => spike(t, 21, 9, gold)).join('') + [0, 2, 4, 6].map((t) => spike(t, 26.5, 9, C.blue)).join('') +
+    // Pedestal e esfera armilar.
+    dot(37, 46, 9, SHADE, 3, 0.25) + shape('M26 44.5L28 40H36L38 44.5Q32 47.6 26 44.5Z', C.stone) + shape('M29.4 41L30.4 32H33.6L34.6 41Q32 42.2 29.4 41Z', tone(gold, -0.14), 'stroke-width="1.4"') +
+    tube('M22.5 32.5L41.5 4.5', tone(gold, -0.2), 1.5, 2.3) +
+    hoop(13.5, 13.5, 0, gold) + hoop(4.6, 13.2, 34, tone(gold, -0.16)) + hoop(13.2, 4.4, 34, tone(gold, 0.3)) +
+    ball(32, 18.5, 3.6, C.blue, 'stroke-width="1.4"') + dot(30.9, 17.3, 1.2, '#cfe4f8') +
+    line('M20.6 15Q22 10.4 26 8.2', '#fff3c4', 1.2) +
+    sparkle(9, 14, 5) + sparkle(54.5, 23, 4)
+  );
+}
+
 /** Enfeites que chegaram com o catálogo grande, do mais simples ao mais caro. */
 export const EXTRA_DRAWINGS = {
   stones: stones(),
@@ -410,4 +496,7 @@ export const EXTRA_DRAWINGS = {
   mermaid: mermaid(),
   carousel: carousel(),
   whale: whale(),
+  hammock: hammock(),
+  balloon: balloon(),
+  compass: compass(),
 } satisfies Partial<Record<DecorationId, string>>;

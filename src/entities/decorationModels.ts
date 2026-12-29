@@ -5,6 +5,7 @@ import { ShapeBuilder, type PartOptions, type Vec3 } from '../render/ShapeBuilde
 import { GOLD, lantern, smallRoof } from './buildingParts';
 import { leaf } from './cropModels';
 import { gunwale, hullBand, type HullShape } from './hull';
+import { EXTRA_DECORATIONS } from './decorationModelsExtra';
 
 type Draw = (b: ShapeBuilder) => void;
 /** Põe a parte móvel no lugar dela naquele instante. */
@@ -113,6 +114,7 @@ function seahorse(b: ShapeBuilder, color: number): void {
 }
 
 const MODELS: Record<DecorationId, { body: Draw; moving?: [Draw, DecorationPose] }> = {
+  ...EXTRA_DECORATIONS,
   stones: {
     body(b) {
       orb(b, 0.4, STONE_DARK, { at: [0, 0.15, 0], rot: [0, 0.4, 0.05], scale: [1.05, 0.58, 0.9] });

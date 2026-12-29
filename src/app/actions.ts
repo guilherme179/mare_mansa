@@ -1,7 +1,8 @@
 /** Ações de jogo disparadas pela interface. Com backend, viram chamadas à API. */
 import type { SaveData } from '../../shared/save';
-import { LAYOUT } from '../config/world';
 import type { Store } from '../core/Store';
+import { collectHoney } from '../gameplay/apiary';
+import { availableLots, clearArea } from '../gameplay/areas';
 import { build, isStorageFull } from '../gameplay/construction';
 import { collectExpedition, startExpedition } from '../gameplay/expedition';
 import { claimGoal } from '../gameplay/goals';
@@ -18,8 +19,6 @@ import { sellToRestaurant } from '../gameplay/restaurant';
 import { finishTutorial, startTutorial } from '../gameplay/tutorial';
 import { buyBait, selectBait } from '../gameplay/shop';
 
-const LOT_IDS = LAYOUT.lots.map((l) => l.id);
-
 export function createActions(store: Store<SaveData>, now: () => number = Date.now) {
   /** Aplica uma regra que devolve `{ save, ... }` e repassa o resto. */
   const apply = <T extends { save: SaveData }>(result: T): T => {
@@ -34,7 +33,9 @@ export function createActions(store: Store<SaveData>, now: () => number = Date.n
     },
     collectExpedition: () => apply(collectExpedition(store.get(), now())),
     isStorageFull: () => isStorageFull(store.get(), now()),
-    build: (buildingId: string, lotId: string) => apply(build(store.get(), buildingId, lotId, now(), LOT_IDS)),
+    build: (buildingId: string, lotId: string) => apply(build(store.get(), buildingId, lotId, now(), availableLots(store.get(), now()).map((l) => l.id))),
+    clearArea: (id: string) => apply(clearArea(store.get(), id, now())),
+    collectHoney: (lotId: string) => apply(collectHoney(store.get(), lotId, now())),
     renovate(lotId: string) {
       store.update((save) => renovate(save, lotId, now()));
     },

@@ -1,5 +1,5 @@
 import type { DecoratingState } from '../app/DecoratingController';
-import { DECORATING, decorationById } from '../config/decorations';
+import { decorationById } from '../config/decorations';
 import type { DecorationRefusal } from '../gameplay/decorating';
 import { ICONS } from './icons';
 import { coins } from './panels/common';
@@ -18,11 +18,12 @@ export interface DecoratingPort {
 
 const REFUSALS: Record<DecorationRefusal, string> = {
   water: 'Aqui a maré leva. Tente mais longe da água.',
+  wild: 'Aqui ainda é mata fechada.',
   path: 'Os moradores passam por aqui.',
   blocked: 'Este lugar já está ocupado.',
   decoration: 'Já tem um enfeite aqui.',
   coins: 'Faltam moedas para mais um.',
-  full: `A vila já tem ${DECORATING.max} enfeites.`,
+  full: 'A vila já tem todos os enfeites que cabem.',
   level: 'Ainda não dá para usar este enfeite.',
   unknown: 'Este enfeite não existe mais.',
 };

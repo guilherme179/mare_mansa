@@ -1,3 +1,4 @@
+import { AREAS, type AreaId } from '../config/areas';
 import { REEL_NAMES, ROD_NAMES } from '../data/baits';
 import { BUILDINGS, type BuildingId } from '../data/buildings';
 import { RENOVATIONS } from '../config/buildingLevels';
@@ -9,7 +10,7 @@ import { FISH } from '../data/fish';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 
 type Entry<K extends string, I = string> = { kind: K; id: I; name: string };
-export type Unlock = Entry<'fish'> | Entry<'building', BuildingId> | (Entry<'upgrade', UpgradeId> & { tier: number }) | Entry<'decoration', DecorationId> | Entry<'crop', CropId> | Entry<'dish', DishId> | Entry<'renovation', BuildingId> | Entry<'plot'> | Entry<'stove'>;
+export type Unlock = Entry<'fish'> | Entry<'building', BuildingId> | (Entry<'upgrade', UpgradeId> & { tier: number }) | Entry<'decoration', DecorationId> | Entry<'crop', CropId> | Entry<'dish', DishId> | Entry<'renovation', BuildingId> | Entry<'area', AreaId> | Entry<'plot'> | Entry<'stove'>;
 
 /** Varas e molinetes têm nome próprio; o resto leva o número. */
 function upgradeName(id: string, name: string, tier: number): string {
@@ -20,6 +21,7 @@ function upgradeName(id: string, name: string, tier: number): string {
 /** O que passa a estar disponível ao chegar em um nível. */
 export function unlocksAt(level: number): Unlock[] {
   return [
+    ...AREAS.filter((a) => a.minLevel === level).map((a): Unlock => ({ kind: 'area', id: a.id, name: a.name })),
     ...FISH.filter((f) => f.minLevel === level).map((f): Unlock => ({ kind: 'fish', id: f.id, name: f.name })),
     ...BUILDINGS.filter((b) => b.minLevel === level).map((b): Unlock => ({ kind: 'building', id: b.id, name: b.name })),
     ...BUILDINGS.flatMap((b) => RENOVATIONS[b.id].flatMap((t, i): Unlock[] => (t.minLevel === level ? [{ kind: 'renovation', id: b.id, name: `${b.name} nível ${i + 2}` }] : []))),

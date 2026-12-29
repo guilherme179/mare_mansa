@@ -23,6 +23,7 @@ export const INITIAL_SAVE: SaveData = {
   garden: Array.from({ length: GARDEN.freePlots }, () => ({ cropId: null, plantedAt: 0, readyAt: 0 })),
   kitchen: { stoves: KITCHEN.freeStoves, jobs: [] },
   pantry: {},
+  areas: {},
   tutorial: 'new',
 };
 

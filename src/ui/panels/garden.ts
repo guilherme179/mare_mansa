@@ -3,14 +3,14 @@ import { GARDEN, MAX_PLOTS } from '../../config/garden';
 import { BUILDINGS } from '../../data/buildings';
 import { CROPS } from '../../data/crops';
 import { DISHES, FISH_GROUPS, type DishDefinition } from '../../data/dishes';
-import { RECIPES } from '../../data/recipes';
 import { isBuilt } from '../../gameplay/construction';
 import { cropOf, gardenOpen, growth, isEmpty, isRipe, nextPlot } from '../../gameplay/garden';
-import { cookMs, cropsOf, dishUnlocked, fishFor, hasIngredients, nextStove } from '../../gameplay/kitchen';
+import { cookMs, cropsOf, dishUnlocked, fishFor, hasIngredients, missingMaker, nextStove } from '../../gameplay/kitchen';
 import { inPantry, pantryItem } from '../../gameplay/pantry';
 import { buildingIcon } from '../buildingIcon';
 import { formatDuration } from '../format';
 import { ICONS } from '../icons';
+import { pantryIcon } from '../pantryIcon';
 import { cropIcon, LOCKED_PLOT, plotIcon } from '../thumbs/crops';
 import { COOKING_ICON, dishIcon, fishGroupIcon, STOVE_ICON } from '../thumbs/dishes';
 import { action, buy, card, coins, countdown, locked, type PanelContext, type ToolbarPanel } from './common';
@@ -72,14 +72,14 @@ const FORM_NAMES = { fresco: '', file: ' em filé', defumado: ' defumado' } as c
 function recipe(dish: DishDefinition, { save, level, now }: PanelContext): string {
   const art = dishIcon(dish.id);
   if (level < dish.minLevel) return card({ art, title: dish.name, detail: 'Receita ainda por aprender.', side: locked(dish.minLevel), muted: true });
-  if (!dishUnlocked(save, dish, now)) {
-    const maker = RECIPES.find((r) => r.output === dish.fish.form)?.buildingId;
+  const maker = missingMaker(save, dish, now);
+  if (maker) {
     return card({ art, title: dish.name, detail: `Precisa de: ${BUILDINGS.find((b) => b.id === maker)?.name ?? 'outra construção'}.`, muted: true });
   }
   const ingredients =
     need(fishGroupIcon(dish.fish.group), FISH_GROUPS[dish.fish.group].name + FORM_NAMES[dish.fish.form], fishFor(save, dish), dish.fish.quantity) +
     cropsOf(dish)
-      .map(([id, n]) => need(cropIcon(id), pantryItem(id)!.name, inPantry(save, id), n))
+      .map(([id, n]) => need(pantryIcon(id), pantryItem(id)!.name, inPantry(save, id), n))
       .join('');
   const busy = save.kitchen.jobs.length >= save.kitchen.stoves;
   return card({

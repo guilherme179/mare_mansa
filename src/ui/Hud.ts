@@ -4,6 +4,8 @@ import type { GameActions } from '../app/actions';
 import type { Store } from '../core/Store';
 import { PLACES, type PlaceId } from '../config/village';
 import { RESIDENTS } from '../data/residents';
+import { AREAS } from '../config/areas';
+import { areaById, freeLots } from '../gameplay/areas';
 import { canDeliver } from '../gameplay/orders';
 import { activeGoals, goalProgress } from '../gameplay/goals';
 import { cropOf, isRipe } from '../gameplay/garden';
@@ -20,7 +22,7 @@ import { mountGuide } from './Guide';
 import { ICONS } from './icons';
 import { portrait } from './portrait';
 import { unlockCard } from './unlockCard';
-import { buildingName, buildingPanel, PANELS, placePanel, type Panel } from './panels/index';
+import { areaPanel, buildingName, buildingPanel, PANELS, placePanel, type Panel } from './panels/index';
 
 export interface CameraActions {
   toggleSound(channel: 'music' | 'effects'): boolean;
@@ -30,6 +32,8 @@ export interface CameraActions {
   zoomOut(): void;
   resetCamera(): void;
   setPlacing(placing: boolean): void;
+  /** Enquadra uma área nova. */
+  showArea(id: string): void;
   /** Aproxima a câmera se os canteiros estiverem pequenos demais para o dedo; diz se precisou. */
   approachGarden(): boolean;
 }
@@ -41,6 +45,8 @@ export interface Hud {
   tapResident(residentId: string): void;
   tapPlot(index: number): void;
   tapDecoration(index: number): void;
+  /** Placa de uma área ainda fechada. */
+  tapArea(id: string): void;
 }
 
 const el = <T extends HTMLElement>(root: ParentNode, selector: string): T => root.querySelector<T>(selector)!;
@@ -280,9 +286,16 @@ export function mountHud(
       renderDrawer();
       fishing.cast();
     } else if (name === 'place') {
+      if (!freeLots(store.get(), Date.now()).length) return toast('Todos os terrenos estão ocupados. Abra uma área nova em Terrenos.');
       open = null;
       renderDrawer();
       setPlacing(arg);
+    } else if (name === 'clear-area') {
+      if (!game.clearArea(arg).refusal) toast('O Tonho já pegou a foice e foi abrir o caminho!');
+    } else if (name === 'see-area') {
+      open = null;
+      renderDrawer();
+      view.showArea(arg);
     } else if (name === 'open') {
       openLot(arg);
     } else if (name === 'renovate') {
@@ -297,6 +310,9 @@ export function mountHud(
     } else if (name === 'income') {
       const { coins } = game.collectIncome(arg);
       if (coins) toast(`Recolhido: ${coins} moedas.`);
+    } else if (name === 'honey') {
+      const { honey } = game.collectHoney(arg);
+      if (honey) toast(honey === 1 ? 'Um pote de mel na despensa!' : `${honey} potes de mel na despensa!`);
     } else if (name === 'deliver') {
       const { coins, xp } = game.deliver(Number(arg));
       if (coins) toast(`Encomenda entregue! +${coins} moedas, +${xp} XP`);
@@ -425,6 +441,7 @@ export function mountHud(
       if (b.upgradedAt) track(`renovation:${b.lotId}:${b.level}`, b.upgradedAt, `${name}: agora no nível ${b.level}!`);
       if (b.job) track(`job:${b.lotId}`, b.job.endsAt, `${name}: produção pronta!`);
     }
+    for (const { id, name } of AREAS) track(`area:${id}`, save.areas[id] ?? 0, `${name}: o caminho está aberto!`);
     for (const plot of save.garden) {
       const crop = cropOf(plot);
       if (crop) track(`crop:${crop.id}:${plot.readyAt}`, plot.readyAt, `${crop.name}: hora de colher!`);
@@ -476,6 +493,13 @@ export function mountHud(
       renderDrawer();
       hideTalk();
       decorating.edit(index);
+    },
+    tapArea(id) {
+      if (placing || !areaById(id)) return;
+      fishing.stop();
+      hideTalk();
+      openPanel(areaPanel(id));
+      renderDrawer();
     },
     tapPlace(placeId) {
       if (!placing) visit(placeId);

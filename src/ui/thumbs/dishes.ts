@@ -163,6 +163,70 @@ const caldeirada = (): string =>
   tomato(36, 34, 0.6, 1.4) + limeSlice(17, 38, 6.5, 0.8, -10) + placed(shape('M-6 -2.5L4 -4L7 0L-3 4Z', ROOT) + flat('M-3 1.5L6 -.8L7 0L-3 4Z', '#dba94c', 0.7), 47, 38, 1.1, 0, 1.3) +
   chunk(28.5, 41.5, C.red, 0, 1.05) + sprig(37, 41.5, 0.85, 60) + chips([[24, 36.5], [54, 35]]);
 
+const HONEY = '#f2a32b';
+
+/** Filé com a pontinha do rabo, brilhando de calda. */
+const glaceado = (): string =>
+  contactShadow(34, 50, 30, 10) +
+  oval(32, 42.6, 30, 17, tone(C.white, -0.1)) + oval(32, 40.6, 30, 17, C.white) + oval(32, 40.6, 26.2, 14, 'none', `stroke="${C.teal}" stroke-width="1.8"`) +
+  shape('M7 43C8 38 18 37 30 38C42 38 53 36.6 53 41C52 46 46.4 46 44 49C40 53 33 50.4 27 51.6C17 53 7 49.6 7 43Z', HONEY, 'stroke-width="1.3"') + flat('M10 44.6Q12 49.4 24 49.4Q16 47 14.6 43.6Z', '#ffd98a') +
+  limeSlice(17, 21, 9.4, 1, -12) + limeSlice(28.4, 16.6, 9, 1, 10) +
+  shape('M49 26.4C53 23 56 18 61.4 16.4C61 21 61.6 25 62.4 31.4C57.6 30.6 53 32 49.6 33Z', '#b5561f') + line('M53.4 27L59.6 20.6M53.4 29L60.4 27.6', '#7a3517', 1.3) +
+  // Carne clara por baixo da crosta de mel.
+  shape('M5.4 33C5 39 7 42.6 12 44C24 46.6 41 43 52 32.6L51 27Z', '#fff0dc') + line('M14.6 40L16 44M22.6 41L23.6 45M30.6 40L31.4 44M38.4 37L39.4 41', '#e8b797', 1.3) +
+  shape('M5.4 32.6C5 23 16 16.6 29 17.4C40 18 47 22 52.6 27C52 31 48.6 33.4 46.6 33.6Q44.6 32.8 43 35.4Q41.6 39 39.4 38.6Q37.4 38 37 36Q34 36 32 38Q30.6 42.6 28 42Q25.8 41.4 25.4 39Q21.6 38 19 40Q17.4 43 15 42Q13 41.2 12.4 39.4Q6 38.6 5.4 32.6Z', '#ee9527') +
+  flat('M51.6 27.4C44 31 37 30.4 30 33.4C22 36.4 13 36.4 6.4 33.6Q7 38 12.8 38.4Q14 41.4 15.8 41Q18 37.8 21.6 37.6Q25.4 37.4 26.4 38.8Q27.6 42 29.2 41Q31 36 36.4 34.8Q38.6 34.6 39.4 37.4Q41 36.4 42 34Q44 31.6 47.2 32.4Q50.6 30.8 51.6 27.4Z', '#b0551a', 0.5) +
+  // Gomos da carne, em V, como em todo filé.
+  line('M13 23.4Q19.6 26.6 16 35M21 19.6Q28 25 24.4 34M29.6 18.8Q35.6 24.6 32.6 31.4M37.6 20.6Q42 25 40 29.6', '#c06a1c', 1.6) +
+  line('M8.6 28.6C10.6 24 15 21 20 19.8M24.6 19.2L28 19.2', '#fff4c4', 2.4) + dot(20.6, 28.6, 2.2, '#ffe09a', 1.3) + dot(29.4, 25.4, 2, '#ffe09a', 1.2) + dot(37, 24.8, 1.5, '#ffe09a', 0.9) + dot(12.4, 31.4, 1.6, '#ffe09a', 1) +
+  sprig(48, 47, 1, 24) + sparkle(48.6, 10.6, 5.4, '#ffe39a');
+
+/** Peixinho defumado e mandioca no mesmo palito, já com a calda. */
+const skewer = (x: number, y: number, rotate: number): string => {
+  const cassava = (cx: number): string =>
+    placed(shape('M-5 -4.4L-1.6 -6.4H5.4L5 3L1.8 5.6H-5Z', '#fff4d8') + flat('M1.8 -4.4L5 -6V2.8L1.8 5.2Z', '#e6bf70', 0.8) + line('M-4.6 -4.2H1.8V5', '#c98f3a', 1) + flat('M-4.4 -4.6L-1.4 -5.9H4.8L1.6 -4.8Q.8 -.6 -.6 -1.6Q-1.6 -4 -2.8 -1.8Q-4 -.6 -4.4 -4.6Z', HONEY), cx, 0, 1, 0, 1.4);
+  return placed(
+    line('M-32 0H31', INK, 3.8) + line('M-32 0H31', C.woodLight, 1.7) +
+      shape('M-12 .4C-8 -7 3 -7.4 8.4 -1.8L14.4 -6Q12.4 0 14.4 6L8.4 2C3 7.6 -8 7.4 -12 .4Z', '#b4602a') + flat('M-10 2C-6 6.4 3 6.2 8 2C3 3.4 -5 4 -10 2Z', '#f0b46a') + flat('M-9 -1.6C-5 -5.4 2 -5.4 6 -2C1 -3 -4 -3 -9 -1.6Z', '#ffc65a') +
+      line('M-3 -3.4L-4.4 2.4M1.6 -3.4L.4 2.4M5.6 -2L5 1.8', '#74351a', 1.3) + dot(-8.2, -0.4, 1.1, INK) +
+      cassava(-19) + cassava(20.4),
+    x, y, 0.93, rotate, 1.5,
+  );
+};
+
+const espetinho = (): string =>
+  contactShadow(35, 53, 27, 7) +
+  // Folha de bananeira como prato.
+  shape('M3 47C2 33 14 17 32 12C44 8.6 57 10 61 15C63 28 54 44 38 52C25 58.4 9 57.6 3 47Z', C.leaf) + flat('M60.4 17C61.4 28.6 53 43.4 37.6 51.2C28 55.8 17 56.6 9.4 53C30 52 50 38 60.4 17Z', SHADE, 0.2) +
+  line('M4 47.4C22 42 44 28 60.6 15.6', tone(C.leaf, 0.5), 1.8) + line('M12 32L17 40M21 21.6L28 34M34 13L41 27M22 55L21 43M36 51.4L33.6 37M50 41L46 28', tone(C.leaf, -0.26), 1.1) +
+  skewer(29.6, 19.6, -27) + skewer(32, 33.4, -27) + skewer(34.6, 47.2, -27) +
+  limeSlice(9.5, 51.4, 7.6, 1, 10);
+
+/** A travessa cheia: garoupa inteira, coco, tomate, limão e a molheira de mel. */
+const banquete = (): string =>
+  contactShadow(33, 51, 31, 11) +
+  oval(32, 44.6, 30, 16.6, tone(C.blue, -0.2)) + oval(32, 42.2, 30, 16.6, C.blue) + oval(32, 42.2, 25.4, 13.2, C.cream, 'stroke-width="1.2"') +
+  [[4.6, 45], [8.6, 50.2], [15, 54.4], [23, 57], [32, 57.6]].map(([x, y]) => dot(x!, y!, 1, '#ffe08a')).join('') +
+  // Fundo: folhas, coco aberto, tomates e limão.
+  sprig(10.6, 29.6, 0.95, -42) + sprig(30.6, 14, 1.1, -6) +
+  tomato(19, 22, 0.72, 1.5) +
+  // Meio coco virado para a frente.
+  ball(48, 19.4, 13, C.wood) + flat('M60 16C62 25 55 32 46 31.6C41 31.4 38 29 36.4 26.6C46 31 57 27 60 16Z', SHADE, 0.25) + line('M37.6 25L36.2 26.8M42 29.6L41 31.4M48.4 30.4V32', tone(C.wood, -0.4), 1.2) +
+  oval(47, 17.8, 10.8, 10, '#fffdf6', 'stroke-width="1.4"') + oval(47.4, 18.6, 7, 6.2, '#cfe6e2', 'stroke-width="1.2"') + flat('M41.4 18.6C41.6 14.6 45 12.8 48.6 13C45.6 14.4 44 17 44.4 21.6Q41.6 21 41.4 18.6Z', '#a9c9c6') +
+  placed(
+    shape('M8 -9.6L10.6 -17.6L16 -12L20.6 -17.6L24 -11.4L29 -14L31.4 -6Z', '#8a431f') + shape('M41 0C47 -4 50 -11 56.6 -10Q61 0 56.6 11C50 10 46 5 41 2Z', '#8a431f') +
+      shape('M-1 1C6 -14.6 30 -14.6 43 -1C32 16 9 17 -1 1Z', '#c56a2c') + flat('M1.4 3.4C12 10 30 9 41 0C31 14 10 15 1.4 3.4Z', '#f5bd72') + flat('M9 -8.6C16 -12.6 27 -11.4 34 -6.4C26 -8.4 16 -8.6 9 -8.6Z', '#ffc65a') +
+      line('M22 -7.4L19.6 4.6M28.6 -6.4L26.6 4.8M35 -3.8L33.4 3.4', '#7a3517', 1.9) + line('M14.6 -8.4Q17.6 0 14 9', '#7a3517', 1.7) + line('M.6 3.4Q3.6 5 6.4 3.6', INK, 1.3) +
+      ball(8.4, -2.4, 3, '#fffdf4', 'stroke-width="1.4"') + dot(8.2, -2.4, 1.6, INK),
+    7, 38.6, 0.9, -3, 1.6,
+  ) +
+  limeSlice(15, 51, 7.4, 0.86, -8) + limeSlice(26, 54.2, 7.2, 0.82, 12) +
+  // Molheira de mel.
+  tube('M55 44.6C62.6 41.6 62.8 52.6 54 53', C.white, 2, 2.4) +
+  shape('M33 44.4C36 46.6 36.4 57 45.6 57.4C54 57.4 57.4 52 57 44.4Z', C.white) + flat('M56.2 45.6C56.4 52 53 56.4 46 56.6Q51.6 52 51.6 45.6Z', SHADE, 0.22) +
+  shape('M32.4 43.4Q37 40.6 45 40.6Q57 40.8 57 44.6Q56.6 48.4 46.6 48.4Q38 48.4 32.4 43.4Z', C.white) + shape('M36.4 43.8Q40 42.4 45.6 42.4Q53.8 42.6 53.8 44.6Q53.4 46.8 46.4 46.8Q40.4 46.8 36.4 43.8Z', HONEY, 'stroke-width="1.2"') + dot(43, 44, 3.4, '#ffd98a', 0.9) +
+  sparkle(7.6, 11, 5, '#ffe39a');
+
 const DISHES: Record<DishId, string> = {
   escabeche: escabeche(),
   caldo: caldo(),
@@ -172,7 +236,32 @@ const DISHES: Record<DishId, string> = {
   moqueca: moqueca(),
   bolinho: bolinho(),
   caldeirada: caldeirada(),
+  glaceado: glaceado(),
+  espetinho: espetinho(),
+  banquete: banquete(),
 };
+
+/** Pote de mel do Apiário, com o pegador escorrendo. */
+export const HONEY_ICON = thumb(
+  contactShadow(34, 58, 25, 4) +
+    shape('M12.5 23C7.5 26 6 30 6 36V49Q6 59 16 59H36Q46 59 46 49V36C46 30 44.5 26 39.5 23Z', '#e6f5f3') +
+    flat('M8.4 33Q17 30.4 26 32.4Q35 34.4 43.6 32V48.6Q43.6 56.6 36 56.6H16Q8.4 56.6 8.4 48.6Z', HONEY) +
+    flat('M43.6 34V48.6Q43.6 56.6 36 56.6H28Q38 52 37.6 33.6Q41 33.2 43.6 32Z', '#b8621a', 0.45) + dot(15.5, 50, 4.6, '#ffd063', 3.4) + dot(23, 38.6, 1.4, '#ffe39a') + dot(19, 42.6, 1, '#ffe39a') +
+    line('M10.8 35V45.4M10.8 49.4V50', '#ffffff', 2.6) +
+    // Tampa de pano xadrez amarrada com cordão.
+    shape('M11 19C9 21.6 7 24.6 6.4 28Q10 26.4 13.4 29Q17 26.8 21 29.6Q26 27 31 29.6Q35 26.8 38.6 29Q42 26.4 45.6 28C45 24.6 43 21.6 41 19Z', C.red) +
+    shape('M11 19.6C10 10 16 5.6 26 5.6C36 5.6 42 10 41 19.6Q26 24.4 11 19.6Z', C.red) + flat('M40 19C41 12 37 7.6 30 6.6C34 10 35 16 33.6 20.9Q37 20.2 40 19Z', SHADE, 0.22) +
+    line('M19.6 7Q16.6 13 18.4 20.6M26 6.4V22M32.4 7Q35.4 13 33.6 20.6M12.6 13.4Q26 17.6 39.4 13.4M17 22.6L15.6 27M26 23.4V27.4M35 22.6L36.4 27', C.cream, 1.7) +
+    tube('M11 20.2Q26 25 41 20.2', C.rope, 1.8, 2.2) +
+    // Pegador de madeira.
+    shape('M49.6 50C48.6 53.4 46.8 54.6 47 57Q47.4 59.6 50 59.6Q52.6 59.6 52.8 57C53 54.6 51 53.4 51.4 50Z', HONEY, 'stroke-width="1.4"') +
+    tube('M60 12L52.4 34', C.woodLight, 2.8) +
+    placed(
+      shape('M-3.6 -10H3.6Q7.6 -8.6 7.4 -5Q8.8 0 7.4 5Q6 10.4 0 10.4Q-6 10.4 -7.4 5Q-8.8 0 -7.4 -5Q-7.6 -8.6 -3.6 -10Z', C.woodLight) + line('M-7 -5.4Q0 -3 7 -5.4M-7.8 -1Q0 1.4 7.8 -1M-7.4 3.4Q0 5.8 7.4 3.4', INK, 1.7) +
+        flat('M-7 3.8Q-5 1 -2.4 3.4Q.6 -1 3.4 3Q5.6 1.6 7 4.2Q5.6 9.7 0 9.7Q-5.6 9.7 -7 3.8Z', HONEY) + line('M-4.4 -8V6', '#ffe9b0', 1.5),
+      50.4, 42, 0.92, 18, 1.6,
+    ),
+);
 
 /** Prato pronto da Cozinha. */
 export const dishIcon = (id: DishId): string => thumb(DISHES[id]);
