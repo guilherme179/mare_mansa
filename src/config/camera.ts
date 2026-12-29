@@ -12,6 +12,7 @@ export const CAMERA = {
   home: { u: 0, v: -1.8 },
   /** Quanto maior, mais rápido a câmera alcança o destino. */
   damping: 14,
+  buildView: { u: 0, v: -5.5, zoom: 0.95 },
   fishingView: { u: -1, v: 6, zoom: 1.6 },
   keyboardSpeed: 14,
 } as const;

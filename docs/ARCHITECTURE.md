@@ -23,9 +23,15 @@ main.ts ─► app/Game (composição)
 - `gameplay/fishing.ts`: máquina de estados pura (espera, fisgada, briga, fim). O passo recebe `dt`, a entrada e a fonte de sorteio.
 - `gameplay/expedition.ts`: recebe o instante atual e a semente. O resultado é determinado na partida.
 - `gameplay/market.ts` e `catch.ts`: venda, captura, XP e coleção.
+- `gameplay/construction.ts`, `production.ts` e `orders.ts`: obras, lotes de produção e pedidos, sempre com o instante atual como parâmetro. O conteúdo de um pedido é derivado do número sequencial.
+- Terrenos em `config/world.ts` (`lots`); `entities/Lots` desenha cada um e oferece volumes de clique, lidos por `SceneRenderer.pick`.
+- Balanceamento de produção em `config/production.ts`; receitas em `data/recipes.ts`.
+- Um save ilegível é copiado para `mare-mansa:save:backup` antes de ser substituído.
+- `gameplay/upgrades.ts`, `goals.ts` e `unlocks.ts`: melhorias, enfeites, metas e o que cada nível libera, a partir dos catálogos em `data/`.
+- A interface dos painéis fica em `ui/panels/`, um arquivo por botão da barra.
 - `app/FishingController` liga o minigame ao loop, à cena e à interface; `app/actions` reúne as demais ações (futuras chamadas à API).
 - Balanceamento em `config/fishing.ts`.
-- Save na versão 2, com migração da versão 1 em `services/migrate.ts`.
+- Save na versão 4, com migração das versões anteriores em `services/migrate.ts`.
 
 ## Coordenadas
 
@@ -44,9 +50,9 @@ Medido no teste de fumaça (1440×900, Intel Iris Xe, Edge headless): cerca de 1
 
 ## Como adicionar
 
-- **Construção:** definição em `data/buildings.ts`, modelo em `entities/`, posição salva em `SaveData.buildings`.
+- **Construção:** definição em `data/buildings.ts` e modelo em `entities/buildingModels.ts`; o save guarda o terreno em `SaveData.buildings`.
 - **Sistema de jogo:** regras puras em `gameplay/`, estado em `shared/save.ts` (incremente `SAVE_VERSION` e escreva a migração), painel em `ui/panels.ts`.
-- **Seleção de objetos (ainda não existe):** um `Raycaster` em `render/` que emite o id da entidade, sem a UI tocar em objetos 3D.
+- **Objeto clicável:** volume com o id em `userData`, resolvido em `app/Game` sem a UI tocar em objetos 3D.
 
 ## Backend futuro
 

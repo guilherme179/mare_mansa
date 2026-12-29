@@ -37,5 +37,6 @@ export function receiveCatch(save: SaveData, caught: Catch): { save: SaveData; x
   const xp = FIGHT[species.rarity].xp + (isNew ? FIRST_CATCH_XP : 0);
   const best = Math.max(save.discovered[species.id] ?? 0, caught.weightKg);
   const next = addXp(addItem(save, itemKey(species.id, caught.quality), 1), xp);
-  return { save: { ...next, discovered: { ...next.discovered, [species.id]: best } }, xp, isNew };
+  const stats = { ...next.stats, caught: next.stats.caught + 1 };
+  return { save: { ...next, stats, discovered: { ...next.discovered, [species.id]: best } }, xp, isNew };
 }

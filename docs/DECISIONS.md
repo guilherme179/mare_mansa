@@ -53,3 +53,7 @@ Até o servidor existir, as expedições usam o relógio do cliente, que pode se
 ## 11. Minigame de barra e peixe
 
 A primeira versão (barra de tensão) foi avaliada em jogo como apenas "legalzinha". Trocada, a pedido, pelo esquema popularizado por Stardew Valley: manter o peixe dentro de uma barra que sobe ao segurar e cai ao soltar. Só a mecânica serve de referência; arte e código são próprios. A raridade define velocidade do peixe; a espécie, o temperamento; o nível do jogador, o tamanho da barra.
+
+## 12. Função de cada construção
+
+O GDD exige utilidade. O Mercado libera encomendas (a venda direta continua na barraca desde o começo), o Armazém leva o estoque de 30 para 90, a Peixaria faz filé e o Defumador faz defumado. Com o estoque cheio não se pesca nem se recolhe expedição, mas nada é perdido. Produtos mantêm espécie e qualidade.

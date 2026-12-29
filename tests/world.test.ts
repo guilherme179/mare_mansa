@@ -8,6 +8,7 @@ describe('terreno e ondas', () => {
     const spots: (readonly [number, number])[] = [
       [LAYOUT.cabin.u, LAYOUT.cabin.v],
       [LAYOUT.stall.u, LAYOUT.stall.v],
+      ...LAYOUT.lots.map((l) => [l.u, l.v] as const),
       ...LAYOUT.roundTrees,
       ...LAYOUT.pines,
       ...LAYOUT.bushes,

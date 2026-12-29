@@ -9,5 +9,6 @@ export function sellItem(save: SaveData, key: string, quantity: number): { save:
     return { save, coins: 0, xp: 0 };
   }
   const xp = Math.max(1, Math.floor(coins / COINS_PER_XP));
-  return { save: addXp(addCoins(addItem(save, key, -quantity), coins), xp), coins, xp };
+  const next = addXp(addCoins(addItem(save, key, -quantity), coins), xp);
+  return { save: { ...next, stats: { ...next.stats, sold: next.stats.sold + quantity } }, coins, xp };
 }

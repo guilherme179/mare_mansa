@@ -5,6 +5,7 @@ import type { BobberEntity } from '../entities/Bobber';
 import { pickSpecies, receiveCatch, type Catch, type Random } from '../gameplay/catch';
 import { castLine, catchOf, stepFishing, type FishingState } from '../gameplay/fishing';
 import { levelFromXp } from '../gameplay/progression';
+import { upgradeBonus } from '../gameplay/upgrades';
 import type { IsoCameraController } from '../render/IsoCameraController';
 
 export interface FishingOutcome {
@@ -40,7 +41,10 @@ export class FishingController {
 
   cast(): void {
     const level = levelFromXp(this.store.get().player.totalXp).level;
-    this.current = castLine(pickSpecies(level, this.random), this.random, level);
+    this.current = castLine(pickSpecies(level, this.random), this.random, level, {
+      barBonus: upgradeBonus(this.store.get(), 'rod'),
+      gainBonus: upgradeBonus(this.store.get(), 'reel'),
+    });
     this.outcome = null;
     this.holding = this.pressed = false;
     const { u, v, zoom } = CAMERA.fishingView;

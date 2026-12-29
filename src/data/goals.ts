@@ -1,0 +1,39 @@
+import type { Stats } from '../../shared/save';
+import type { BuildingId } from './buildings';
+
+export type Objective =
+  | { kind: 'stat'; stat: keyof Stats; need: number }
+  | { kind: 'species'; need: number }
+  | { kind: 'building'; building: BuildingId }
+  | { kind: 'upgrades'; need: number }
+  | { kind: 'decorations'; need: number };
+
+export interface Goal {
+  id: string;
+  text: string;
+  objective: Objective;
+  coins: number;
+  xp: number;
+}
+
+/** Em ordem: as três primeiras ainda não resgatadas ficam ativas. */
+export const GOALS: readonly Goal[] = [
+  { id: 'catch-3', text: 'Pesque 3 peixes', objective: { kind: 'stat', stat: 'caught', need: 3 }, coins: 30, xp: 20 },
+  { id: 'sell-3', text: 'Venda 3 itens', objective: { kind: 'stat', stat: 'sold', need: 3 }, coins: 30, xp: 20 },
+  { id: 'market', text: 'Construa o Mercado', objective: { kind: 'building', building: 'market' }, coins: 50, xp: 30 },
+  { id: 'trip-1', text: 'Complete uma expedição', objective: { kind: 'stat', stat: 'expeditions', need: 1 }, coins: 40, xp: 25 },
+  { id: 'deco-1', text: 'Coloque um enfeite na vila', objective: { kind: 'decorations', need: 1 }, coins: 40, xp: 25 },
+  { id: 'order-1', text: 'Entregue uma encomenda', objective: { kind: 'stat', stat: 'orders', need: 1 }, coins: 60, xp: 40 },
+  { id: 'species-4', text: 'Descubra 4 espécies', objective: { kind: 'species', need: 4 }, coins: 60, xp: 40 },
+  { id: 'upgrade-1', text: 'Compre uma melhoria', objective: { kind: 'upgrades', need: 1 }, coins: 60, xp: 40 },
+  { id: 'warehouse', text: 'Construa o Armazém', objective: { kind: 'building', building: 'warehouse' }, coins: 80, xp: 50 },
+  { id: 'catch-30', text: 'Pesque 30 peixes', objective: { kind: 'stat', stat: 'caught', need: 30 }, coins: 100, xp: 80 },
+  { id: 'order-5', text: 'Entregue 5 encomendas', objective: { kind: 'stat', stat: 'orders', need: 5 }, coins: 150, xp: 100 },
+  { id: 'deco-4', text: 'Tenha 4 enfeites', objective: { kind: 'decorations', need: 4 }, coins: 150, xp: 100 },
+  { id: 'fishmonger', text: 'Construa a Peixaria', objective: { kind: 'building', building: 'fishmonger' }, coins: 200, xp: 120 },
+  { id: 'produce-10', text: 'Produza 10 itens', objective: { kind: 'stat', stat: 'produced', need: 10 }, coins: 200, xp: 140 },
+  { id: 'species-8', text: 'Complete o álbum com 8 espécies', objective: { kind: 'species', need: 8 }, coins: 400, xp: 250 },
+  { id: 'upgrade-6', text: 'Compre 6 melhorias', objective: { kind: 'upgrades', need: 6 }, coins: 300, xp: 200 },
+  { id: 'smokehouse', text: 'Construa o Defumador', objective: { kind: 'building', building: 'smokehouse' }, coins: 400, xp: 250 },
+  { id: 'catch-200', text: 'Pesque 200 peixes', objective: { kind: 'stat', stat: 'caught', need: 200 }, coins: 600, xp: 400 },
+];

@@ -14,6 +14,9 @@ export class IsoCameraController {
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private readonly keys = new Set<string>();
   private readonly abort = new AbortController();
+  /** Quanto o ponteiro andou desde que foi apertado, para separar clique de arrasto. */
+  private travelled = 0;
+  onTap: (clientX: number, clientY: number) => void = () => {};
 
   constructor(private readonly element: HTMLElement) {
     const options = { signal: this.abort.signal };
@@ -113,6 +116,7 @@ export class IsoCameraController {
 
   private readonly onPointerDown = (e: PointerEvent): void => {
     this.element.setPointerCapture(e.pointerId);
+    this.travelled = this.pointers.size === 0 ? 0 : Infinity;
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     this.element.classList.add('dragging');
   };
@@ -121,6 +125,7 @@ export class IsoCameraController {
     const last = this.pointers.get(e.pointerId);
     if (!last) return;
     const next = { x: e.clientX, y: e.clientY };
+    this.travelled += Math.hypot(next.x - last.x, next.y - last.y);
     if (this.pointers.size === 1) {
       this.pan(next.x - last.x, next.y - last.y);
     } else if (this.pointers.size === 2) {
@@ -134,7 +139,8 @@ export class IsoCameraController {
   };
 
   private readonly onPointerUp = (e: PointerEvent): void => {
-    this.pointers.delete(e.pointerId);
+    const wasDown = this.pointers.delete(e.pointerId);
+    if (wasDown && e.type === 'pointerup' && e.button === 0 && this.travelled < 8) this.onTap(e.clientX, e.clientY);
     if (this.pointers.size === 0) this.element.classList.remove('dragging');
   };
 

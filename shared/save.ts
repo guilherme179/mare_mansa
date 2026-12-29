@@ -2,7 +2,7 @@
  * Contrato de persistência compartilhado entre o frontend e a futura API Node.js.
  * Mantenha este arquivo livre de dependências de DOM, Three.js ou Node.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 4;
 
 export interface PlayerProgress {
   coins: number;
@@ -11,14 +11,36 @@ export interface PlayerProgress {
   totalXp: number;
 }
 
+/** Produção em andamento. O resultado fica definido no início. */
+export interface Job {
+  /** Chave do item que será entregue. */
+  output: string;
+  quantity: number;
+  endsAt: number;
+}
+
 export interface PlacedBuilding {
-  instanceId: string;
   buildingId: string;
-  /** Posição no plano da vila (u = direita da tela, v = em direção à câmera). */
-  u: number;
-  v: number;
-  rotation: number;
-  level: number;
+  /** Terreno predefinido (ver config do mapa). */
+  lotId: string;
+  /** Fim da obra, em ms. */
+  readyAt: number;
+  job: Job | null;
+}
+
+export interface OrderLine {
+  speciesId: string;
+  form: string;
+  quantity: number;
+}
+
+export interface Order {
+  /** Número sequencial: o conteúdo do pedido é derivado dele. */
+  id: number;
+  customerId: string;
+  lines: OrderLine[];
+  /** Antes disso o pedido ainda não chegou. */
+  availableAt: number;
 }
 
 export interface Expedition {
@@ -29,15 +51,34 @@ export interface Expedition {
   /** Semente e nível fixados na partida: recarregar a página não muda o resultado. */
   seed: number;
   level: number;
+  /** Peixes que o barco trará, fixado na partida. */
+  catches: number;
+}
+
+/** Contadores usados pelas metas. */
+export interface Stats {
+  caught: number;
+  sold: number;
+  orders: number;
+  expeditions: number;
+  produced: number;
 }
 
 export interface SaveData {
   version: typeof SAVE_VERSION;
   player: PlayerProgress;
-  /** "especie:qualidade" -> quantidade */
+  /** "especie:qualidade" (fresco) ou "especie:qualidade:forma" -> quantidade */
   inventory: Record<string, number>;
   /** especie -> maior peso já pescado, em kg */
   discovered: Record<string, number>;
   expedition: Expedition | null;
   buildings: PlacedBuilding[];
+  orders: Order[];
+  /** Próximo número de pedido. */
+  orderSerial: number;
+  /** melhoria -> nível comprado */
+  upgrades: Record<string, number>;
+  decorations: string[];
+  claimedGoals: string[];
+  stats: Stats;
 }

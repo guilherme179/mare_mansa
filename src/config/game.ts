@@ -11,4 +11,10 @@ export const INITIAL_SAVE: SaveData = {
   discovered: {},
   expedition: null,
   buildings: [],
+  orders: [],
+  orderSerial: 1,
+  upgrades: {},
+  decorations: [],
+  claimedGoals: [],
+  stats: { caught: 0, sold: 0, orders: 0, expeditions: 0, produced: 0 },
 };

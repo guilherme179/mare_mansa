@@ -122,8 +122,8 @@ try {
   await step('HUD e painéis', async () => {
     assert.equal(await page.locator('h1').textContent(), 'Maré Mansa');
     assert.equal(await page.locator('[data-coins]').textContent(), '250');
-    for (const name of ['Construções', 'Inventário', 'Mercado', 'Pescar']) {
-      await page.getByRole('button', { name, exact: true }).click();
+    for (const name of ['Construções', 'Inventário', 'Mercado', 'Pescar', 'Metas']) {
+      await page.locator('.toolbar').getByRole('button', { name: new RegExp(`^${name}`) }).click();
       assert.equal(await page.locator('#drawer h2').textContent(), name);
       if (name === 'Construções') {
         await settle();
@@ -138,7 +138,7 @@ try {
   const coins = async () => Number((await page.locator('[data-coins]').textContent()).replace(/\D/g, ''));
 
   await step('pesca ativa de ponta a ponta', async () => {
-    await page.getByRole('button', { name: 'Pescar', exact: true }).click();
+    await page.getByRole('button', { name: /^Pescar/ }).click();
     await page.getByRole('button', { name: 'Lançar', exact: true }).click();
     let held = false;
     const shots = new Set();
@@ -169,7 +169,7 @@ try {
 
   await step('vender no mercado rende moedas', async () => {
     const before = await coins();
-    await page.getByRole('button', { name: 'Mercado', exact: true }).click();
+    await page.getByRole('button', { name: /^Mercado/ }).click();
     await shot('08-mercado');
     await page.getByRole('button', { name: /^Tudo/ }).first().click();
     const after = await coins();
@@ -178,9 +178,9 @@ try {
   });
 
   await step('expedição leva o barco e sobrevive à recarga', async () => {
-    await page.getByRole('button', { name: 'Pescar', exact: true }).click();
+    await page.getByRole('button', { name: /^Pescar/ }).click();
     await page.getByRole('button', { name: 'Partir' }).first().click();
-    await page.locator('[data-countdown]').waitFor();
+    await page.locator('#drawer [data-until]').waitFor();
     await page.waitForTimeout(3000);
     await shot('09-barco-saindo');
     const saved = await coins();
@@ -199,18 +199,18 @@ try {
     });
     await page.reload();
     await page.waitForFunction(() => window.__mare?.renderer.stats.frames > 5);
-    await page.getByRole('button', { name: 'Pescar', exact: true }).click();
+    await page.getByRole('button', { name: /^Pescar/ }).click();
     await page.getByRole('button', { name: 'Recolher' }).click();
     const total = await page.evaluate(() => Object.values(window.__mare.store.get().inventory).reduce((a, b) => a + b, 0));
     assert.ok(total >= 3, `inventário: ${total}`);
-    await page.getByRole('button', { name: 'Inventário', exact: true }).click();
+    await page.getByRole('button', { name: /^Inventário/ }).click();
     await shot('10-inventario');
     await page.keyboard.press('Escape');
   });
 
   await step('pesca no celular', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole('button', { name: 'Pescar', exact: true }).click();
+    await page.getByRole('button', { name: /^Pescar/ }).click();
     await page.getByRole('button', { name: 'Lançar', exact: true }).click();
     await settle();
     await shot('11-celular-pesca');
@@ -228,6 +228,174 @@ try {
         .some((r) => r.left < 0 || r.right > innerWidth || r.bottom > innerHeight),
     );
     assert.ok(!overflow, 'HUD sai da tela');
+  });
+
+  // ---------- Fase 3, na vila de teste (save separado) ----------
+  const ready = () => page.waitForFunction(() => window.__mare?.renderer.stats.frames > 5);
+  const state = () => page.evaluate(() => window.__mare.store.get());
+  const tapLot = async (lotId) => {
+    await settle();
+    const point = await page.evaluate((id) => {
+      const { renderer, village } = window.__mare;
+      return renderer.toScreen(village.lots.pickables.find((p) => p.userData.lotId === id));
+    }, lotId);
+    await page.mouse.click(point.x, point.y);
+  };
+  /** Adianta obras e produções no save, em vez de esperar. */
+  const fastForward = async () => {
+    await page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem('mare-mansa:save:teste'));
+      for (const b of save.buildings) {
+        b.readyAt = Date.now() - 1;
+        if (b.job) b.job.endsAt = Date.now() - 1;
+      }
+      localStorage.setItem('mare-mansa:save:teste', JSON.stringify(save));
+    });
+    await page.reload();
+    await ready();
+    await settle();
+  };
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await step('erguer as quatro construções clicando nos terrenos', async () => {
+    await page.goto(`${url}?teste`);
+    await ready();
+    const plan = [['Mercado', 'leste'], ['Armazém', 'oeste'], ['Peixaria', 'centro'], ['Defumador', 'fundos']];
+    for (const [index, [name, lot]] of plan.entries()) {
+      await page.getByRole('button', { name: /^Construções/ }).click();
+      await page.locator('.card', { hasText: name }).getByRole('button', { name: 'Construir' }).click();
+      if (index === 0) {
+        await settle();
+        await shot('12-terrenos');
+      }
+      await tapLot(lot);
+      assert.equal((await state()).buildings.length, index + 1, `${name} não foi erguido`);
+    }
+    await page.getByRole('button', { name: 'Centralizar a vila' }).click();
+    await page.getByRole('button', { name: 'Afastar' }).click();
+    await settle();
+    await shot('13-obras');
+    await fastForward();
+    await page.getByRole('button', { name: 'Afastar' }).click();
+    await settle();
+    await shot('14-construcoes');
+  });
+
+  await step('arrastar sobre um terreno não abre o painel', async () => {
+    const point = await page.evaluate(() => {
+      const { renderer, village } = window.__mare;
+      return renderer.toScreen(village.lots.pickables.find((p) => p.userData.lotId === 'centro'));
+    });
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.down();
+    await page.mouse.move(point.x + 60, point.y + 30, { steps: 5 });
+    await page.mouse.up();
+    assert.ok(await page.locator('#drawer').isHidden());
+    await page.getByRole('button', { name: 'Centralizar a vila' }).click();
+  });
+
+  await step('produzir filé e defumado', async () => {
+    for (const lot of ['centro', 'fundos']) {
+      await tapLot(lot);
+      await page.locator('#drawer').getByRole('button', { name: /^Fazer [2-5]/ }).first().click();
+      await shot(`15-producao-${lot}`);
+      await page.keyboard.press('Escape');
+    }
+    assert.ok((await state()).buildings.filter((b) => b.job).length === 2);
+    await settle();
+    await shot('16-produzindo');
+    await fastForward();
+    await shot('17-pronto');
+    for (const lot of ['centro', 'fundos']) {
+      await tapLot(lot);
+      await page.locator('#drawer').getByRole('button', { name: 'Recolher' }).click();
+      await page.keyboard.press('Escape');
+    }
+    const keys = Object.keys((await state()).inventory);
+    assert.ok(keys.some((k) => k.endsWith(':file')) && keys.some((k) => k.endsWith(':defumado')), keys.join());
+  });
+
+  await step('entregar uma encomenda', async () => {
+    // Abastece o estoque com o que o primeiro pedido pede.
+    await page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem('mare-mansa:save:teste'));
+      for (const line of save.orders[0].lines) {
+        const key = line.form === 'fresco' ? `${line.speciesId}:normal` : `${line.speciesId}:normal:${line.form}`;
+        save.inventory[key] = line.quantity;
+      }
+      localStorage.setItem('mare-mansa:save:teste', JSON.stringify(save));
+    });
+    await page.reload();
+    await ready();
+    const before = (await state()).player.coins;
+    await page.getByRole('button', { name: /^Mercado/ }).click();
+    await shot('18-encomendas');
+    await page.locator('#drawer [data-action="deliver"]:enabled').first().click();
+    const after = (await state()).player.coins;
+    assert.ok(after > before);
+    return `${before} → ${after}`;
+  });
+
+  await step('construir no celular, arrastando até o terreno', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem('mare-mansa:save:teste'));
+      save.buildings = [];
+      localStorage.setItem('mare-mansa:save:teste', JSON.stringify(save));
+    });
+    await page.reload();
+    await ready();
+    await page.getByRole('button', { name: /^Construções/ }).click();
+    await page.locator('.card', { hasText: 'Armazém' }).getByRole('button', { name: 'Construir' }).click();
+    await settle();
+    await shot('19-celular-terrenos');
+    // Arrasta a vila para a direita até o terreno oeste aparecer.
+    await page.mouse.move(60, 620);
+    await page.mouse.down();
+    await page.mouse.move(330, 620, { steps: 10 });
+    await page.mouse.up();
+    await tapLot('oeste');
+    assert.equal((await state()).buildings.length, 1);
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  await step('abas, melhorias, enfeites, metas e álbum', async () => {
+    await page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem('mare-mansa:save:teste'));
+      Object.assign(save, { upgrades: {}, decorations: [], claimedGoals: [] });
+      save.stats.caught = 3;
+      save.player.coins = 9000;
+      localStorage.setItem('mare-mansa:save:teste', JSON.stringify(save));
+    });
+    await page.reload();
+    await ready();
+    const drawer = page.locator('#drawer');
+    await page.getByRole('button', { name: /^Metas/ }).click();
+    await shot('20-metas');
+    await drawer.getByRole('button', { name: 'Receber' }).first().click();
+    assert.equal((await state()).claimedGoals.length, 1);
+    await page.getByRole('button', { name: /^Construções/ }).click();
+    await drawer.getByRole('tab', { name: 'Melhorias' }).click();
+    await drawer.locator('[data-action="upgrade"]:enabled').first().click();
+    await shot('21-melhorias');
+    await drawer.getByRole('tab', { name: 'Enfeites' }).click();
+    const buyable = drawer.locator('[data-action="decorate"]:enabled');
+    while (await buyable.count()) await buyable.first().click();
+    assert.ok((await state()).decorations.length >= 7);
+    await page.getByRole('button', { name: /^Inventário/ }).click();
+    await drawer.getByRole('tab', { name: 'Álbum' }).click();
+    await shot('22-album');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Afastar' }).click();
+    await page.waitForTimeout(3500);
+    await shot('23-vila-enfeitada');
+    return `${(await state()).decorations.length} enfeites`;
+  });
+
+  await step('vila de teste não altera o save real', async () => {
+    const real = await page.evaluate(() => JSON.parse(localStorage.getItem('mare-mansa:save')));
+    assert.equal(real.buildings.length, 0);
   });
 
   await step('console sem erros nem avisos', async () => {

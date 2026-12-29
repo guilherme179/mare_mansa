@@ -4,8 +4,10 @@ import { LAYOUT } from '../config/world';
 import { createBobber, type BobberEntity } from '../entities/Bobber';
 import { createFishingBoat, createRowboat, type BoatEntity } from '../entities/Boat';
 import { createCabin } from '../entities/Cabin';
+import { createDecorations, type DecorationsEntity } from '../entities/Decorations';
 import { createDock } from '../entities/Dock';
 import type { Entity } from '../entities/Entity';
+import { createLots, type LotsEntity } from '../entities/Lots';
 import { createLighthouse } from '../entities/Lighthouse';
 import { createProps } from '../entities/Props';
 import { createSeagulls } from '../entities/Seagulls';
@@ -25,11 +27,15 @@ function placed(entity: Entity, at: { u: number; v: number; rotation: number }):
 export interface VillageScene extends Entity {
   boat: BoatEntity;
   bobber: BobberEntity;
+  lots: LotsEntity;
+  decorations: DecorationsEntity;
 }
 
 export function createVillageScene(): VillageScene {
   const boat = createFishingBoat();
   const bobber = createBobber();
+  const lots = createLots();
+  const decorations = createDecorations();
   const entities: Entity[] = [
     { object: createTerrain() },
     createWater(),
@@ -39,6 +45,8 @@ export function createVillageScene(): VillageScene {
     createDock(),
     boat,
     bobber,
+    lots,
+    decorations,
     createRowboat(),
     createLighthouse(),
     createSeagulls(),
@@ -50,6 +58,8 @@ export function createVillageScene(): VillageScene {
   return {
     boat,
     bobber,
+    lots,
+    decorations,
     object: root,
     update: (dt, time) => {
       for (const entity of entities) entity.update?.(dt, time);

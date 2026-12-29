@@ -4,9 +4,13 @@ import {
   HemisphereLight,
   NeutralToneMapping,
   PCFShadowMap,
+  Raycaster,
   Scene,
   Timer,
+  Vector2,
+  Vector3,
   WebGLRenderer,
+  type Object3D,
 } from 'three';
 import { PALETTE } from '../config/palette';
 import { LIGHTING, RENDER } from '../config/render';
@@ -58,6 +62,22 @@ export class SceneRenderer {
       this.controls.update(dt);
       this.renderer.render(this.scene, this.controls.camera);
     });
+  }
+
+  /** Primeiro objeto sob o ponto da tela, entre os candidatos. */
+  pick(clientX: number, clientY: number, candidates: Object3D[]): Object3D | null {
+    const rect = this.canvas.getBoundingClientRect();
+    const point = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, 1 - ((clientY - rect.top) / rect.height) * 2);
+    const ray = new Raycaster();
+    ray.setFromCamera(point, this.controls.camera);
+    return ray.intersectObjects(candidates, false)[0]?.object ?? null;
+  }
+
+  /** Posição na tela do centro de um objeto. */
+  toScreen(object: Object3D): { x: number; y: number } {
+    const p = object.getWorldPosition(new Vector3()).project(this.controls.camera);
+    const rect = this.canvas.getBoundingClientRect();
+    return { x: rect.left + ((p.x + 1) / 2) * rect.width, y: rect.top + ((1 - p.y) / 2) * rect.height };
   }
 
   get stats(): { drawCalls: number; triangles: number; frames: number } {

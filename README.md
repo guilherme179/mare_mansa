@@ -1,7 +1,9 @@
 # Maré Mansa
 
 Jogo cozy de navegador sobre construir uma vila de pescadores, em 3D estilizado e câmera isométrica.
-Estado atual: **Fase 2, gameplay** do [roadmap](docs/ROADMAP.md): pesca ativa, expedição, inventário, mercado, moedas e XP. O progresso fica salvo no navegador.
+Estado atual: **Fase 3, produção** do [roadmap](docs/ROADMAP.md): pesca, expedição, construções, produção de filé e defumado, encomendas, melhorias de equipamento, enfeites, álbum de peixes, metas, moedas e XP. O progresso fica salvo no navegador.
+
+Para experimentar a produção sem horas de pesca, abra `http://localhost:5173/?teste` (só no `npm run dev`): uma vila rica, com save separado do seu.
 
 ## Requisitos
 
@@ -33,6 +35,7 @@ O `smoke` usa o Edge instalado (`playwright-core`, sem baixar navegadores). Para
 | Zoom | roda, botões + e −, pinça | |
 | Centralizar | botão de mira | R ou Home |
 | Fechar painel | botão × | Esc |
+| Abrir uma construção | clicar nela | pelo painel Construções |
 | Fisgar e subir a barra | segurar o clique em qualquer lugar | segurar Espaço |
 
 Para recomeçar do zero, apague a chave `mare-mansa:save` do armazenamento local do navegador.

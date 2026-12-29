@@ -35,3 +35,7 @@ Ao adotar modelos externos, preferir glTF com licença CC0 (por exemplo Kenney o
 ## Referências de qualidade
 
 Jogos casuais de gerenciamento modernos com 3D estilizado, apenas como régua de acabamento e legibilidade.
+
+## Texto da interface
+
+Escrever como gente fala: frases curtas e ligadas por palavras ("Traz 3 peixes em 1:00 min"). Não encadear informações com pontos medianos (·), travessões ou setas, que dão cara de texto gerado.

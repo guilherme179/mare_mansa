@@ -11,11 +11,18 @@ Pesca ativa com fisgada e qualidade, expedição automática, inventário, venda
 - [ ] Jogar com pessoas reais: a pesca é divertida? O ritmo das moedas e da XP faz sentido?
 - [ ] Ainda não há onde gastar moedas (chega nas Fases 3 e 4).
 
-## Fase 3 — Produção
-Construções funcionais em terrenos predefinidos, receitas (filé, defumado), temporizadores, encomendas.
+## Fase 3 — Produção (implementada, falta validar)
+Quatro terrenos predefinidos; Mercado, Armazém, Peixaria e Defumador com custo, nível e tempo de obra; filé e defumado; encomendas; limite de estoque.
+- [ ] Balancear custos, tempos, preços e o ritmo até os níveis 6 e 8.
+- [ ] Prato de restaurante: opcional no MVP (GDD, seção 11), não implementado.
+- [ ] Moradores visíveis na vila (hoje só assinam os pedidos).
 
-## Fase 4 — Progressão
-Níveis (hoje a tabela vai só até o 10), desbloqueios, expansão, melhorias.
+## Fase 4 — Progressão (em andamento)
+Feito: melhorias de vara, molinete, motor e porão; enfeites; álbum com oito espécies; metas; aviso do que cada nível libera.
+- [ ] Expansão de território.
+- [ ] Melhorias das construções.
+- [ ] Posicionar enfeites livremente (hoje cada um tem lugar fixo).
+- [ ] Níveis acima de 10.
 
 ## Fase 5 — Persistência
 API Node.js, PostgreSQL, cadastro e login, salvamento e sincronização, servidor autoritativo.

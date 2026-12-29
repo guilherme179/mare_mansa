@@ -10,13 +10,19 @@ import type { SaveRepository } from '../services/SaveRepository';
 import { mountHud } from '../ui/Hud';
 import { createActions } from './actions';
 import { FishingController } from './FishingController';
+import { lotViews } from './lotViews';
 
 /** Raiz de composição: o único lugar que conhece renderização, UI, gameplay e serviços juntos. */
 export async function startGame(
   canvas: HTMLCanvasElement,
   hud: HTMLElement,
   saves: SaveRepository = new LocalStorageSaveRepository(SAVE_KEY),
-): Promise<{ renderer: SceneRenderer; store: Store<SaveData>; fishing: FishingController }> {
+): Promise<{
+  renderer: SceneRenderer;
+  store: Store<SaveData>;
+  fishing: FishingController;
+  village: ReturnType<typeof createVillageScene>;
+}> {
   const store = new Store<SaveData>((await saves.load()) ?? structuredClone(INITIAL_SAVE));
   const renderer = new SceneRenderer(canvas);
   const village = createVillageScene();
@@ -25,22 +31,40 @@ export async function startGame(
   const fishing = new FishingController(store, village.bobber, renderer.controls);
   renderer.onFrame((dt) => fishing.update(dt));
 
-  // O barco está fora enquanto a expedição não termina.
+  const actions = createActions(store);
+
+  // Cena e pedidos acompanham o save e a passagem do tempo (obras, produção, expedição).
   let firstSync = true;
-  const syncBoat = (): void => {
-    village.boat.setAway(remainingMs(store.get(), Date.now()) > 0, firstSync);
+  const sync = (): void => {
+    const now = Date.now();
+    village.boat.setAway(remainingMs(store.get(), now) > 0, firstSync);
+    village.lots.sync(lotViews(store.get(), now));
+    village.decorations.sync(store.get().decorations);
     firstSync = false;
   };
-  store.subscribe(syncBoat);
-  window.setInterval(syncBoat, 500);
+  store.subscribe(sync);
+  window.setInterval(() => {
+    actions.refreshOrders();
+    sync();
+  }, 500);
 
   const step = CAMERA.zoom.buttonStep;
-  mountHud(hud, store, fishing, createActions(store), {
+  const ui = mountHud(hud, store, fishing, actions, {
     zoomIn: () => renderer.controls.zoomBy(step),
     zoomOut: () => renderer.controls.zoomBy(1 / step),
     resetCamera: () => renderer.controls.reset(),
+    setPlacing(placing) {
+      village.lots.setPlacing(placing);
+      const { u, v, zoom } = CAMERA.buildView;
+      if (placing) renderer.controls.focus(u, v, zoom);
+    },
   });
+  renderer.controls.onTap = (x, y) => {
+    const lotId = renderer.pick(x, y, village.lots.pickables)?.userData.lotId as string | undefined;
+    if (lotId) ui.tapLot(lotId);
+  };
+  actions.refreshOrders();
   store.subscribe((save) => void saves.save(save));
   renderer.start();
-  return { renderer, store, fishing };
+  return { renderer, store, fishing, village };
 }

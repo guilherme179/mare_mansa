@@ -3,12 +3,22 @@ import { EXPEDITIONS } from '../config/fishing';
 import { createRandom } from '../core/random';
 import { pickSpecies, receiveCatch, rollWeight, type Catch } from './catch';
 import { levelFromXp } from './progression';
+import { upgradeBonus } from './upgrades';
+
+/** Duração e carga já considerando as melhorias do barco. */
+export function expeditionPlan(save: SaveData, option: { durationMs: number; catches: number }): { durationMs: number; catches: number } {
+  return {
+    durationMs: Math.round(option.durationMs * (1 - upgradeBonus(save, 'engine'))),
+    catches: Math.round(option.catches * (1 + upgradeBonus(save, 'hold'))),
+  };
+}
 
 export function startExpedition(save: SaveData, durationId: string, now: number, seed: number): SaveData {
   const option = EXPEDITIONS.find((e) => e.id === durationId);
   if (!option || save.expedition) return save;
   const level = levelFromXp(save.player.totalXp).level;
-  return { ...save, expedition: { durationId, startedAt: now, endsAt: now + option.durationMs, seed, level } };
+  const { durationMs, catches } = expeditionPlan(save, option);
+  return { ...save, expedition: { durationId, startedAt: now, endsAt: now + durationMs, seed, level, catches } };
 }
 
 export const remainingMs = (save: SaveData, now: number): number =>
@@ -16,13 +26,12 @@ export const remainingMs = (save: SaveData, now: number): number =>
 
 export function collectExpedition(save: SaveData, now: number): { save: SaveData; catches: Catch[]; xp: number } {
   const trip = save.expedition;
-  const option = EXPEDITIONS.find((e) => e.id === trip?.durationId);
-  if (!trip || !option || now < trip.endsAt) return { save, catches: [], xp: 0 };
+  if (!trip || now < trip.endsAt) return { save, catches: [], xp: 0 };
   const random = createRandom(trip.seed);
-  let next: SaveData = { ...save, expedition: null };
+  let next: SaveData = { ...save, expedition: null, stats: { ...save.stats, expeditions: save.stats.expeditions + 1 } };
   let xp = 0;
   // Expedições trazem qualidade normal: a pesca ativa premia a habilidade.
-  const catches = Array.from({ length: option.catches }, (): Catch => {
+  const catches = Array.from({ length: trip.catches }, (): Catch => {
     const species = pickSpecies(trip.level, random);
     return { speciesId: species.id, quality: 'normal', weightKg: rollWeight(species, random) };
   });
@@ -31,5 +40,7 @@ export function collectExpedition(save: SaveData, now: number): { save: SaveData
     next = result.save;
     xp += result.xp;
   }
+  // Peixe de expedição não conta como pescado pelo jogador.
+  next = { ...next, stats: { ...next.stats, caught: save.stats.caught } };
   return { save: next, catches, xp };
 }

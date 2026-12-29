@@ -16,6 +16,8 @@ export interface FishingState {
   /** Posições na coluna: 0 = fundo, 1 = superfície. `barPos` é a base da barra. */
   barPos: number;
   barSize: number;
+  /** Multiplicador do ganho de captura (molinete). */
+  gainBoost: number;
   barSpeed: number;
   fishPos: number;
   fishSpeed: number;
@@ -34,7 +36,17 @@ export interface FishingInput {
   holding: boolean;
 }
 
-export function castLine(species: FishSpecies, random: Random, level = 1): FishingState {
+export interface Gear {
+  barBonus: number;
+  gainBonus: number;
+}
+
+export function castLine(
+  species: FishSpecies,
+  random: Random,
+  level = 1,
+  gear: Gear = { barBonus: 0, gainBonus: 0 },
+): FishingState {
   const [min, max] = MINIGAME.biteDelay;
   return {
     phase: 'waiting',
@@ -43,7 +55,8 @@ export function castLine(species: FishSpecies, random: Random, level = 1): Fishi
     elapsed: 0,
     biteDelay: min + random() * (max - min),
     barPos: 0,
-    barSize: MINIGAME.barSize + MINIGAME.barPerLevel * (level - 1),
+    barSize: MINIGAME.barSize + MINIGAME.barPerLevel * (level - 1) + gear.barBonus,
+    gainBoost: 1 + gear.gainBonus,
     barSpeed: 0,
     fishPos: 0.15,
     fishSpeed: 0,
@@ -107,7 +120,7 @@ export function stepFishing(state: FishingState, dt: number, input: FishingInput
 
   const inside = fishPos >= barPos && fishPos <= barPos + state.barSize;
   let progress = state.progress;
-  if (inside) progress += profile.gain * dt;
+  if (inside) progress += profile.gain * state.gainBoost * dt;
   else if (elapsed > MINIGAME.grace) progress -= profile.loss * dt;
   progress = clamp01(progress);
 

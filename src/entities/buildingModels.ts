@@ -1,0 +1,116 @@
+import { PALETTE } from '../config/palette';
+import type { BuildingId } from '../data/buildings';
+import { ShapeBuilder, type Vec3 } from '../render/ShapeBuilder';
+
+/** Telhado de duas águas com a cumeeira no eixo x. */
+function gableRoof(b: ShapeBuilder, width: number, depth: number, top: number, rise: number, colors: [number, number]): void {
+  const run = depth / 2 + 0.3;
+  const slope = Math.atan2(rise, run);
+  const length = Math.hypot(run, rise);
+  const rows = 5;
+  const tiles = Math.round(width / 0.42);
+  const tile = (width + 0.4) / tiles;
+  for (const side of [1, -1]) {
+    for (let r = 0; r < rows; r++) {
+      const t = (r + 0.5) / rows;
+      for (let k = 0; k < tiles; k++) {
+        b.box([tile - 0.02, 0.12, length / rows + 0.08], colors[(r + k) % 3 === 0 ? 1 : 0], {
+          at: [-(width + 0.4) / 2 + tile * (k + 0.5), top + rise * t, side * run * (1 - t)],
+          rot: [side * slope, 0, 0],
+        }, 0.04);
+      }
+    }
+  }
+  for (let i = 0; i < 7; i++) {
+    b.box([width - 0.08, rise / 7 + 0.02, depth * (1 - i / 7)], PALETTE.plasterDark, { at: [0, top + (i + 0.5) * (rise / 7) - 0.08, 0] }, 0.01);
+  }
+  b.cylinder(0.08, 0.08, width + 0.55, PALETTE.woodDark, { at: [0, top + rise + 0.04, 0], rot: [0, 0, Math.PI / 2] });
+}
+
+function walls(b: ShapeBuilder, w: number, h: number, d: number, colors: [number, number], post: number): void {
+  const planks = 6;
+  b.box([w + 0.2, 0.25, d + 0.2], PALETTE.stone, { at: [0, 0.1, 0] });
+  for (let i = 0; i < planks; i++) b.box([w, h / planks + 0.015, d], colors[i % 2]!, { at: [0, 0.2 + (i + 0.5) * (h / planks), 0] });
+  for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) b.box([0.2, h + 0.1, 0.2], post, { at: [x, 0.2 + h / 2, z] });
+}
+
+function fish(b: ShapeBuilder, at: Vec3, color: number, size = 1): void {
+  const [x, y, z] = at;
+  b.sphere(0.22 * size, color, { at, scale: [1.3, 0.65, 0.35] });
+  b.cone(0.14 * size, 0.22 * size, color, { at: [x - 0.34 * size, y, z], rot: [0, 0, -Math.PI / 2], scale: [1, 1, 0.3] }, 4);
+}
+
+const MODELS: Record<BuildingId, (b: ShapeBuilder) => void> = {
+  market: (b) => {
+    b.box([3.2, 0.2, 2.4], PALETTE.woodLight, { at: [0, 0.1, 0] });
+    for (const x of [-1.4, 0, 1.4]) for (const z of [-1, 1]) b.cylinder(0.09, 0.11, 2, PALETTE.woodDark, { at: [x, 1.1, z] });
+    gableRoof(b, 3.2, 2.3, 2.1, 0.95, [PALETTE.blue, PALETTE.teal]);
+    for (const x of [-0.75, 0.75]) {
+      b.box([1.2, 0.7, 0.7], PALETTE.wood, { at: [x, 0.55, 0.7] });
+      b.box([1.3, 0.1, 0.85], PALETTE.woodLight, { at: [x, 0.95, 0.7] });
+      for (let i = 0; i < 3; i++) fish(b, [x - 0.3 + i * 0.32, 1.1, 0.75], i % 2 ? PALETTE.pink : PALETTE.fish, 0.7);
+    }
+    fish(b, [0.1, 2.55, 1.35], PALETTE.yellow, 1.4);
+  },
+  warehouse: (b) => {
+    walls(b, 3.2, 1.9, 2.3, [PALETTE.roofDark, PALETTE.red], PALETTE.cream);
+    gableRoof(b, 3.2, 2.3, 2.1, 1.05, [PALETTE.woodDark, PALETTE.wood]);
+    b.box([1.4, 1.45, 0.1], PALETTE.wood, { at: [0, 0.95, 1.17] });
+    for (const rot of [0.77, -0.77]) b.box([0.1, 1.9, 0.05], PALETTE.cream, { at: [0, 0.95, 1.24], rot: [0, 0, rot] }, 0.01);
+    for (const x of [-1.25, 1.3]) b.box([0.55, 0.55, 0.55], PALETTE.woodLight, { at: [x, 0.3, 1.55], rot: [0, x, 0] });
+    b.cylinder(0.3, 0.3, 0.7, PALETTE.wood, { at: [1.85, 0.35, 0.6] }, 14);
+  },
+  fishmonger: (b) => {
+    walls(b, 2.8, 1.8, 2.1, [PALETTE.white, PALETTE.cream], PALETTE.teal);
+    gableRoof(b, 2.8, 2.1, 2, 0.9, [PALETTE.teal, PALETTE.blue]);
+    b.box([0.75, 1.3, 0.1], PALETTE.blue, { at: [-0.75, 0.85, 1.07] });
+    b.box([1.2, 0.7, 0.08], PALETTE.glass, { at: [0.55, 1.2, 1.07] });
+    b.box([1.4, 0.12, 0.45], PALETTE.woodLight, { at: [0.55, 0.78, 1.25] });
+    for (let i = 0; i < 5; i++) b.box([0.3, 0.08, 0.6], i % 2 ? PALETTE.white : PALETTE.red, { at: [-0.05 + i * 0.3, 1.72, 1.35], rot: [0.35, 0, 0] });
+    for (let i = 0; i < 3; i++) fish(b, [0.15 + i * 0.4, 0.92, 1.3], PALETTE.pink, 0.6);
+    b.cylinder(0.45, 0.45, 0.1, PALETTE.woodDark, { at: [1.47, 1.7, 0], rot: [0, 0, Math.PI / 2] }, 18);
+    b.sphere(0.24, PALETTE.fish, { at: [1.55, 1.7, 0], scale: [0.3, 0.65, 1.2] });
+  },
+  smokehouse: (b) => {
+    for (let row = 0; row < 6; row++) {
+      for (let i = -2; i <= 2; i++) {
+        const tone = (row + i + 8) % 3 === 0 ? PALETTE.stoneDark : PALETTE.stone;
+        for (const z of [-0.9, 0.9]) b.box([0.5, 0.32, 0.3], tone, { at: [i * 0.48 + (row % 2) * 0.1, 0.17 + row * 0.32, z] }, 0.1);
+      }
+      for (let k = -1; k <= 1; k++) {
+        for (const x of [-1.15, 1.15]) b.box([0.3, 0.32, 0.55], PALETTE.stone, { at: [x, 0.17 + row * 0.32, k * 0.53] }, 0.1);
+      }
+    }
+    gableRoof(b, 2.4, 2, 1.95, 1.1, [PALETTE.iron, PALETTE.stoneDark]);
+    b.box([0.8, 1.3, 0.12], PALETTE.woodDark, { at: [-0.35, 0.66, 1.07] });
+    b.box([0.45, 1.2, 0.45], PALETTE.stoneDark, { at: [0.7, 2.9, -0.3] });
+    b.box([0.6, 0.15, 0.6], PALETTE.iron, { at: [0.7, 3.55, -0.3] });
+    for (const x of [1.55, 2.35]) b.cylinder(0.06, 0.07, 1.4, PALETTE.woodDark, { at: [x, 0.7, 0.8] });
+    b.cylinder(0.04, 0.04, 1, PALETTE.wood, { at: [1.95, 1.35, 0.8], rot: [0, 0, Math.PI / 2] });
+    for (const x of [1.7, 1.95, 2.2]) b.sphere(0.16, PALETTE.wood, { at: [x, 1.05, 0.8], scale: [0.45, 1.5, 0.3] });
+  },
+};
+
+export function createBuildingModel(id: BuildingId) {
+  const builder = new ShapeBuilder();
+  MODELS[id](builder);
+  return builder.build(id);
+}
+
+export function createConstructionSite() {
+  const b = new ShapeBuilder().box([3, 0.14, 2.3], PALETTE.path, { at: [0, 0.07, 0] });
+  for (const x of [-1.3, 0, 1.3]) for (const z of [-0.9, 0.9]) b.cylinder(0.07, 0.08, 1.8, PALETTE.woodLight, { at: [x, 0.9, z] });
+  for (const z of [-0.9, 0.9]) for (const y of [0.9, 1.7]) b.box([2.8, 0.09, 0.14], PALETTE.wood, { at: [0, y, z] });
+  for (let i = 0; i < 4; i++) b.box([1.5, 0.1, 0.22], PALETTE.woodDark, { at: [-0.5, 0.2 + i * 0.1, 0.2 + (i % 2) * 0.12], rot: [0, 0.3, 0] });
+  for (let i = 0; i < 6; i++) b.box([0.34, 0.24, 0.26], PALETTE.stone, { at: [0.7 + (i % 3) * 0.3, 0.25 + Math.floor(i / 3) * 0.24, -0.3] });
+  return b.build('site');
+}
+
+export function createLotSign() {
+  return new ShapeBuilder()
+    .cylinder(0.06, 0.07, 0.8, PALETTE.woodDark, { at: [0, 0.4, 0] })
+    .box([0.85, 0.45, 0.08], PALETTE.woodLight, { at: [0, 0.85, 0] })
+    .box([0.55, 0.06, 0.03], PALETTE.woodDark, { at: [0, 0.93, 0.05] }, 0.01)
+    .box([0.4, 0.06, 0.03], PALETTE.woodDark, { at: [0, 0.78, 0.05] }, 0.01)
+    .build('lot-sign');
+}

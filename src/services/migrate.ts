@@ -1,4 +1,5 @@
-import { SAVE_VERSION, type Expedition, type SaveData } from '../../shared/save';
+import { EXPEDITIONS } from '../config/fishing';
+import { SAVE_VERSION, type Expedition, type Order, type PlacedBuilding, type SaveData } from '../../shared/save';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isCount = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v) && v >= 0;
@@ -6,13 +7,45 @@ const counts = (v: Record<string, unknown>): Record<string, number> =>
   Object.fromEntries(Object.entries(v).filter(([, n]) => isCount(n))) as Record<string, number>;
 
 const isExpedition = (v: unknown): v is Expedition =>
-  isRecord(v) && typeof v.durationId === 'string' && [v.startedAt, v.endsAt, v.seed, v.level].every(isCount);
+  isRecord(v) && typeof v.durationId === 'string' && [v.startedAt, v.endsAt, v.seed, v.level, v.catches].every(isCount);
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : []);
+
+const isBuilding = (v: unknown): v is PlacedBuilding =>
+  isRecord(v) &&
+  typeof v.buildingId === 'string' &&
+  typeof v.lotId === 'string' &&
+  isCount(v.readyAt) &&
+  (v.job === null || (isRecord(v.job) && typeof v.job.output === 'string' && isCount(v.job.quantity) && isCount(v.job.endsAt)));
+
+const isOrder = (v: unknown): v is Order =>
+  isRecord(v) &&
+  isCount(v.id) &&
+  isCount(v.availableAt) &&
+  typeof v.customerId === 'string' &&
+  Array.isArray(v.lines) &&
+  v.lines.every((l) => isRecord(l) && typeof l.speciesId === 'string' && typeof l.form === 'string' && isCount(l.quantity));
 
 /** Converte um save armazenado para a versão atual; null se for irrecuperável. */
 export function migrateSave(raw: unknown): SaveData | null {
   if (!isRecord(raw) || !isRecord(raw.player) || !isRecord(raw.inventory) || !Array.isArray(raw.buildings)) return null;
-  // v1 não tinha coleção nem expedição.
-  const data = raw.version === 1 ? { ...raw, version: SAVE_VERSION, discovered: {}, expedition: null } : raw;
+  // v1 não tinha coleção nem expedição; v2 não tinha construções de verdade nem pedidos.
+  let data: Record<string, unknown> = raw;
+  if (data.version === 1) data = { ...data, version: 2, discovered: {}, expedition: null };
+  if (data.version === 2) data = { ...data, version: 3, buildings: [], orders: [], orderSerial: 1 };
+  // v3 não tinha melhorias, enfeites nem metas; a expedição não guardava a carga.
+  if (data.version === 3) {
+    const trip = data.expedition;
+    data = {
+      ...data,
+      version: SAVE_VERSION,
+      upgrades: {},
+      decorations: [],
+      claimedGoals: [],
+      stats: {},
+      expedition: isRecord(trip) ? { ...trip, catches: EXPEDITIONS.find((e) => e.id === trip.durationId)?.catches ?? 3 } : null,
+    };
+  }
   const { coins, gems, totalXp } = raw.player;
   if (data.version !== SAVE_VERSION || !isCount(coins) || !isCount(totalXp) || !isRecord(data.discovered)) return null;
   return {
@@ -21,6 +54,12 @@ export function migrateSave(raw: unknown): SaveData | null {
     inventory: counts(raw.inventory),
     discovered: counts(data.discovered),
     expedition: isExpedition(data.expedition) ? data.expedition : null,
-    buildings: raw.buildings as SaveData['buildings'],
+    buildings: Array.isArray(data.buildings) ? data.buildings.filter(isBuilding) : [],
+    orders: Array.isArray(data.orders) ? data.orders.filter(isOrder) : [],
+    orderSerial: isCount(data.orderSerial) ? (data.orderSerial as number) : 1,
+    upgrades: isRecord(data.upgrades) ? counts(data.upgrades) : {},
+    decorations: strings(data.decorations),
+    claimedGoals: strings(data.claimedGoals),
+    stats: { caught: 0, sold: 0, orders: 0, expeditions: 0, produced: 0, ...(isRecord(data.stats) ? counts(data.stats) : {}) },
   };
 }

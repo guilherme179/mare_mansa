@@ -2,17 +2,24 @@ import type { SaveData } from '../../shared/save';
 import { GAME_NAME } from '../config/game';
 import type { GameActions } from '../app/actions';
 import type { Store } from '../core/Store';
-import { remainingMs } from '../gameplay/expedition';
+import { activeGoals, goalProgress } from '../gameplay/goals';
 import { levelFromXp } from '../gameplay/progression';
+import { unlocksAt } from '../gameplay/unlocks';
 import { mountFishingView, type FishingPort } from './FishingView';
 import { formatDuration } from './format';
 import { ICONS } from './icons';
-import { PANELS, type PanelDefinition } from './panels';
+import { buildingName, buildingPanel, PANELS, type Panel } from './panels/index';
 
 export interface CameraActions {
   zoomIn(): void;
   zoomOut(): void;
   resetCamera(): void;
+  setPlacing(placing: boolean): void;
+}
+
+export interface Hud {
+  /** Clique em um terreno na cena. */
+  tapLot(lotId: string): void;
 }
 
 const el = <T extends HTMLElement>(root: ParentNode, selector: string): T => root.querySelector<T>(selector)!;
@@ -24,7 +31,7 @@ export function mountHud(
   fishing: FishingPort,
   game: GameActions,
   view: CameraActions,
-): void {
+): Hud {
   root.innerHTML = `
     <header class="top">
       <div class="brand panel-box">
@@ -37,6 +44,7 @@ export function mountHud(
           </div>
         </div>
       </div>
+      <button type="button" class="next-goal panel-box" data-panel="goals" hidden><small>Próxima meta</small><span></span></button>
       <div class="coins panel-box" title="Moedas">${ICONS.coin}<span data-coins></span></div>
     </header>
 
@@ -48,18 +56,31 @@ export function mountHud(
 
     <section class="drawer panel-box" id="drawer" hidden>
       <header><h2></h2><button type="button" data-close aria-label="Fechar">${ICONS.close}</button></header>
+      <div class="tabs" role="tablist"></div>
       <p></p>
       <ul></ul>
     </section>
 
     <div class="toast panel-box" role="status" hidden></div>
 
+    <div class="level-up panel-box" role="status" hidden><strong></strong><ul></ul><button type="button" class="action" data-dismiss>Continuar</button></div>
+
+    <div class="placing panel-box" hidden><span>Toque em um terreno marcado.</span><button type="button" class="action secondary" data-cancel>Cancelar</button></div>
+
     <nav class="toolbar panel-box" aria-label="Ações da vila">
-      ${PANELS.map((p) => `<button type="button" data-panel="${p.id}" aria-expanded="false" aria-controls="drawer">${ICONS[p.icon]}<span>${p.label}</span></button>`).join('')}
+      ${PANELS.map((p) => `<button type="button" data-panel="${p.id}" aria-expanded="false" aria-controls="drawer">${ICONS[p.icon]}<span>${p.label}</span><b class="dot" hidden></b></button>`).join('')}
     </nav>`;
 
   const drawer = el<HTMLElement>(root, '#drawer');
-  let open: PanelDefinition | null = null;
+  let open: Panel | null = null;
+  let tab = '';
+  let placing: string | null = null;
+
+  const setPlacing = (buildingId: string | null): void => {
+    placing = buildingId;
+    el<HTMLElement>(root, '.placing').hidden = !buildingId;
+    view.setPlacing(!!buildingId);
+  };
 
   const context = () => {
     const save = store.get();
@@ -73,9 +94,49 @@ export function mountHud(
     }
     if (!open) return;
     const data = context();
-    el(drawer, 'h2').textContent = open.label;
-    el(drawer, 'p').textContent = open.notice(data);
-    el(drawer, 'ul').innerHTML = open.render(data);
+    const current = open.tabs.find((t) => t.id === tab) ?? open.tabs[0]!;
+    el(drawer, '.tabs').innerHTML =
+      open.tabs.length > 1
+        ? open.tabs
+            .map((t) => `<button type="button" role="tab" data-tab="${t.id}" aria-selected="${t.id === current.id}">${t.label}</button>`)
+            .join('')
+        : '';
+    el(drawer, 'h2').textContent = open.id.startsWith('lot:') ? buildingName(data.save, open.id.slice(4)) : open.label;
+    el(drawer, 'p').textContent = current.notice(data);
+    el(drawer, 'ul').innerHTML = current.render(data);
+  };
+
+  const openPanel = (panel: Panel | null): void => {
+    open = panel;
+    tab = panel?.initialTab?.(context()) ?? panel?.tabs[0]?.id ?? '';
+  };
+
+  /** Bolinhas da barra e a meta em destaque. */
+  const renderAlerts = (): void => {
+    const data = context();
+    for (const panel of PANELS) {
+      const count = panel.badge?.(data) ?? 0;
+      const dot = el<HTMLElement>(root, `.toolbar [data-panel="${panel.id}"] .dot`);
+      dot.hidden = count === 0;
+      dot.textContent = String(count);
+    }
+    const goals = activeGoals(data.save);
+    const goal = goals.find((g) => goalProgress(data.save, g, data.now).done) ?? goals[0];
+    const box = el<HTMLElement>(root, '.next-goal');
+    box.hidden = !goal;
+    if (!goal) return;
+    const { have, need, done } = goalProgress(data.save, goal, data.now);
+    el(box, 'span').textContent = done ? `${goal.text}: receba o prêmio!` : `${goal.text} (${have}/${need})`;
+    box.classList.toggle('done', done);
+  };
+  window.setInterval(renderAlerts, 500);
+
+  const celebrate = (level: number): void => {
+    const box = el<HTMLElement>(root, '.level-up');
+    el(box, 'strong').textContent = `Nível ${level}!`;
+    const news = unlocksAt(level);
+    el(box, 'ul').innerHTML = (news.length ? news : ['Barra de pesca um pouco maior']).map((n) => `<li>${n}</li>`).join('');
+    box.hidden = false;
   };
 
   let toastTimer = 0;
@@ -87,6 +148,11 @@ export function mountHud(
     toastTimer = window.setTimeout(() => (box.hidden = true), 3200);
   };
 
+  const openLot = (lotId: string): void => {
+    openPanel(buildingPanel(lotId));
+    renderDrawer();
+  };
+
   const runAction = (name: string, arg: string, quantity: number): void => {
     if (name === 'sell') {
       const { coins, xp } = game.sell(arg, quantity);
@@ -94,54 +160,115 @@ export function mountHud(
     } else if (name === 'expedition') {
       game.startExpedition(arg);
     } else if (name === 'collect') {
+      if (game.isStorageFull()) return toast('Estoque cheio. Venda ou produza antes de recolher.');
       const { catches, xp } = game.collectExpedition();
       if (catches.length) toast(`A expedição trouxe ${catches.length} peixes. +${xp} XP`);
     } else if (name === 'cast') {
+      if (game.isStorageFull()) return toast('Estoque cheio. Venda ou produza antes de pescar.');
       open = null;
       renderDrawer();
       fishing.cast();
+    } else if (name === 'place') {
+      open = null;
+      renderDrawer();
+      setPlacing(arg);
+    } else if (name === 'open') {
+      openLot(arg);
+    } else if (name === 'produce') {
+      const [lotId = '', key = ''] = arg.split('|');
+      game.produce(lotId, key, quantity);
+    } else if (name === 'gather') {
+      const result = game.collectProduction(arg);
+      if (result.quantity) toast(`Recolhido: ${result.quantity} produtos. +${result.xp} XP`);
+    } else if (name === 'deliver') {
+      const { coins, xp } = game.deliver(Number(arg));
+      if (coins) toast(`Encomenda entregue! +${coins} moedas, +${xp} XP`);
+    } else if (name === 'dismiss') {
+      game.dismiss(Number(arg));
+    } else if (name === 'upgrade') {
+      game.buyUpgrade(arg);
+      toast('Melhoria instalada!');
+    } else if (name === 'decorate') {
+      game.buyDecoration(arg);
+      toast('Enfeite colocado na vila!');
+    } else if (name === 'claim') {
+      const { goal } = game.claimGoal(arg);
+      if (goal) toast(`Meta concluída! +${goal.coins} moedas, +${goal.xp} XP`);
     }
+  };
+
+  const closeAll = (): void => {
+    fishing.stop();
+    if (placing) setPlacing(null);
+    open = null;
   };
 
   root.addEventListener('click', (event) => {
     const button = (event.target as Element).closest('button');
     if (!button) return;
     const { panel, camera, action, arg, quantity } = button.dataset;
-    if (camera) view[camera as keyof CameraActions]();
+    if ('dismiss' in button.dataset) el<HTMLElement>(root, '.level-up').hidden = true;
+    if (button.dataset.tab) {
+      tab = button.dataset.tab;
+      renderDrawer();
+    }
+    if (camera) view[camera as 'zoomIn' | 'zoomOut' | 'resetCamera']();
     if (action) runAction(action, arg ?? '', Number(quantity));
+    if ('cancel' in button.dataset) setPlacing(null);
     if (panel) {
-      fishing.stop();
-      open = open?.id === panel ? null : (PANELS.find((p) => p.id === panel) ?? null);
+      const same = open?.id === panel;
+      closeAll();
+      openPanel(same ? null : (PANELS.find((p) => p.id === panel) ?? null));
     }
     if ('close' in button.dataset) open = null;
     if (panel || 'close' in button.dataset) renderDrawer();
   });
   window.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    fishing.stop();
-    open = null;
+    closeAll();
     renderDrawer();
   });
 
-  // Atualiza só o cronômetro, sem recriar os botões sob o ponteiro.
-  let knownLeft = 0;
+  // Atualiza só os cronômetros; redesenha o painel quando algum termina.
   window.setInterval(() => {
-    const left = remainingMs(store.get(), Date.now());
-    const countdown = root.querySelector('[data-countdown]');
-    if (countdown) countdown.textContent = formatDuration(left);
-    if (knownLeft > 0 && left === 0 && store.get().expedition) {
-      toast('O barco voltou! Recolha em Pescar.');
+    const now = Date.now();
+    for (const element of root.querySelectorAll<HTMLElement>('[data-until]')) {
+      const left = Number(element.dataset.until) - now;
+      if (left > 0) element.textContent = formatDuration(left);
+      else renderDrawer();
+    }
+  }, 250);
+
+  // Avisos quando algo termina em segundo plano.
+  let pending = new Set<string>();
+  window.setInterval(() => {
+    const save = store.get();
+    const now = Date.now();
+    const running = new Set<string>();
+    const done: string[] = [];
+    const track = (key: string, endsAt: number, message: string): void => {
+      if (endsAt > now) running.add(key);
+      else if (pending.has(key)) done.push(message);
+    };
+    if (save.expedition) track('trip', save.expedition.endsAt, 'O barco voltou! Recolha em Pescar.');
+    for (const b of save.buildings) {
+      const name = buildingName(save, b.lotId);
+      track(`work:${b.lotId}`, b.readyAt, `${name}: obra concluída!`);
+      if (b.job) track(`job:${b.lotId}`, b.job.endsAt, `${name}: produção pronta!`);
+    }
+    pending = running;
+    if (done.length) {
+      toast(done.join(' '));
       renderDrawer();
     }
-    knownLeft = left;
-  }, 250);
+  }, 500);
 
   mountFishingView(root, fishing);
 
   let knownLevel = context().level;
   store.subscribe((save) => {
     const info = levelFromXp(save.player.totalXp);
-    if (info.level > knownLevel) toast(`Você chegou ao nível ${info.level}!`);
+    if (info.level > knownLevel) celebrate(info.level);
     knownLevel = info.level;
     el(root, '[data-coins]').textContent = save.player.coins.toLocaleString('pt-BR');
     el(root, '[data-level]').textContent = String(info.level);
@@ -152,5 +279,21 @@ export function mountHud(
     bar.setAttribute('aria-valuemax', String(info.xpForNext));
     bar.setAttribute('aria-valuenow', String(info.xpIntoLevel));
     renderDrawer();
+    renderAlerts();
   });
+
+  return {
+    tapLot(lotId) {
+      const occupied = store.get().buildings.some((b) => b.lotId === lotId);
+      if (placing) {
+        if (occupied) return;
+        const { refusal } = game.build(placing, lotId);
+        if (!refusal) toast('Obra iniciada!');
+        setPlacing(null);
+      } else if (occupied) {
+        fishing.stop();
+        openLot(lotId);
+      }
+    },
+  };
 }

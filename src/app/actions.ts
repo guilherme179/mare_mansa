@@ -1,24 +1,49 @@
 /** Ações de jogo disparadas pela interface. Com backend, viram chamadas à API. */
 import type { SaveData } from '../../shared/save';
+import { LAYOUT } from '../config/world';
 import type { Store } from '../core/Store';
+import { build, isStorageFull } from '../gameplay/construction';
 import { collectExpedition, startExpedition } from '../gameplay/expedition';
+import { claimGoal } from '../gameplay/goals';
 import { sellItem } from '../gameplay/market';
+import { buyDecoration, buyUpgrade } from '../gameplay/upgrades';
+import { deliverOrder, dismissOrder, ensureOrders } from '../gameplay/orders';
+import { collectJob, startJob } from '../gameplay/production';
+
+const LOT_IDS = LAYOUT.lots.map((l) => l.id);
 
 export function createActions(store: Store<SaveData>, now: () => number = Date.now) {
+  /** Aplica uma regra que devolve `{ save, ... }` e repassa o resto. */
+  const apply = <T extends { save: SaveData }>(result: T): T => {
+    store.update(() => result.save);
+    return result;
+  };
   return {
-    sell(key: string, quantity: number) {
-      const result = sellItem(store.get(), key, quantity);
-      store.update(() => result.save);
-      return result;
-    },
+    sell: (key: string, quantity: number) => apply(sellItem(store.get(), key, quantity)),
     startExpedition(durationId: string) {
       const seed = Math.floor(Math.random() * 2 ** 31);
       store.update((save) => startExpedition(save, durationId, now(), seed));
     },
-    collectExpedition() {
-      const result = collectExpedition(store.get(), now());
-      store.update(() => result.save);
-      return result;
+    collectExpedition: () => apply(collectExpedition(store.get(), now())),
+    isStorageFull: () => isStorageFull(store.get(), now()),
+    build: (buildingId: string, lotId: string) => apply(build(store.get(), buildingId, lotId, now(), LOT_IDS)),
+    produce(lotId: string, key: string, quantity: number) {
+      store.update((save) => startJob(save, lotId, key, quantity, now()));
+    },
+    collectProduction: (lotId: string) => apply(collectJob(store.get(), lotId, now())),
+    deliver: (orderId: number) => apply(deliverOrder(store.get(), orderId, now())),
+    dismiss(orderId: number) {
+      store.update((save) => dismissOrder(save, orderId, now()));
+    },
+    buyUpgrade(id: string) {
+      store.update((save) => buyUpgrade(save, id));
+    },
+    buyDecoration(id: string) {
+      store.update((save) => buyDecoration(save, id));
+    },
+    claimGoal: (id: string) => apply(claimGoal(store.get(), id, now())),
+    refreshOrders() {
+      store.update((save) => ensureOrders(save, now()));
     },
   };
 }

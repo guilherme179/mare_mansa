@@ -4,6 +4,14 @@ import type { SaveRepository } from './SaveRepository';
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
+function safeParse(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 export class LocalStorageSaveRepository implements SaveRepository {
   constructor(
     private readonly key: string,
@@ -13,8 +21,11 @@ export class LocalStorageSaveRepository implements SaveRepository {
   async load(): Promise<SaveData | null> {
     try {
       const raw = this.storage().getItem(this.key);
-      const parsed: unknown = raw ? JSON.parse(raw) : null;
-      return migrateSave(parsed);
+      const parsed: unknown = raw ? safeParse(raw) : null;
+      const save = migrateSave(parsed);
+      // Guarda uma cópia antes que o jogo novo sobrescreva um save que não sabemos ler.
+      if (raw && !save) this.storage().setItem(`${this.key}:backup`, raw);
+      return save;
     } catch {
       return null; // armazenamento bloqueado ou JSON corrompido
     }

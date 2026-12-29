@@ -81,3 +81,46 @@ svg { width: 24px; height: 24px; flex: none; }
   #hud.is-fishing .camera-controls { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .fishing[data-phase='bite'] { animation: none; } }
+.action:disabled { background: #b9ad94; box-shadow: none; cursor: default; }
+.card em { flex-wrap: wrap; justify-content: flex-end; max-width: 190px; }
+.placing { position: absolute; left: 50%; bottom: 108px; translate: -50% 0; display: flex; align-items: center; gap: 12px; padding: 10px 14px; font-weight: 800; width: max-content; max-width: calc(100% - 24px); }
+
+/* ---------- painéis, abas, metas ---------- */
+.tabs { display: flex; gap: 4px; margin: 8px 0 2px; }
+.tabs:empty { display: none; }
+.tabs button { flex: 1; padding: 6px; border-radius: 9px; background: var(--paper-dark); font-weight: 800; font-size: 0.78rem; }
+.tabs button[aria-selected='true'] { background: var(--teal); color: #fff; }
+.drawer .card { display: flex; align-items: center; gap: 10px; }
+.card figure { flex: none; width: 46px; display: grid; place-items: center; }
+.card > div { flex: 1; min-width: 0; display: grid; }
+.card strong small { color: #c98a14; letter-spacing: 1px; }
+.card em { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; max-width: none; }
+.card.muted { opacity: 0.62; }
+.card .ok { color: #2c7a2c; }
+.card .missing { color: #b0402f; }
+.drawer svg.fish-icon { width: 44px; height: 32px; }
+.drawer .card > em small { font-weight: 800; }
+.card .progress { display: block; height: 7px; margin-top: 4px; border-radius: 5px; background: #fff3d6; overflow: hidden; }
+.card .progress i { display: block; height: 100%; background: #6cbf5a; }
+.toolbar button { position: relative; }
+.toolbar .dot { position: absolute; top: -7px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #d9534a; border: 2px solid var(--paper); color: #fff; font-size: 0.7rem; line-height: 16px; }
+#hud .next-goal { margin-right: auto; max-width: 260px; padding: 7px 12px; text-align: left; display: grid; }
+.next-goal small { font-size: 0.68rem; font-weight: 800; color: var(--teal); text-transform: uppercase; }
+.next-goal span { font-size: 0.82rem; font-weight: 800; }
+.next-goal.done { border-color: #e3a020; background: #ffedb0; }
+.level-up { position: absolute; left: 50%; top: 176px; translate: -50% 0; z-index: 2; width: min(320px, calc(100% - 24px)); padding: 14px; text-align: center; display: grid; gap: 8px; justify-items: center; border-color: #f5bd45; }
+.level-up strong { font-size: 1.5rem; color: var(--teal); }
+.level-up ul { list-style: none; font-size: 0.85rem; font-weight: 700; }
+.toast { z-index: 3; }
+
+/* Computador: painel encostado à direita, com a vila visível. */
+@media (min-width: 761px) {
+  .drawer { left: auto; right: 14px; top: 76px; bottom: 112px; translate: none; width: 380px; max-height: none; }
+  .camera-controls { right: auto; left: 14px; }
+}
+@media (max-width: 760px) {
+  .toolbar { width: calc(100% - 16px); gap: 4px; padding: 6px; }
+  .toolbar button { flex: 1; min-width: 0; font-size: 0.66rem; padding-inline: 2px; }
+  #hud .next-goal { display: none; }
+  .drawer { z-index: 1; bottom: 100px; max-height: 55vh; }
+}
