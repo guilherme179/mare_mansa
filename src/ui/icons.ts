@@ -1,7 +1,13 @@
 const svg = (body: string): string =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
+/** Moeda colorida: a do preço e a que voa até o contador. */
+export const COIN =
+  '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f5bd45" stroke="#a8700f" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="#ffd97a"/></svg>';
+
 export const ICONS = {
+  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>'),
   build: svg('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
   inventory: svg('<path d="M4 8h16l-1 12H5z"/><path d="M8 8V6a4 4 0 018 0v2"/><path d="M9 13h6"/>'),
   market: svg('<path d="M4 10l2-6h12l2 6"/><path d="M4 10a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0 2.7 2.7 0 005.3 0"/><path d="M5 13v7h14v-7"/>'),

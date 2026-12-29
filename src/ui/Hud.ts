@@ -12,6 +12,7 @@ import { unlocksAt } from '../gameplay/unlocks';
 import { mountCoinCounter } from './CoinCounter';
 import { mountFishingView, type FishingPort } from './FishingView';
 import { formatDuration } from './format';
+import { mountGuide } from './Guide';
 import { ICONS } from './icons';
 import { buildingName, buildingPanel, PANELS, placePanel, type Panel } from './panels/index';
 
@@ -90,14 +91,24 @@ export function mountHud(
   }
   const coinCounter = mountCoinCounter(root);
   const drawer = el<HTMLElement>(root, '#drawer');
+  const guide = mountGuide(root, {
+    start: () => game.startTutorial(),
+    finish: () => {
+      game.finishTutorial();
+      toast('Você ganhou minhocas! Com elas, o peixe morde mais rápido.');
+    },
+  });
   let open: Panel | null = null;
   let tab = '';
+  /** Painel e aba na tela, para voltar ao topo da lista só quando eles mudam. */
+  let shown = '';
   let placing: string | null = null;
 
   const setPlacing = (buildingId: string | null): void => {
     placing = buildingId;
     el<HTMLElement>(root, '.placing').hidden = !buildingId;
     view.setPlacing(!!buildingId);
+    guide.highlight();
   };
 
   const context = () => {
@@ -107,10 +118,15 @@ export function mountHud(
 
   const renderDrawer = (): void => {
     drawer.hidden = !open;
+    if (!open) shown = '';
     for (const button of root.querySelectorAll<HTMLButtonElement>('[data-panel]')) {
       button.setAttribute('aria-expanded', String(button.dataset.panel === open?.id));
     }
-    if (!open) return;
+    if (!open) {
+      // Sem o painel, o destaque volta para a barra.
+      el(drawer, 'ul').innerHTML = el(drawer, '.tabs').innerHTML = '';
+      return guide.highlight();
+    }
     const data = context();
     const current = open.tabs.find((t) => t.id === tab) ?? open.tabs[0]!;
     el(drawer, '.tabs').innerHTML =
@@ -121,7 +137,11 @@ export function mountHud(
         : '';
     el(drawer, 'h2').textContent = open.id.startsWith('lot:') ? buildingName(data.save, open.id.slice(4)) : open.label;
     el(drawer, 'p').textContent = current.notice(data);
-    el(drawer, 'ul').innerHTML = current.render(data);
+    const list = el(drawer, 'ul');
+    list.innerHTML = current.render(data);
+    if (shown !== `${open.id}/${current.id}`) list.scrollTop = 0;
+    shown = `${open.id}/${current.id}`;
+    guide.highlight();
   };
 
   const openPanel = (panel: Panel | null): void => {
@@ -361,6 +381,7 @@ export function mountHud(
     bar.setAttribute('aria-valuemax', String(info.xpForNext));
     bar.setAttribute('aria-valuenow', String(info.xpIntoLevel));
     renderDrawer();
+    guide.render(save);
     renderAlerts();
   });
 

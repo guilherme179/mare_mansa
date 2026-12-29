@@ -27,6 +27,7 @@ main.ts ─► app/Game (composição)
 - Terrenos em `config/world.ts` (`lots`); `entities/Lots` desenha cada um e oferece volumes de clique, lidos por `SceneRenderer.pick`.
 - Balanceamento de produção em `config/production.ts`; receitas em `data/recipes.ts`.
 - Um save ilegível é copiado para `mare-mansa:save:backup` antes de ser substituído.
+- `gameplay/tutorial.ts`: o passo atual é derivado do progresso; o save só guarda se o tutorial é novo, está em andamento ou acabou. `ui/Guide` mostra a fala e destaca onde tocar.
 - `gameplay/upgrades.ts`, `goals.ts` e `unlocks.ts`: melhorias, enfeites, metas e o que cada nível libera, a partir dos catálogos em `data/`.
 - A interface dos painéis fica em `ui/panels/`, um arquivo por botão da barra.
 - `audio/Sound.ts`: a música é sintetizada com Web Audio; mar, gaivotas e efeitos são gravações CC0 em `public/sounds`. `app/soundEvents.ts` liga mudanças do save e da pesca aos efeitos.

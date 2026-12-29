@@ -1,7 +1,7 @@
 import type { SaveData } from '../../shared/save';
 import { Sound } from '../audio/Sound';
 import { CAMERA } from '../config/camera';
-import { INITIAL_SAVE, SAVE_KEY } from '../config/game';
+import { INITIAL_SAVE, SAVE_KEY, TUTORIAL } from '../config/game';
 import { Store } from '../core/Store';
 import { remainingMs } from '../gameplay/expedition';
 import { canDeliver } from '../gameplay/orders';
@@ -50,6 +50,7 @@ export async function startGame(
     village.residents.setAlerts(
       store.get().orders.filter((o) => canDeliver(store.get(), o, now)).map((o) => o.customerId),
     );
+    village.residents.station(TUTORIAL.guide.resident, store.get().tutorial === 'done' ? null : TUTORIAL.guide.node);
     firstSync = false;
   };
   store.subscribe(sync);

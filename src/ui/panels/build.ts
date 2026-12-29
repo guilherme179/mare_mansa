@@ -3,13 +3,10 @@ import { DECORATIONS } from '../../data/decorations';
 import { UPGRADES } from '../../data/upgrades';
 import { canBuild, findBuilding } from '../../gameplay/construction';
 import { upgradeLevel } from '../../gameplay/upgrades';
+import { buildingIcon } from '../buildingIcon';
 import { formatDuration } from '../format';
-import { action, card, countdown, type PanelContext, type ToolbarPanel } from './common';
-
-const buy = (name: string, id: string, cost: number, minLevel: number, { save, level }: PanelContext): string =>
-  level < minLevel
-    ? `<small>Nível ${minLevel}</small>`
-    : action(name, `${cost} moedas`, id, 1, save.player.coins < cost);
+import { ICONS } from '../icons';
+import { action, buy, card, coins, countdown, locked, type PanelContext, type ToolbarPanel } from './common';
 
 function buildings(context: PanelContext): string {
   const { save, level, now } = context;
@@ -18,17 +15,22 @@ function buildings(context: PanelContext): string {
     if (placed) {
       const busy = placed.readyAt > now;
       return card({
+        art: buildingIcon(b.id),
         title: b.name,
         detail: busy ? 'Em obras.' : b.description,
         side: busy ? countdown(placed.readyAt, now) : action('open', 'Abrir', placed.lotId),
       });
     }
-    const locked = level < b.minLevel;
+    const tooEarly = level < b.minLevel;
+    const short = tooEarly ? 0 : Math.max(0, b.cost - save.player.coins);
     return card({
+      art: buildingIcon(b.id),
       title: b.name,
-      detail: `${b.description}<br>Custa ${b.cost} moedas e leva ${formatDuration(b.buildSeconds * 1000)} min`,
-      side: locked ? `<small>Nível ${b.minLevel}</small>` : action('place', 'Construir', b.id, 1, !!canBuild(save, b.id)),
-      muted: locked,
+      detail: `${b.description}<span class="facts"><b>${coins(b.cost)}</b><b>${ICONS.clock}${formatDuration(b.buildSeconds * 1000)}<span class="sr"> minutos de obra</span></b></span>${
+        short ? `<b class="missing">Faltam ${short.toLocaleString('pt-BR')} moedas</b>` : ''
+      }`,
+      side: tooEarly ? locked(b.minLevel) : action('place', 'Construir', b.id, 1, !!canBuild(save, b.id)),
+      muted: tooEarly,
     });
   }).join('');
 }

@@ -23,6 +23,7 @@ Feito: melhorias de vara, molinete, motor e porão; enfeites; álbum com oito es
 - [x] Som: mar, gaivotas e efeitos gravados (CC0), música gerada por código, com botões para desligar.
 - [x] Renda passiva: Casa de Pescador, Viveiro de Ostras e Pousada, com cofre limitado.
 - [x] Peixe em destaque na captura (espécie nova, recorde de peso, estrelas) e moedas voando até o contador.
+- [x] Tutorial com o Seu Nico: pescar, vender e erguer o Mercado.
 - [ ] Balancear a renda passiva jogando.
 - [ ] Expansão de território comprável.
 - [ ] Melhorias das construções.

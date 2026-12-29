@@ -1,7 +1,4 @@
-import { ICONS } from './icons';
-
-const COIN =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f5bd45" stroke="#a8700f" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="#ffd97a"/></svg>';
+import { COIN, ICONS } from './icons';
 
 const FLIGHT = { minCoins: 3, maxCoins: 14, duration: 650, stagger: 45, count: 600 } as const;
 

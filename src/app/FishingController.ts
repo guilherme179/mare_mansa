@@ -6,6 +6,7 @@ import { pickSpecies, receiveCatch, type Catch, type Random } from '../gameplay/
 import { castLine, catchOf, stepFishing, type FishingState } from '../gameplay/fishing';
 import { activeBait, consumeBait } from '../gameplay/shop';
 import { levelFromXp } from '../gameplay/progression';
+import { tutorialBarBonus } from '../gameplay/tutorial';
 import { upgradeBonus } from '../gameplay/upgrades';
 import type { IsoCameraController } from '../render/IsoCameraController';
 
@@ -48,7 +49,7 @@ export class FishingController {
     const level = levelFromXp(save.player.totalXp).level;
     const bait = activeBait(save);
     this.current = castLine(pickSpecies(level, this.random, bait?.rareBoost), this.random, level, {
-      barBonus: upgradeBonus(save, 'rod') + (bait?.barBonus ?? 0),
+      barBonus: upgradeBonus(save, 'rod') + (bait?.barBonus ?? 0) + tutorialBarBonus(save),
       gainBonus: upgradeBonus(save, 'reel'),
       biteFactor: bait?.biteFactor,
     });

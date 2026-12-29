@@ -8,6 +8,12 @@ import './ui/styles.css';
 const boot = document.getElementById('boot')!;
 
 async function createRepository() {
+  // `?novo` (só em desenvolvimento) começa sempre do zero, para ver o tutorial.
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('novo')) {
+    const fresh = new LocalStorageSaveRepository(`${SAVE_KEY}:novo`);
+    await fresh.save(INITIAL_SAVE);
+    return fresh;
+  }
   // `?teste` (só em desenvolvimento) não toca no progresso real.
   if (!import.meta.env.DEV || !new URLSearchParams(location.search).has('teste')) {
     return new LocalStorageSaveRepository(SAVE_KEY);

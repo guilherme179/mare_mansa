@@ -16,6 +16,8 @@ const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch({
   channel: process.env.SMOKE_BROWSER ?? 'msedge',
   args: ['--enable-gpu', '--ignore-gpu-blocklist'],
+  // Sem isto o navegador do teste esconde as barras de rolagem e um vazamento passa despercebido.
+  ignoreDefaultArgs: ['--hide-scrollbars'],
 });
 
 let failed = false;
@@ -59,6 +61,16 @@ try {
       return { gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '?', ...window.__mare.renderer.stats };
     });
     return `${info.drawCalls} draw calls, ${info.triangles} triângulos, GPU: ${info.gpu}`;
+  });
+
+  const guideText = () => page.locator('.guide p').textContent();
+  const target = () => page.evaluate(() => document.querySelector('.guide-target')?.textContent.trim() ?? null);
+
+  await step('Seu Nico recebe quem chega', async () => {
+    assert.match(await guideText(), /Eu sou o Nico/);
+    await page.getByRole('button', { name: 'Vamos lá!' }).click();
+    assert.match(await guideText(), /boia afundar/);
+    assert.match(await target(), /^Pescar/);
   });
 
   await step('quadros por segundo', async () => {
@@ -155,7 +167,9 @@ try {
 
   await step('pesca ativa de ponta a ponta', async () => {
     await page.getByRole('button', { name: /^Pescar/ }).click();
+    assert.equal(await target(), 'Lançar');
     await page.getByRole('button', { name: 'Lançar', exact: true }).click();
+    assert.ok(await page.locator('.guide').isHidden(), 'guia por cima da pesca');
     let held = false;
     const shots = new Set();
     const deadline = Date.now() + 90_000;
@@ -188,6 +202,8 @@ try {
     await page.setViewportSize({ width: 1440, height: 900 });
     const text = await page.locator('.fishing .status').textContent();
     await page.getByRole('button', { name: 'Guardar a vara' }).click();
+    assert.match(await guideText(), /venda/);
+    assert.match(await target(), /^Mercado/);
     return text;
   });
 
@@ -195,6 +211,7 @@ try {
     const before = await coins();
     await page.getByRole('button', { name: /^Mercado/ }).click();
     await shot('08-mercado');
+    assert.match(await target(), /^Tudo/);
     await page.getByRole('button', { name: /^Tudo/ }).first().click();
     assert.ok((await page.locator('.flying-coin').count()) >= 3, 'moedas não voaram');
     await page.waitForTimeout(350);
@@ -258,8 +275,33 @@ try {
     assert.ok(!overflow, 'HUD sai da tela');
   });
 
+  await step('lista rola por dentro do painel', async () => {
+    await page.setViewportSize({ width: 1440, height: 700 });
+    const drawer = page.locator('#drawer');
+    const list = drawer.locator('ul');
+    await page.locator('.toolbar [data-panel="build"]').click();
+    const sizes = await page.evaluate(() => {
+      const box = document.querySelector('#drawer');
+      const ul = box.querySelector('ul');
+      const [a, b] = [box, ul].map((e) => e.getBoundingClientRect());
+      return { boxOver: box.scrollHeight - box.clientHeight, listOver: ul.scrollHeight - ul.clientHeight, inside: b.right <= a.right && b.bottom <= a.bottom };
+    });
+    assert.ok(sizes.listOver > 50, 'a lista deveria precisar rolar');
+    assert.ok(sizes.boxOver <= 0 && sizes.inside, 'a rolagem vaza do painel');
+    const title = await drawer.locator('h2').boundingBox();
+    await list.evaluate((ul) => (ul.scrollTop = 80));
+    // Qualquer mudança no save redesenha o painel; a lista não pode pular.
+    await page.evaluate(() => window.__mare.store.update((save) => ({ ...save })));
+    assert.equal(await list.evaluate((ul) => ul.scrollTop), 80);
+    assert.deepEqual(await drawer.locator('h2').boundingBox(), title, 'o título rolou junto');
+    await shot('34-painel-rolagem');
+    await drawer.getByRole('tab', { name: 'Enfeites' }).click();
+    assert.equal(await list.evaluate((ul) => ul.scrollTop), 0);
+    await page.getByRole('button', { name: 'Fechar' }).click();
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
   // ---------- Fase 3, na vila de teste (save separado) ----------
-  part = '2';
   const ready = () => page.waitForFunction(() => window.__mare?.renderer.stats.frames > 5);
   const state = () => page.evaluate(() => window.__mare.store.get());
   const tapLot = async (lotId) => {
@@ -285,11 +327,49 @@ try {
     await settle();
   };
 
+  await step('tutorial até o fim, no celular', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.match(await target(), /^Construções/);
+    await page.getByRole('button', { name: /^Construções/ }).click();
+    assert.equal(await target(), 'Construir');
+    // O aviso de nível tem prioridade; depois dele, o guia volta.
+    const levelUp = page.getByRole('button', { name: 'Continuar' });
+    if (await levelUp.isVisible()) {
+      assert.ok(await page.locator('.guide').isHidden(), 'guia por baixo do aviso de nível');
+      await levelUp.click();
+    }
+    await settle();
+    await shot('32-tutorial-celular');
+    const [guide, drawer] = await Promise.all(['.guide', '#drawer'].map((s) => page.locator(s).boundingBox()));
+    assert.ok(guide.y + guide.height <= drawer.y, 'guia por cima do painel');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.locator('.card', { hasText: 'Mercado' }).getByRole('button', { name: 'Construir' }).click();
+    assert.ok(await page.locator('.guide').isHidden(), 'guia por cima da escolha do terreno');
+    await tapLot('centro');
+    assert.match(await guideText(), /A obra começou/);
+    await page.getByRole('button', { name: 'Centralizar a vila' }).click();
+    await settle();
+    await shot('33-tutorial-fim');
+    await page.getByRole('button', { name: 'Valeu, Nico!' }).click();
+    assert.ok(await page.locator('.guide').isHidden());
+    const save = await state();
+    assert.equal(save.tutorial, 'done');
+    assert.equal(save.baits.minhoca, 5);
+    await page.reload();
+    await ready();
+    assert.ok(await page.locator('.guide').isHidden(), 'tutorial voltou');
+  });
+
+  part = '2';
   await page.setViewportSize({ width: 1440, height: 900 });
+  const realSave = () => page.evaluate(() => localStorage.getItem('mare-mansa:save'));
+  let realBefore;
 
   await step('erguer as quatro construções clicando nos terrenos', async () => {
     await page.goto(`${url}?teste`);
     await ready();
+    realBefore = await realSave();
+    assert.ok(realBefore);
     const plan = [['Mercado', 'leste'], ['Armazém', 'oeste'], ['Peixaria', 'centro'], ['Defumador', 'fundos']];
     for (const [index, [name, lot]] of plan.entries()) {
       await page.getByRole('button', { name: /^Construções/ }).click();
@@ -540,8 +620,7 @@ try {
   });
 
   await step('vila de teste não altera o save real', async () => {
-    const real = await page.evaluate(() => JSON.parse(localStorage.getItem('mare-mansa:save')));
-    assert.equal(real.buildings.length, 0);
+    assert.equal(await realSave(), realBefore);
   });
 
   part = only ?? part;

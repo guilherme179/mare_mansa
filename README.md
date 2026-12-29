@@ -5,6 +5,8 @@ Estado atual: **Fase 3, produção** do [roadmap](docs/ROADMAP.md): pesca, exped
 
 Para experimentar a produção sem horas de pesca, abra `http://localhost:5173/?teste` (só no `npm run dev`): uma vila rica, com save separado do seu.
 
+Para ver o tutorial, abra `http://localhost:5173/?novo` (só no `npm run dev`): um jogo que recomeça do zero a cada recarga, também separado do seu.
+
 Para ganhar moedas no seu próprio save, abra `http://localhost:5173/?moedas=5000` (também só no `npm run dev`).
 
 ## Requisitos

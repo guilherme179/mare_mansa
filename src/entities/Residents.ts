@@ -42,6 +42,8 @@ export interface ResidentsEntity extends Entity {
   setBuilt(buildingIds: readonly string[]): void;
   /** Para o morador e o vira para a câmera; false se ele já estava conversando. */
   greet(id: string): boolean;
+  /** Deixa o morador parado em um ponto, virado para a câmera; null o libera para andar. */
+  station(id: string, node: NodeId | null): void;
   readonly pickables: Object3D[];
 }
 
@@ -66,7 +68,7 @@ export function createResidents(): ResidentsEntity {
     group.add(person.root);
     const from = HOMES[resident.id]!;
     const to = neighbours(from)[0]!;
-    return { ...person, id: resident.id, hit, alert, from, to, t: random(), wait: 0, phase: random() * 6, greeting: false };
+    return { ...person, id: resident.id, hit, alert, from, to, t: random(), wait: 0, phase: random() * 6, greeting: false, stationed: false };
   });
 
   return {
@@ -90,6 +92,16 @@ export function createResidents(): ResidentsEntity {
       person.wait = 4;
       person.greeting = true;
       return true;
+    },
+    station(id, node) {
+      const person = people.find((p) => p.id === id);
+      if (!person || person.stationed === !!node) return;
+      person.stationed = person.greeting = !!node;
+      person.wait = node ? Infinity : 0;
+      if (!node) return;
+      person.from = node;
+      person.to = neighbours(node)[0]!;
+      person.t = 0;
     },
     update: (dt, time) => {
       for (const p of people) {

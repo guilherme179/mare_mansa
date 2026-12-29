@@ -1,7 +1,7 @@
 import type { SaveData } from '../../../shared/save';
 import { parseItem } from '../../gameplay/items';
 import { formatDuration } from '../format';
-import type { IconName } from '../icons';
+import { COIN, ICONS, type IconName } from '../icons';
 
 export interface PanelContext {
   save: SaveData;
@@ -48,6 +48,15 @@ export const card = ({ title, detail = '', side = '', art = '', progress, muted 
 
 export const action = (name: string, label: string, arg = '', quantity = 1, disabled = false): string =>
   `<button type="button" class="action" data-action="${name}" data-arg="${arg}" data-quantity="${quantity}"${disabled ? ' disabled' : ''}>${label}</button>`;
+
+/** Preço com a moeda; o leitor de tela ouve a palavra. */
+export const coins = (amount: number): string => `${COIN}${amount.toLocaleString('pt-BR')}<span class="sr"> moedas</span>`;
+
+export const locked = (minLevel: number): string => `<small class="lock">${ICONS.lock}Nível ${minLevel}</small>`;
+
+/** Botão de compra: mostra o preço, ou o nível que falta. */
+export const buy = (name: string, id: string, cost: number, minLevel: number, { save, level }: PanelContext): string =>
+  level < minLevel ? locked(minLevel) : action(name, coins(cost), id, 1, save.player.coins < cost);
 
 /** Contagem regressiva atualizada pela HUD sem recriar o painel. */
 export const countdown = (until: number, now: number): string => `<b data-until="${until}">${formatDuration(until - now)}</b>`;

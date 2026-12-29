@@ -6,10 +6,7 @@ import { DISH_BONUS, dishOfDay, dishPrice } from '../../gameplay/restaurant';
 import { activeBait } from '../../gameplay/shop';
 import { upgradeLevel } from '../../gameplay/upgrades';
 import { fishIcon } from '../fishIcon';
-import { action, card, countdown, stock, type Panel, type PanelContext } from './common';
-
-const price = (name: string, id: string, cost: number, minLevel: number, { save, level }: PanelContext): string =>
-  level < minLevel ? `<small>Nível ${minLevel}</small>` : action(name, `${cost} moedas`, id, 1, save.player.coins < cost);
+import { action, buy, card, countdown, stock, type Panel, type PanelContext } from './common';
 
 function gear(id: UpgradeId, names: readonly string[]) {
   return (context: PanelContext): string => {
@@ -24,7 +21,7 @@ function gear(id: UpgradeId, names: readonly string[]) {
             : i < owned
               ? '<small>Já foi sua</small>'
               : i === owned + 1
-                ? price('upgrade', id, tier!.cost, tier!.minLevel, context)
+                ? buy('upgrade', id, tier!.cost, tier!.minLevel, context)
                 : '<small>Compre a anterior</small>';
         return card({ title: name, detail: i === 0 ? 'A que você ganhou no começo' : upgrade.effect, side, muted: i > owned + 1 });
       })
@@ -37,7 +34,7 @@ const baits = (context: PanelContext): string =>
     card({
       title: b.name,
       detail: `${b.effect}<br>Pacote com ${b.pack}, você tem ${context.save.baits[b.id] ?? 0}`,
-      side: price('bait', b.id, b.cost, b.minLevel, context),
+      side: buy('bait', b.id, b.cost, b.minLevel, context),
       muted: context.level < b.minLevel,
     }),
   ).join('');

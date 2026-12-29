@@ -1,5 +1,6 @@
 import { EXPEDITIONS } from '../config/fishing';
-import { SAVE_VERSION, type Expedition, type Order, type PlacedBuilding, type SaveData } from '../../shared/save';
+import { INITIAL_SAVE } from '../config/game';
+import { SAVE_VERSION, type Expedition, type Order, type PlacedBuilding, type SaveData, type TutorialStatus } from '../../shared/save';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isCount = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v) && v >= 0;
@@ -26,6 +27,8 @@ const isOrder = (v: unknown): v is Order =>
   Array.isArray(v.lines) &&
   v.lines.every((l) => isRecord(l) && typeof l.speciesId === 'string' && typeof l.form === 'string' && isCount(l.quantity));
 
+const TUTORIAL_STATUS: readonly unknown[] = ['new', 'active', 'done'] satisfies TutorialStatus[];
+
 /** Converte um save armazenado para a versão atual; null se for irrecuperável. */
 export function migrateSave(raw: unknown): SaveData | null {
   if (!isRecord(raw) || !isRecord(raw.player) || !isRecord(raw.inventory) || !Array.isArray(raw.buildings)) return null;
@@ -47,7 +50,14 @@ export function migrateSave(raw: unknown): SaveData | null {
     };
   }
   // v4 não tinha iscas.
-  if (data.version === 4) data = { ...data, version: SAVE_VERSION, baits: {}, activeBait: null };
+  if (data.version === 4) data = { ...data, version: 5, baits: {}, activeBait: null };
+  // v5 não tinha tutorial: só quem nunca jogou passa por ele.
+  if (data.version === 5) {
+    const played = data.buildings instanceof Array && data.buildings.length > 0;
+    const caught = isRecord(data.stats) && Number(data.stats.caught) > 0;
+    const experienced = Number(raw.player.totalXp) > INITIAL_SAVE.player.totalXp;
+    data = { ...data, version: SAVE_VERSION, tutorial: played || caught || experienced ? 'done' : 'new' };
+  }
   const { coins, gems, totalXp } = raw.player;
   if (data.version !== SAVE_VERSION || !isCount(coins) || !isCount(totalXp) || !isRecord(data.discovered)) return null;
   return {
@@ -65,5 +75,6 @@ export function migrateSave(raw: unknown): SaveData | null {
     baits: isRecord(data.baits) ? counts(data.baits) : {},
     activeBait: typeof data.activeBait === 'string' ? data.activeBait : null,
     stats: { caught: 0, sold: 0, orders: 0, expeditions: 0, produced: 0, ...(isRecord(data.stats) ? counts(data.stats) : {}) },
+    tutorial: TUTORIAL_STATUS.includes(data.tutorial) ? (data.tutorial as TutorialStatus) : 'done',
   };
 }
