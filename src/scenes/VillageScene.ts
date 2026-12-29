@@ -17,7 +17,7 @@ import { createProps } from '../entities/Props';
 import { createSeagulls } from '../entities/Seagulls';
 import { createStall } from '../entities/Stall';
 import { createTerrain } from '../render/environment/Terrain';
-import { createVegetation } from '../render/environment/Vegetation';
+import { createVegetation, type VegetationEntity } from '../render/environment/Vegetation';
 import { createWater } from '../render/environment/Water';
 import { terrainHeight } from '../world/terrain';
 
@@ -36,7 +36,8 @@ export interface VillageScene extends Entity {
   places: PlacesEntity;
   residents: ResidentsEntity;
   garden: GardenEntity;
-  setGrassDensity(density: number): void;
+  setGrassDensity: VegetationEntity['setGrassDensity'];
+  clearGrass: VegetationEntity['clearGrass'];
 }
 
 export function createVillageScene(): VillageScene {
@@ -80,6 +81,7 @@ export function createVillageScene(): VillageScene {
     residents,
     garden,
     setGrassDensity: vegetation.setGrassDensity,
+    clearGrass: vegetation.clearGrass,
     object: root,
     update: (dt, time) => {
       for (const entity of entities) entity.update?.(dt, time);

@@ -17,7 +17,7 @@ const LIME = 0xe6f74f;
 const ROOT = 0xcf935c;
 
 /** Folha pontuda deitada no eixo x, com a face para cima. Cada trecho gasta 4 triângulos. */
-function leaf(length: number, width: number, rise: number, drop: number, segments = 1): BufferGeometry {
+export function leaf(length: number, width: number, rise: number, drop: number, segments = 1): BufferGeometry {
   const position: number[] = [];
   const index: number[] = [];
   if (segments === 1) {

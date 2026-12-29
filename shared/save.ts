@@ -2,7 +2,7 @@
  * Contrato de persistência compartilhado entre o frontend e a futura API Node.js.
  * Mantenha este arquivo livre de dependências de DOM, Three.js ou Node.
  */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export interface PlayerProgress {
   coins: number;
@@ -76,6 +76,15 @@ export interface Stats {
   cooked: number;
 }
 
+/** Um enfeite no plano da vila. */
+export interface PlacedDecoration {
+  id: string;
+  u: number;
+  v: number;
+  /** Em radianos. */
+  rotation: number;
+}
+
 /** Um canteiro da horta. */
 export interface Plot {
   cropId: string | null;
@@ -105,7 +114,8 @@ export interface SaveData {
   orderSerial: number;
   /** melhoria -> nível comprado */
   upgrades: Record<string, number>;
-  decorations: string[];
+  /** Pode haver vários do mesmo tipo. */
+  decorations: PlacedDecoration[];
   claimedGoals: string[];
   /** isca -> unidades */
   baits: Record<string, number>;

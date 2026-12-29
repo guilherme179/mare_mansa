@@ -1,5 +1,4 @@
 import type { SaveData } from '../../shared/save';
-import { DECORATIONS } from '../data/decorations';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import { addCoins } from './economy';
 import { levelFromXp } from './progression';
@@ -18,11 +17,4 @@ export function buyUpgrade(save: SaveData, id: string): SaveData {
   const tier = upgrade.tiers[owned];
   if (!tier || levelFromXp(save.player.totalXp).level < tier.minLevel || save.player.coins < tier.cost) return save;
   return { ...addCoins(save, -tier.cost), upgrades: { ...save.upgrades, [id]: owned + 1 } };
-}
-
-export function buyDecoration(save: SaveData, id: string): SaveData {
-  const decoration = DECORATIONS.find((d) => d.id === id);
-  if (!decoration || save.decorations.includes(id)) return save;
-  if (levelFromXp(save.player.totalXp).level < decoration.minLevel || save.player.coins < decoration.cost) return save;
-  return { ...addCoins(save, -decoration.cost), decorations: [...save.decorations, id] };
 }

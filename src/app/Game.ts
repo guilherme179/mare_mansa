@@ -4,6 +4,7 @@ import { CAMERA } from '../config/camera';
 import { INITIAL_SAVE, SAVE_KEY, TUTORIAL } from '../config/game';
 import { QUALITY } from '../config/render';
 import { Store } from '../core/Store';
+import { feetOf } from '../gameplay/decorating';
 import { remainingMs } from '../gameplay/expedition';
 import { canDeliver } from '../gameplay/orders';
 import { QualityMonitor, type QualityLevel } from '../render/quality';
@@ -14,6 +15,7 @@ import { LocalStorageSaveRepository } from '../services/LocalStorageSaveReposito
 import type { SaveRepository } from '../services/SaveRepository';
 import { mountHud } from '../ui/Hud';
 import { createActions } from './actions';
+import { DecoratingController } from './DecoratingController';
 import { FishingController } from './FishingController';
 import { lotViews } from './lotViews';
 import { plotViews } from './plotViews';
@@ -29,6 +31,7 @@ export async function startGame(
   renderer: SceneRenderer;
   store: Store<SaveData>;
   fishing: FishingController;
+  decorating: DecoratingController;
   village: ReturnType<typeof createVillageScene>;
   sound: Sound;
 }> {
@@ -55,15 +58,22 @@ export async function startGame(
   renderer.onFrame((dt) => fishing.update(dt));
 
   const actions = createActions(store);
+  const decorating = new DecoratingController(store, village.decorations, renderer);
 
   // Cena e pedidos acompanham o save e a passagem do tempo (obras, produção, expedição).
   let firstSync = true;
+  let decorated: SaveData['decorations'] = [];
   const sync = (): void => {
     const now = Date.now();
     village.boat.setAway(remainingMs(store.get(), now) > 0, firstSync);
     village.lots.sync(lotViews(store.get(), now));
     village.garden.sync(plotViews(store.get(), now));
-    village.decorations.sync(store.get().decorations);
+    const { decorations } = store.get();
+    if (decorations !== decorated) {
+      village.decorations.sync(decorations);
+      village.clearGrass(decorations.flatMap((d) => feetOf(d.id, d)));
+      decorated = decorations;
+    }
     village.residents.setBuilt(store.get().buildings.filter((b) => now >= b.readyAt).map((b) => b.buildingId));
     village.residents.setAlerts(
       store.get().orders.filter((o) => canDeliver(store.get(), o, now)).map((o) => o.customerId),
@@ -78,7 +88,7 @@ export async function startGame(
   }, 500);
 
   const step = CAMERA.zoom.buttonStep;
-  const ui = mountHud(hud, store, fishing, actions, {
+  const ui = mountHud(hud, store, fishing, decorating, actions, {
     toggleSound: (channel) => sound.toggle(channel),
     soundOn: (channel) => sound.isOn(channel),
     click: () => sound.play('click'),
@@ -99,19 +109,21 @@ export async function startGame(
     },
   });
   renderer.controls.onTap = (px, py) => {
+    if (decorating.state) return decorating.tap(px, py);
     // Gente primeiro: os moradores passam na frente das construções.
     const resident = renderer.pick(px, py, village.residents.pickables)?.userData.residentId as string | undefined;
     // Um segundo toque atravessa quem já está conversando e alcança o que está atrás.
     if (resident && village.residents.greet(resident)) return ui.tapResident(resident);
-    const place = renderer.pick(px, py, village.places.pickables)?.userData.placeId as string | undefined;
-    if (place) return ui.tapPlace(place);
     const plot = renderer.pick(px, py, village.garden.pickables)?.userData.plot as number | undefined;
     if (plot !== undefined) return ui.tapPlot(plot);
-    const lotId = renderer.pick(px, py, village.lots.pickables)?.userData.lotId as string | undefined;
-    if (lotId) ui.tapLot(lotId);
+    // Entre prédios e enfeites, vale o que está na frente.
+    const { placeId, lotId, decoration } = renderer.pick(px, py, [...village.places.pickables, ...village.lots.pickables, ...village.decorations.pickables])?.userData ?? {};
+    if (placeId) ui.tapPlace(placeId as string);
+    else if (lotId) ui.tapLot(lotId as string);
+    else if (decoration !== undefined) ui.tapDecoration(decoration as number);
   };
   actions.refreshOrders();
   store.subscribe((save) => void saves.save(save));
   renderer.start();
-  return { renderer, store, fishing, village, sound };
+  return { renderer, store, fishing, decorating, village, sound };
 }

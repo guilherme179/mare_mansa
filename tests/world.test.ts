@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { OLD_SPOTS } from '../src/config/decorations';
 import { EDGES, NODES, PLACES } from '../src/config/village';
 import { LAYOUT } from '../src/config/world';
 import { gardenDistance, terrainHeight } from '../src/world/terrain';
@@ -56,7 +57,7 @@ describe('terreno e ondas', () => {
       }
     }
     const free: (readonly [number, number, number])[] = [
-      ...Object.values(LAYOUT.decorations).map((d) => [d.u, d.v, 0.6] as const),
+      ...Object.values(OLD_SPOTS).map((d) => [d.u, d.v, 0.6] as const),
       ...[...LAYOUT.roundTrees, ...LAYOUT.pines, ...LAYOUT.bushes, ...LAYOUT.rocks].map(([u, v]) => [u, v, 0.6] as const),
       ...[...LAYOUT.crates, ...LAYOUT.barrels, ...LAYOUT.lanterns].map(([u, v]) => [u, v, 0.3] as const),
       [dock.u + dock.width / 2, dock.startV, 0.5],
@@ -87,7 +88,7 @@ describe('terreno e ondas', () => {
           expect(Math.hypot(x, z), `${from} a ${to}, perto de ${h.u},${h.v}`).toBeGreaterThan(0.3);
         }
         for (const [tu, tv] of [...LAYOUT.roundTrees, ...LAYOUT.pines, ...LAYOUT.bushes]) expect(Math.hypot(u - tu, v - tv), `${from} a ${to}`).toBeGreaterThan(0.7);
-        for (const d of Object.values(LAYOUT.decorations)) expect(Math.hypot(u - d.u, v - d.v), `${from} a ${to}`).toBeGreaterThan(0.5);
+        for (const d of Object.values(OLD_SPOTS)) expect(Math.hypot(u - d.u, v - d.v), `${from} a ${to}`).toBeGreaterThan(0.5);
       }
     }
   });

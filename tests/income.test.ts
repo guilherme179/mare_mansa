@@ -25,9 +25,11 @@ describe('renda passiva', () => {
     expect(migrateSave(JSON.parse(JSON.stringify(first.save)))!.buildings[0]!.collectedAt).toBe(3 * HOUR);
   });
 
-  it('enfeites atraem mais turistas para a pousada', () => {
-    const save = { ...village('inn'), decorations: ['a', 'b'] };
-    expect(incomeState(save, placed('inn'), 2 * HOUR)!.perHour).toBe(130);
+  it('enfeites variados atraem turistas para a pousada; repetidos, não', () => {
+    const perHour = (ids: string[]) => incomeState({ ...village('inn'), decorations: ids.map((id) => ({ id, u: 0, v: 0, rotation: 0 })) }, placed('inn'), 2 * HOUR)!.perHour;
+    expect(perHour(['a', 'b'])).toBe(130);
+    expect(perHour(['a', 'b', 'b', 'b'])).toBe(130);
+    expect(perHour([...'abcdefghijklmn'])).toBe(290);
   });
 
   it('construção de produção não gera renda', () => {

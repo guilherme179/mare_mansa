@@ -1,6 +1,7 @@
 import type { PlacedBuilding, SaveData } from '../../shared/save';
 import { BUILDINGS } from '../data/buildings';
 import { EXTRA_INCOME_HOURS, INCOME_FACTOR } from '../config/buildingLevels';
+import { decorationKinds } from './decorating';
 import { addCoins } from './economy';
 import { atLevel, levelOf } from './renovation';
 
@@ -18,7 +19,7 @@ export interface IncomeState {
 export function incomeRule(save: SaveData, buildingId: string, level: number): { perHour: number; hoursCap: number } | null {
   const rule = BUILDINGS.find((b) => b.id === buildingId)?.income;
   if (!rule) return null;
-  const base = rule.perHour + (rule.perDecoration ?? 0) * save.decorations.length;
+  const base = rule.perHour + (rule.perDecoration ?? 0) * Math.min(rule.maxDecorations ?? Infinity, decorationKinds(save));
   return { perHour: Math.round(base * atLevel(INCOME_FACTOR, level)), hoursCap: rule.hoursCap + atLevel(EXTRA_INCOME_HOURS, level) };
 }
 

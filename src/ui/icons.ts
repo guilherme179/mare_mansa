@@ -25,6 +25,9 @@ export const ICONS = {
   home: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),
   music: svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
   speaker: svg('<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/>'),
+  rotate: svg('<path d="M18.5 15.8A7.5 7.5 0 1117.4 6.8L20 9.2"/><path d="M20 4v5.2h-5.2"/>'),
+  move: svg('<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>'),
+  check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
 } as const;
 
 export type IconName = keyof typeof ICONS;

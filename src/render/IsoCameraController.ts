@@ -17,6 +17,10 @@ export class IsoCameraController {
   /** Quanto o ponteiro andou desde que foi apertado, para separar clique de arrasto. */
   private travelled = 0;
   onTap: (clientX: number, clientY: number) => void = () => {};
+  /** Diz se o ponteiro pegou algo da cena; nesse caso, arrastar chama `onDrag` e a câmera fica parada. */
+  onGrab: (clientX: number, clientY: number) => boolean = () => false;
+  onDrag: (clientX: number, clientY: number) => void = () => {};
+  private grabbed = false;
 
   constructor(private readonly element: HTMLElement) {
     const options = { signal: this.abort.signal };
@@ -117,6 +121,8 @@ export class IsoCameraController {
   private readonly onPointerDown = (e: PointerEvent): void => {
     this.element.setPointerCapture(e.pointerId);
     this.travelled = this.pointers.size === 0 ? 0 : Infinity;
+    // Um segundo dedo solta a peça e vira pinça.
+    this.grabbed = this.pointers.size === 0 && this.onGrab(e.clientX, e.clientY);
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     this.element.classList.add('dragging');
   };
@@ -126,7 +132,10 @@ export class IsoCameraController {
     if (!last) return;
     const next = { x: e.clientX, y: e.clientY };
     this.travelled += Math.hypot(next.x - last.x, next.y - last.y);
-    if (this.pointers.size === 1) {
+    if (this.grabbed) {
+      // Um toque trêmulo não tira a peça do lugar.
+      if (this.travelled >= 8) this.onDrag(e.clientX, e.clientY);
+    } else if (this.pointers.size === 1) {
       this.pan(next.x - last.x, next.y - last.y);
     } else if (this.pointers.size === 2) {
       const other = [...this.pointers].find(([id]) => id !== e.pointerId)![1];
@@ -140,7 +149,9 @@ export class IsoCameraController {
 
   private readonly onPointerUp = (e: PointerEvent): void => {
     const wasDown = this.pointers.delete(e.pointerId);
-    if (wasDown && e.type === 'pointerup' && e.button === 0 && this.travelled < 8) this.onTap(e.clientX, e.clientY);
+    const { grabbed } = this;
+    this.grabbed = false;
+    if (wasDown && !grabbed && e.type === 'pointerup' && e.button === 0 && this.travelled < 8) this.onTap(e.clientX, e.clientY);
     if (this.pointers.size === 0) this.element.classList.remove('dragging');
   };
 

@@ -15,6 +15,22 @@ export function gardenDistance(u: number, v: number): number {
   return Math.hypot(Math.max(x, 0), Math.max(z, 0)) + Math.min(Math.max(x, z), 0);
 }
 
+/** Distância até o meio do caminho de terra mais próximo. */
+export function distanceToPaths(u: number, v: number): number {
+  let best = Infinity;
+  for (const path of LAYOUT.paths) {
+    for (let i = 1; i < path.length; i++) {
+      const [ax, ay] = path[i - 1]!;
+      const [bx, by] = path[i]!;
+      const dx = bx - ax;
+      const dy = by - ay;
+      const t = Math.min(1, Math.max(0, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy)));
+      best = Math.min(best, Math.hypot(u - ax - dx * t, v - ay - dy * t));
+    }
+  }
+  return best;
+}
+
 /** Distância aproximada até a costa: positiva em terra, negativa no mar. */
 export function shoreDistance(u: number, v: number): number {
   const { island, islet } = TERRAIN;

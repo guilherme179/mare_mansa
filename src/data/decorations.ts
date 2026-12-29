@@ -3,18 +3,41 @@ export interface DecorationDefinition {
   name: string;
   cost: number;
   minLevel: number;
+  /** Largura de uma peça, para a próxima cópia nascer ao lado. */
+  width: number;
+  /**
+   * Onde a peça toca o chão, em círculos [x, z, raio] no plano dela.
+   * Só isso ocupa lugar: por baixo de um varal ou de um arco dá para passar.
+   */
+  feet: readonly (readonly [number, number, number])[];
 }
 
-/** Enfeites da vila (GDD, seção 3.3). Cada um tem um lugar fixo no mapa. */
+/** Enfeites da vila (GDD, seção 3.3). O jogador escolhe o lugar e pode ter vários iguais. */
 export const DECORATIONS = [
-  { id: 'flowerbed', name: 'Canteiro de flores', cost: 60, minLevel: 1 },
-  { id: 'bench', name: 'Banco de madeira', cost: 90, minLevel: 2 },
-  { id: 'flag', name: 'Mastro com bandeira', cost: 140, minLevel: 3 },
-  { id: 'umbrella', name: 'Guarda-sol de praia', cost: 180, minLevel: 4 },
-  { id: 'garland', name: 'Varal de luzes', cost: 260, minLevel: 5 },
-  { id: 'palm', name: 'Coqueiros', cost: 320, minLevel: 6 },
-  { id: 'well', name: 'Poço de pedra', cost: 420, minLevel: 7 },
-  { id: 'statue', name: 'Estátua do grande peixe', cost: 900, minLevel: 9 },
+  { id: 'stones', name: 'Pedras de jardim', cost: 15, minLevel: 1, width: 1, feet: [[0, 0, 0.35]] },
+  { id: 'fence', name: 'Cerquinha', cost: 25, minLevel: 1, width: 1.4, feet: [[-0.45, 0, 0.18], [0, 0, 0.18], [0.45, 0, 0.18]] },
+  { id: 'flowerbed', name: 'Canteiro de flores', cost: 60, minLevel: 1, width: 1.7, feet: [[-0.45, 0, 0.4], [0.45, 0, 0.4]] },
+  { id: 'flowerpot', name: 'Vaso de flores', cost: 40, minLevel: 2, width: 0.9, feet: [[0, 0, 0.3]] },
+  { id: 'bench', name: 'Banco de madeira', cost: 90, minLevel: 2, width: 1.7, feet: [[-0.45, 0, 0.35], [0.45, 0, 0.35]] },
+  { id: 'topiary', name: 'Arbusto podado', cost: 70, minLevel: 3, width: 1.1, feet: [[0, 0, 0.42]] },
+  { id: 'lamp', name: 'Poste de luz', cost: 120, minLevel: 3, width: 1.4, feet: [[0, 0, 0.25]] },
+  { id: 'flag', name: 'Mastro com bandeira', cost: 140, minLevel: 3, width: 1.4, feet: [[0, 0, 0.35]] },
+  { id: 'umbrella', name: 'Guarda-sol de praia', cost: 180, minLevel: 4, width: 2.4, feet: [[0, 0, 0.4], [0.9, 0.2, 0.55]] },
+  { id: 'buoys', name: 'Boias coloridas', cost: 110, minLevel: 4, width: 1.2, feet: [[0, 0, 0.45]] },
+  { id: 'garland', name: 'Varal de luzes', cost: 260, minLevel: 5, width: 4, feet: [[-2, 0, 0.15], [2, 0, 0.15]] },
+  { id: 'picnic', name: 'Mesa de piquenique', cost: 240, minLevel: 5, width: 2, feet: [[-0.4, 0, 0.65], [0.4, 0, 0.65]] },
+  { id: 'palm', name: 'Coqueiros', cost: 320, minLevel: 6, width: 2.4, feet: [[0, 0, 0.3], [0.9, 0.6, 0.3]] },
+  { id: 'well', name: 'Poço de pedra', cost: 420, minLevel: 7, width: 1.9, feet: [[0, 0, 0.75]] },
+  { id: 'cherry', name: 'Cerejeira', cost: 650, minLevel: 7, width: 2.4, feet: [[0, 0, 0.4]] },
+  { id: 'arch', name: 'Arco de flores', cost: 800, minLevel: 8, width: 2.6, feet: [[-1.1, 0, 0.22], [1.1, 0, 0.22]] },
+  { id: 'statue', name: 'Estátua do grande peixe', cost: 900, minLevel: 9, width: 2, feet: [[-0.3, 0, 0.6], [0.3, 0, 0.6]] },
+  { id: 'boatbed', name: 'Barco florido', cost: 1600, minLevel: 9, width: 2.8, feet: [[-0.8, 0, 0.5], [0, 0, 0.55], [0.8, 0, 0.5]] },
+  { id: 'fountain', name: 'Chafariz', cost: 4000, minLevel: 10, width: 2.8, feet: [[0, 0, 1.15]] },
+  { id: 'windmill', name: 'Moinho de vento', cost: 9000, minLevel: 11, width: 2.6, feet: [[0, 0, 0.95]] },
+  { id: 'bandstand', name: 'Coreto', cost: 15000, minLevel: 12, width: 3.6, feet: [[0, 0, 1.5]] },
+  { id: 'mermaid', name: 'Estátua da sereia', cost: 22000, minLevel: 13, width: 2, feet: [[0, 0, 0.8]] },
+  { id: 'carousel', name: 'Carrossel do mar', cost: 40000, minLevel: 14, width: 3.8, feet: [[0, 0, 1.6]] },
+  { id: 'whale', name: 'Baleia de topiaria', cost: 60000, minLevel: 15, width: 3.8, feet: [[-0.9, 0, 0.75], [0, 0, 0.9], [0.9, 0, 0.75]] },
 ] as const satisfies readonly DecorationDefinition[];
 
 export type DecorationId = (typeof DECORATIONS)[number]['id'];

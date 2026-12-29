@@ -28,11 +28,11 @@ Feito: melhorias de vara, molinete, motor e porão; enfeites; álbum com oito es
 - [x] Horta (12 canteiros, 5 plantas) e Cozinha (8 pratos, até 5 fogões), pedidos com pratos e colheitas, níveis até 15.
 - [x] Simulador de ritmo (`npm run simulate`): mede em quantos dias o conteúdo acaba.
 - [x] Reformas: cada construção vai do nível 1 ao 4, com efeito próprio e aparência nova, sem parar de funcionar durante a obra.
-- [ ] Vila que cresce, próximas partes: terrenos novos, enfeites em qualquer lugar e níveis até 20.
+- [x] Enfeites livres: 24 tipos, repetidos, no lugar e no ângulo que o jogador quiser; mudar é grátis e devolver paga o preço inteiro.
+- [ ] Vila que cresce, próximas partes: terrenos novos e níveis até 20.
 - [ ] Balancear a renda passiva jogando: ela ainda rende mais do que a vila tem para vender.
 - [ ] Expansão de território comprável.
 - [ ] Melhorias das construções.
-- [ ] Posicionar enfeites livremente (hoje cada um tem lugar fixo).
 - [ ] Níveis acima de 10.
 
 ## Fase 5 — Persistência

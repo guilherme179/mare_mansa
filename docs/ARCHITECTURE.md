@@ -33,8 +33,9 @@ main.ts ─► app/Game (composição)
 - `audio/Sound.ts`: a música é sintetizada com Web Audio; mar, gaivotas e efeitos são gravações CC0 em `public/sounds`. `app/soundEvents.ts` liga mudanças do save e da pesca aos efeitos.
 - `config/village.ts`: estabelecimentos fixos e a malha de caminhos, que desenha a terra batida e guia os moradores (`entities/Residents`).
 - `gameplay/shop.ts` (iscas) e `restaurant.ts` (peixe do dia).
-- `gameplay/garden.ts`, `kitchen.ts` e `pantry.ts`: canteiros, fogões e despensa. Os horários de plantio e preparo ficam no save, então tudo cresce com o jogo fechado. `app/plotViews.ts` traduz a horta para a cena. Save na versão 7.
+- `gameplay/garden.ts`, `kitchen.ts` e `pantry.ts`: canteiros, fogões e despensa. Os horários de plantio e preparo ficam no save, então tudo cresce com o jogo fechado. `app/plotViews.ts` traduz a horta para a cena. 
 - `gameplay/renovation.ts`: níveis das construções. O save guarda o nível de destino e o fim da reforma; `levelOf` devolve o nível em uso, então ninguém precisa abrir o jogo para concluir a obra. Preços e efeitos ficam em `config/buildingLevels.ts`. Os dois campos são opcionais, por isso a versão do save não mudou.
+- `gameplay/decorating.ts`: onde um enfeite cabe, compra, mudança e devolução. Cada tipo diz em `feet` (`data/decorations.ts`) onde toca o chão; só isso ocupa lugar. `app/DecoratingController` guarda a peça na mão do jogador e recebe o arrasto por `IsoCameraController.onGrab`; nada vai para o save antes de confirmar. Save na versão 8: cada enfeite guarda tipo, posição e giro.
 - `gameplay/news.ts`: o que ficou pronto na ausência, contado pela Dona Cida na volta.
 - `app/FishingController` liga o minigame ao loop, à cena e à interface; `app/actions` reúne as demais ações (futuras chamadas à API).
 - Balanceamento em `config/fishing.ts`.

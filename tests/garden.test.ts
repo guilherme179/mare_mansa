@@ -145,7 +145,7 @@ describe('save com horta', () => {
   it('migra o save anterior sem perder nada', () => {
     const { garden: _g, kitchen: _k, pantry: _p, ...old } = TEST_SAVE;
     const save = migrateSave({ ...old, version: 6, stats: { caught: 5 } })!;
-    expect(save).toMatchObject({ version: 7, player: TEST_SAVE.player, inventory: TEST_SAVE.inventory, pantry: {}, kitchen: { stoves: 2, jobs: [] } });
+    expect(save).toMatchObject({ version: 8, player: TEST_SAVE.player, inventory: TEST_SAVE.inventory, pantry: {}, kitchen: { stoves: 2, jobs: [] } });
     expect(save.garden).toHaveLength(GARDEN.freePlots);
     expect(save.stats).toMatchObject({ caught: 5, harvested: 0, cooked: 0 });
   });

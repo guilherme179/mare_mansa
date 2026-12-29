@@ -526,17 +526,88 @@ try {
     await drawer.locator('[data-action="upgrade"]:enabled').first().click();
     await shot('21-melhorias');
     await drawer.getByRole('tab', { name: 'Enfeites' }).click();
-    const buyable = drawer.locator('[data-action="decorate"]:enabled');
-    while (await buyable.count()) await buyable.first().click();
-    assert.ok((await state()).decorations.length >= 7);
+    await shot('46-enfeites');
     await page.getByRole('button', { name: /^Inventário/ }).click();
     await drawer.getByRole('tab', { name: 'Álbum' }).click();
     await shot('22-album');
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Afastar' }).click();
-    await page.waitForTimeout(3500);
-    await shot('23-vila-enfeitada');
-    return `${(await state()).decorations.length} enfeites`;
+  });
+
+  const piece = () => page.evaluate(() => window.__mare.decorating.state);
+  const onScreen = (u, v, lift = 0) => page.evaluate(([a, b, c]) => window.__mare.renderer.groundToScreen(a, b, c), [u, v, lift]);
+
+  await step('colocar enfeites, girar, mudar de lugar e devolver', async () => {
+    const drawer = page.locator('#drawer');
+    const bar = page.locator('.decorating');
+    const before = (await state()).player.coins;
+    await page.getByRole('button', { name: /^Construções/ }).click();
+    await drawer.getByRole('tab', { name: 'Enfeites' }).click();
+    await drawer.locator('.card', { hasText: 'Cerquinha' }).locator('[data-action]').click();
+    await settle();
+    const first = await piece();
+    assert.equal(first.refusal, null, 'a sugestão precisa ser um lugar livre');
+    // Arrastar a peça move só ela; a câmera fica parada.
+    const view = await camera();
+    const from = await onScreen(first.u, first.v, 0.6);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 90, from.y - 30, { steps: 8 });
+    await page.mouse.up();
+    const dragged = await piece();
+    assert.ok(dragged.u > first.u + 0.5, JSON.stringify({ first, dragged }));
+    assert.deepEqual(await camera(), view);
+    // Na água não pode, e o botão avisa.
+    await page.evaluate(() => window.__mare.renderer.controls.focus(0, 3, 1.1));
+    await settle();
+    const sea = await onScreen(-6, 6);
+    await page.mouse.click(sea.x, sea.y);
+    assert.equal((await piece()).refusal, 'water');
+    assert.ok(await bar.getByRole('button', { name: /Colocar/ }).isDisabled());
+    await shot('47-enfeite-na-agua');
+    await page.evaluate(() => window.__mare.renderer.controls.focus(-4, -18, 1.4));
+    await settle();
+    const lawn = await onScreen(-4.4, -19);
+    await page.mouse.click(lawn.x, lawn.y);
+    // Três cerquinhas seguidas: cada cópia nasce emendada na anterior.
+    for (let i = 0; i < 3; i++) await bar.getByRole('button', { name: /Colocar/ }).click();
+    // Girar a quarta não a solta da vizinha: vira um canto válido.
+    await bar.getByRole('button', { name: 'Girar' }).click();
+    assert.equal((await piece()).refusal, null);
+    await shot('48-cerquinhas');
+    await bar.getByRole('button', { name: 'Fechar' }).click();
+    const placed = (await state()).decorations;
+    assert.equal(placed.length, 3);
+    assert.ok(Math.abs(Math.hypot(placed[1].u - placed[0].u, placed[1].v - placed[0].v) - 1.4) < 0.01);
+    assert.equal((await state()).player.coins, before - 75);
+    // Tocar numa peça da vila a pega de volta.
+    await settle();
+    const at = await onScreen(placed[2].u, placed[2].v, 0.3);
+    await page.mouse.click(at.x, at.y);
+    assert.equal((await piece())?.index, 2);
+    await bar.getByRole('button', { name: 'Girar' }).click();
+    await shot('49-mudar-enfeite');
+    await bar.getByRole('button', { name: /Devolver/ }).click();
+    assert.equal((await state()).decorations.length, 2);
+    assert.equal((await state()).player.coins, before - 50);
+  });
+
+  await step('enfeitar no celular, com o dedo', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: /^Construções/ }).click();
+    await page.locator('#drawer').getByRole('tab', { name: 'Enfeites' }).click();
+    await page.locator('#drawer .card', { hasText: 'Banco de madeira' }).locator('[data-action]').click();
+    await settle();
+    const { u, v, refusal } = await piece();
+    assert.equal(refusal, null);
+    const at = await onScreen(u, v, 0.6);
+    const box = await page.locator('.decorating').boundingBox();
+    assert.ok(at.y < box.y - 20 && at.x > 20 && at.x < 370, 'a barra cobre a peça');
+    await shot('50-celular-enfeite');
+    await page.locator('.decorating').getByRole('button', { name: /Colocar/ }).click();
+    await page.keyboard.press('Escape');
+    assert.equal(await piece(), null);
+    assert.equal((await state()).decorations.length, 3);
+    await page.setViewportSize({ width: 1440, height: 900 });
   });
 
   await step('reformar uma construção, que segue funcionando', async () => {

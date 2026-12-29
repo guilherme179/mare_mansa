@@ -18,9 +18,7 @@ export const gunwale = (s: HullShape, t: number): { x: number; y: number; z: num
 });
 
 /** Faixa do casco entre duas alturas relativas (0 = quilha, 1 = borda). */
-export function hullBand(s: HullShape, from: number, to: number): BufferGeometry {
-  const sections = 24;
-  const rings = 5;
+export function hullBand(s: HullShape, from: number, to: number, sections = 24, rings = 5): BufferGeometry {
   const point = (t: number, r: number, side: number): [number, number, number] => {
     const g = gunwale(s, t);
     const a = (r * Math.PI) / 2;

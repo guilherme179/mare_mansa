@@ -1,25 +1,10 @@
 import { Color, DataTexture, LinearFilter, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
 import { PALETTE } from '../../config/palette';
-import { LAYOUT, TERRAIN } from '../../config/world';
-import { shoreDistance, terrainHeight } from '../../world/terrain';
+import { TERRAIN } from '../../config/world';
+import { distanceToPaths, shoreDistance, terrainHeight } from '../../world/terrain';
 
 /** A malha pode ser mais larga que a pintura: o relevo é suave, os caminhos não. */
 const SIZE = { width: 62, depth: 46, centerU: 0, centerV: -12, step: 0.5, paintStep: 0.25 };
-
-export function distanceToPaths(u: number, v: number): number {
-  let best = Infinity;
-  for (const path of LAYOUT.paths) {
-    for (let i = 1; i < path.length; i++) {
-      const [ax, ay] = path[i - 1]!;
-      const [bx, by] = path[i]!;
-      const dx = bx - ax;
-      const dy = by - ay;
-      const t = Math.min(1, Math.max(0, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy)));
-      best = Math.min(best, Math.hypot(u - ax - dx * t, v - ay - dy * t));
-    }
-  }
-  return best;
-}
 
 /** Areia, grama e caminhos pintados em uma textura vista de cima. */
 function paintGround(): DataTexture {

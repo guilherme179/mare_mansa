@@ -1,18 +1,7 @@
 import type { DecorationId } from '../../data/decorations';
 import { C, INK, ball, contactShadow, dot, flat, ground, group, line, miniFish, oval, shape, sparkle, thumb, tone, tube, xy } from './draw';
+import { EXTRA_DRAWINGS, flower } from './decorationsExtra';
 import { box, castShadow, view } from './house';
-
-const flower = (x: number, y: number, r: number, color: string): string =>
-  shape(
-    [0, 1, 2, 3, 4].map((i) => {
-      const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
-      const b = a + (Math.PI * 2) / 5;
-      const [p, q] = [a, b].map((t) => [x + Math.cos(t) * r * 0.7, y + Math.sin(t) * r * 0.7] as const);
-      return `${i ? '' : `M${xy(p!)}`}A${(r * 0.52).toFixed(1)} ${(r * 0.52).toFixed(1)} 0 1 1 ${xy(q!)}`;
-    }).join('') + 'Z',
-    color,
-    'stroke-width="1.4"',
-  ) + dot(x, y, r * 0.38, color === C.yellow ? '#c9772b' : '#ffd97a');
 
 function flowerbed(): string {
   const v = view(7, 42);
@@ -167,6 +156,7 @@ const DRAWINGS: Record<DecorationId, string> = {
   palm: palm(),
   well: well(),
   statue: statue(),
+  ...EXTRA_DRAWINGS,
 };
 
 /** Miniatura de cada enfeite da vila. */

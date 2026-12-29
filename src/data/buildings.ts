@@ -9,8 +9,8 @@ export interface BuildingDefinition {
   buildSeconds: number;
   /** Níveis do MVP, comprimidos em 1–10 (GDD, seção 11). */
   minLevel: number;
-  /** Renda passiva: acumula até completar `hoursCap` horas e então para. */
-  income?: { perHour: number; hoursCap: number; perDecoration?: number };
+  /** Renda passiva: acumula até completar `hoursCap` horas e então para. Enfeites contam por tipo, até `maxDecorations`. */
+  income?: { perHour: number; hoursCap: number; perDecoration?: number; maxDecorations?: number };
 }
 
 /** Construções do MVP (GDD, seção 11). */
@@ -22,5 +22,5 @@ export const BUILDINGS: readonly BuildingDefinition[] = [
   { id: 'smokehouse', name: 'Defumador', description: 'Transforma peixe fresco em defumado.', cost: 1200, buildSeconds: 180, minLevel: 8 },
   { id: 'cottage', name: 'Casa de Pescador', description: 'Um morador novo se muda e paga aluguel.', cost: 400, buildSeconds: 60, minLevel: 2, income: { perHour: 40, hoursCap: 4 } },
   { id: 'oysters', name: 'Viveiro de Ostras', description: 'As ostras crescem devagar e você passa para colher.', cost: 900, buildSeconds: 120, minLevel: 4, income: { perHour: 70, hoursCap: 8 } },
-  { id: 'inn', name: 'Pousada', description: 'Recebe turistas. Cada enfeite da vila atrai mais gente.', cost: 2000, buildSeconds: 180, minLevel: 6, income: { perHour: 90, hoursCap: 6, perDecoration: 20 } },
+  { id: 'inn', name: 'Pousada', description: 'Recebe turistas. Enfeites variados atraem mais gente, até 10 tipos.', cost: 2000, buildSeconds: 180, minLevel: 6, income: { perHour: 90, hoursCap: 6, perDecoration: 20, maxDecorations: 10 } },
 ];

@@ -69,3 +69,11 @@ Na mesma medição, o barco sozinho dava cerca de metade da experiência. Cada p
 O simulador mostrou centenas de milhares de moedas paradas depois do nível 10. As reformas somam 24 obras e cerca de 700 mil moedas, com duração de 10 minutos, 2 horas e 8 horas. A construção segue funcionando no nível antigo durante a obra: parar a produção puniria quem investe.
 
 Reforma dá pouca experiência (1% do preço). Como estoque, lotes e encomendas maiores também rendem XP, os níveis 12 a 15 ficaram mais espaçados. Pelo simulador, todas as reformas terminam entre o dia 24 e o dia 56, conforme o ritmo; antes, o conteúdo acabava entre o dia 14 e o dia 32.
+
+## 15. Enfeites livres
+
+O jogador escolhe lugar e ângulo e pode repetir peças, até 80 na vila (limite para o celular). Mudar de lugar é grátis e devolver paga o preço inteiro: decorar é experimentar, e errar não pode custar nada.
+
+A Pousada passou a contar tipos diferentes, até 10, e não a quantidade. Com cópias livres, encher a vila de pedrinhas seria a melhor renda do jogo.
+
+As peças caras (de 4 a 60 mil moedas, dos níveis 10 a 15) são metas de longo prazo. Pelo simulador, reformas e enfeites somados terminam entre o dia 27 e o dia 60, conforme o ritmo.

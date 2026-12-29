@@ -9,7 +9,7 @@ import { buyPlot, harvest, plant } from '../gameplay/garden';
 import { buyStove, cook, serve } from '../gameplay/kitchen';
 import { sellItem } from '../gameplay/market';
 import { sellFromPantry } from '../gameplay/pantry';
-import { buyDecoration, buyUpgrade } from '../gameplay/upgrades';
+import { buyUpgrade } from '../gameplay/upgrades';
 import { deliverOrder, dismissOrder, ensureOrders } from '../gameplay/orders';
 import { collectIncome } from '../gameplay/income';
 import { collectJob, startJob } from '../gameplay/production';
@@ -49,9 +49,6 @@ export function createActions(store: Store<SaveData>, now: () => number = Date.n
     },
     buyUpgrade(id: string) {
       store.update((save) => buyUpgrade(save, id));
-    },
-    buyDecoration(id: string) {
-      store.update((save) => buyDecoration(save, id));
     },
     claimGoal: (id: string) => apply(claimGoal(store.get(), id, now())),
     buyBait(id: string) {

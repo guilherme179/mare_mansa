@@ -27,17 +27,6 @@ export const LAYOUT = {
     { id: 'ponta-oeste', u: -18, v: -8.5, rotation: 0.8 },
     { id: 'ponta-leste', u: 18, v: -8, rotation: -0.8 },
   ],
-  /** Lugar fixo de cada enfeite. */
-  decorations: {
-    flowerbed: { u: -1.9, v: -2.4, rotation: 0.3 },
-    bench: { u: 2.9, v: -7.4, rotation: -0.6 },
-    flag: { u: -13, v: -0.9, rotation: 0.4 },
-    umbrella: { u: -7.4, v: 0.8, rotation: 0.2 },
-    garland: { u: 2.6, v: -1.9, rotation: 0.75 },
-    palm: { u: 10.7, v: -0.8, rotation: 0 },
-    well: { u: -4, v: -11.8, rotation: 0.2 },
-    statue: { u: 3.4, v: -14, rotation: -0.2 },
-  },
   stall: { u: 5.2, v: -5.5, rotation: -0.45 },
   /** Horta de canteiros, com um pouco de areia firme em volta (`beach`). */
   garden: { u: 6.75, v: 0.45, rotation: -0.12, width: 6, depth: 4.8, columns: 4, rows: 3, pitch: [1.35, 1.4], beach: 1.3 },

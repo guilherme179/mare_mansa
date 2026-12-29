@@ -18,13 +18,17 @@ import { SCENES } from '../src/ui/thumbs/scenes';
 const GROUPS = Object.keys(FISH_GROUPS) as FishGroup[];
 const PLOTS = [plotIcon(null, 0), LOCKED_PLOT, plotIcon('tomate', 0), ...CROPS.flatMap((c) => [plotIcon(c.id, 0.5), plotIcon(c.id, 1)])];
 const KITCHEN = [...CROPS.map((c) => cropIcon(c.id)), ...DISHES.map((d) => dishIcon(d.id)), ...GROUPS.map(fishGroupIcon), STOVE_ICON, COOKING_ICON];
+const DECOR = DECORATIONS.map((d) => decorationIcon(d.id));
 
 const ICONS = [
   ...PLOTS,
   ...KITCHEN,
   LINE_ICONS.garden,
+  LINE_ICONS.rotate,
+  LINE_ICONS.move,
+  LINE_ICONS.check,
   ...BUILDINGS.map((b) => buildingIcon(b.id)),
-  ...DECORATIONS.map((d) => decorationIcon(d.id)),
+  ...DECOR,
   ...BAITS.map((b) => baitIcon(b.id)),
   ...ROD_NAMES.map(rodIcon),
   ...REEL_NAMES.map(reelIcon),
@@ -40,6 +44,14 @@ describe('miniaturas', () => {
   it('cada produto, prato e fase do canteiro tem desenho próprio', () => {
     const all = [...PLOTS, ...KITCHEN];
     expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('cada enfeite tem desenho próprio e leve', () => {
+    expect(new Set(DECOR).size).toBe(DECORATIONS.length);
+    for (const svg of DECOR) {
+      expect(svg).toContain('viewBox="0 0 64 64"');
+      expect(svg.length).toBeLessThanOrEqual(9000);
+    }
   });
 
   it('o canteiro muda de fase com o tempo', () => {

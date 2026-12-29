@@ -1,6 +1,6 @@
 /**
  * Joga sozinho com as regras reais e mede quanto o conteúdo dura.
- * Uso: node scripts/simulate.mjs [dias]
+ * Uso: node scripts/simulate.mjs [dias] [perfil: 1, 2 ou 3]. Um perfil por processo permite rodar os três ao mesmo tempo.
  * O jogador simulado não erra nem passeia: uma pessoa leva mais tempo.
  */
 import { createServer } from 'vite';
@@ -14,12 +14,15 @@ const PROFILES = [
   { name: '2x 45 min por dia', sessions: 2, minutes: 45 },
 ];
 
+const only = Number(process.argv[3]);
+if (only) PROFILES.splice(0, PROFILES.length, ...PROFILES.slice(only - 1, only));
+
 const vite = await createServer({ server: { middlewareMode: true, watch: null, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
 const load = async (...names) => Object.assign({}, ...(await Promise.all(names.map((n) => vite.ssrLoadModule(`/src/${n}.ts`)))));
 const g = await load(
   'config/buildingLevels', 'config/game', 'config/garden', 'config/world', 'core/random',
   'data/buildings', 'data/crops', 'data/decorations', 'data/dishes', 'data/fish', 'data/levels', 'data/upgrades',
-  'gameplay/catch', 'gameplay/construction', 'gameplay/expedition', 'gameplay/garden', 'gameplay/goals', 'gameplay/income', 'gameplay/items',
+  'gameplay/catch', 'gameplay/construction', 'gameplay/decorating', 'gameplay/expedition', 'gameplay/garden', 'gameplay/goals', 'gameplay/income', 'gameplay/items',
   'gameplay/kitchen', 'gameplay/market', 'gameplay/orders', 'gameplay/pantry', 'gameplay/production', 'gameplay/progression', 'gameplay/renovation', 'gameplay/restaurant', 'gameplay/upgrades',
 );
 const lots = g.LAYOUT.lots.map((l) => l.id);
@@ -82,7 +85,9 @@ function manage(save, now, minutesLeft, random) {
   const cost = (b) => g.nextRenovation(b)?.cost ?? Infinity;
   for (const b of [...s.buildings].sort((x, y) => cost(x) - cost(y))) s = g.renovate(s, b.lotId, now);
   for (const u of g.UPGRADES) s = g.buyUpgrade(s, u.id);
-  for (const d of g.DECORATIONS) s = g.buyDecoration(s, d.id);
+  for (const d of g.DECORATIONS) {
+    if (!s.decorations.some((p) => p.id === d.id)) s = g.placeDecoration(s, d.id, g.nearestSpot(s.decorations, d.id, { u: 0, v: -14, rotation: 0 })).save;
+  }
   if (!s.expedition) s = g.startExpedition(s, minutesLeft < 5 ? 'longa' : 'media', now, Math.floor(random() * 1e9));
   return s;
 }

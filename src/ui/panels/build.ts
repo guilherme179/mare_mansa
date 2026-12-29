@@ -1,5 +1,6 @@
 import { BUILDINGS } from '../../data/buildings';
 import { DECORATIONS } from '../../data/decorations';
+import { DECORATING } from '../../config/decorations';
 import { UPGRADES, type UpgradeDefinition } from '../../data/upgrades';
 import { canBuild, findBuilding } from '../../gameplay/construction';
 import { canRenovate, isRenovating, levelOf } from '../../gameplay/renovation';
@@ -53,14 +54,18 @@ function upgrades(context: PanelContext): string {
 }
 
 function decorations(context: PanelContext): string {
-  return DECORATIONS.map((d) =>
-    card({
+  const { save, level } = context;
+  const full = save.decorations.length >= DECORATING.max;
+  return DECORATIONS.map((d) => {
+    const owned = save.decorations.filter((p) => p.id === d.id).length;
+    return card({
       art: decorationIcon(d.id),
       title: d.name,
-      side: context.save.decorations.includes(d.id) ? '<small>Na vila ✓</small>' : buy('decorate', d.id, d.cost, d.minLevel, context),
-      muted: context.level < d.minLevel,
-    }),
-  ).join('');
+      detail: owned ? `${owned} na vila` : '',
+      side: full && level >= d.minLevel ? '<small>Vila cheia</small>' : buy('decorate', d.id, d.cost, d.minLevel, context),
+      muted: level < d.minLevel,
+    });
+  }).join('');
 }
 
 export const BUILD_PANEL: ToolbarPanel = {
@@ -70,6 +75,6 @@ export const BUILD_PANEL: ToolbarPanel = {
   tabs: [
     { id: 'buildings', label: 'Prédios', notice: () => 'Escolha o que erguer e depois o terreno.', render: buildings },
     { id: 'upgrades', label: 'Melhorias', notice: () => 'Peças para o barco. Varas e iscas ficam na Loja de Pesca.', render: upgrades },
-    { id: 'decorations', label: 'Enfeites', notice: () => 'Deixe a vila com a sua cara.', render: decorations },
+    { id: 'decorations', label: 'Enfeites', notice: ({ save }) => save.decorations.length ? `Para mudar um enfeite de lugar, toque nele na vila. Você tem ${save.decorations.length} de ${DECORATING.max}.` : 'Escolha um enfeite e onde ele vai ficar.', render: decorations },
   ],
 };

@@ -13,6 +13,7 @@ import { pantryItem } from '../gameplay/pantry';
 import { levelFromXp } from '../gameplay/progression';
 import { unlocksAt } from '../gameplay/unlocks';
 import { mountCoinCounter } from './CoinCounter';
+import { mountDecoratingView, type DecoratingPort } from './DecoratingView';
 import { mountFishingView, type FishingPort } from './FishingView';
 import { formatDuration } from './format';
 import { mountGuide } from './Guide';
@@ -39,6 +40,7 @@ export interface Hud {
   tapPlace(placeId: string): void;
   tapResident(residentId: string): void;
   tapPlot(index: number): void;
+  tapDecoration(index: number): void;
 }
 
 const el = <T extends HTMLElement>(root: ParentNode, selector: string): T => root.querySelector<T>(selector)!;
@@ -48,6 +50,7 @@ export function mountHud(
   root: HTMLElement,
   store: Store<SaveData>,
   fishing: FishingPort,
+  decorating: DecoratingPort,
   game: GameActions,
   view: CameraActions,
 ): Hud {
@@ -303,8 +306,10 @@ export function mountHud(
       game.buyUpgrade(arg);
       toast('Melhoria instalada!');
     } else if (name === 'decorate') {
-      game.buyDecoration(arg);
-      toast('Enfeite colocado na vila!');
+      open = null;
+      renderDrawer();
+      hideTalk();
+      decorating.start(arg);
     } else if (name === 'bait') {
       game.buyBait(arg);
       toast('Isca comprada!');
@@ -346,6 +351,7 @@ export function mountHud(
 
   const closeAll = (): void => {
     fishing.stop();
+    decorating.stop();
     if (placing) setPlacing(null);
     open = null;
   };
@@ -432,6 +438,7 @@ export function mountHud(
   }, 500);
 
   mountFishingView(root, fishing);
+  mountDecoratingView(root, decorating, toast);
 
   let knownLevel = context().level;
   store.subscribe((save) => {
@@ -462,6 +469,13 @@ export function mountHud(
       openPanel(PANELS.find((p) => p.id === 'garden')!);
       tab = 'plots';
       renderDrawer();
+    },
+    tapDecoration(index) {
+      if (placing) return;
+      closeAll();
+      renderDrawer();
+      hideTalk();
+      decorating.edit(index);
     },
     tapPlace(placeId) {
       if (!placing) visit(placeId);

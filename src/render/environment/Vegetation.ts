@@ -4,9 +4,8 @@ import { PALETTE } from '../../config/palette';
 import { LAYOUT, TERRAIN } from '../../config/world';
 import { createRandom } from '../../core/random';
 import type { Entity } from '../../entities/Entity';
-import { gardenDistance, shoreDistance, terrainHeight } from '../../world/terrain';
+import { distanceToPaths, gardenDistance, shoreDistance, terrainHeight } from '../../world/terrain';
 import { ShapeBuilder, vertexMaterial } from '../ShapeBuilder';
-import { distanceToPaths } from './Terrain';
 
 function roundTree(leaf: number): ShapeBuilder {
   return new ShapeBuilder()
@@ -133,6 +132,8 @@ function scatter(geometry: BufferGeometry, { count, seed, minShore, colors }: Sc
 export interface VegetationEntity extends Entity {
   /** Fração da grama e das flores que aparece, de 0 a 1. */
   setGrassDensity(density: number): void;
+  /** Tira a grama de baixo dos enfeites, em círculos [u, v, raio]. */
+  clearGrass(circles: readonly (readonly [number, number, number])[]): void;
 }
 
 export function createVegetation(): VegetationEntity {
@@ -152,6 +153,7 @@ export function createVegetation(): VegetationEntity {
     scatter(flower.geometry, { ...LAYOUT.flowers, minShore: 2.8, colors: [PALETTE.white, PALETTE.yellow, PALETTE.pink] }),
   ];
   const full = grass.map((mesh) => mesh.count);
+  const original = grass.map((mesh) => mesh.instanceMatrix.array.slice());
   const trees = plants();
   const group = new Group();
   group.add(...trees.map((t) => t.object), ...grass);
@@ -159,6 +161,17 @@ export function createVegetation(): VegetationEntity {
     object: group,
     // A ordem do sorteio espalha pela ilha inteira: cortar o fim da lista rareia por igual.
     setGrassDensity: (density) => grass.forEach((mesh, i) => (mesh.count = Math.round(full[i]! * density))),
+    clearGrass(circles) {
+      grass.forEach((mesh, i) => {
+        const matrices = mesh.instanceMatrix.array;
+        matrices.set(original[i]!);
+        for (let at = 0; at < full[i]! * 16; at += 16) {
+          // Encolhida até sumir: tirar da lista mudaria o sorteio das outras.
+          if (circles.some(([u, v, r]) => Math.hypot(matrices[at + 12]! - u, matrices[at + 14]! - v) < r + 0.12)) matrices.fill(0, at, at + 12);
+        }
+        mesh.instanceMatrix.needsUpdate = true;
+      });
+    },
     update: (dt, time) => trees.forEach((t) => t.update?.(dt, time)),
   };
 }

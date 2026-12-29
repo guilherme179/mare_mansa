@@ -4,6 +4,7 @@ import {
   HemisphereLight,
   NeutralToneMapping,
   PCFShadowMap,
+  Plane,
   Raycaster,
   Scene,
   Timer,
@@ -12,9 +13,12 @@ import {
   WebGLRenderer,
   type Object3D,
 } from 'three';
+import { CAMERA } from '../config/camera';
 import { PALETTE } from '../config/palette';
 import { LIGHTING, QUALITY, RENDER } from '../config/render';
+import { TERRAIN } from '../config/world';
 import type { Entity } from '../entities/Entity';
+import { terrainHeight } from '../world/terrain';
 import { IsoCameraController } from './IsoCameraController';
 import type { QualityLevel } from './quality';
 
@@ -105,16 +109,45 @@ export class SceneRenderer {
 
   /** Primeiro objeto sob o ponto da tela, entre os candidatos. */
   pick(clientX: number, clientY: number, candidates: Object3D[]): Object3D | null {
+    return this.rayAt(clientX, clientY).intersectObjects(candidates, false)[0]?.object ?? null;
+  }
+
+  /** Ponto do chão da vila sob a tela, acompanhando a altura do terreno. */
+  groundAt(clientX: number, clientY: number): { u: number; v: number } | null {
+    const { ray } = this.rayAt(clientX, clientY);
+    const [cos, sin] = [Math.cos(CAMERA.azimuth), Math.sin(CAMERA.azimuth)];
+    let at = { u: 0, v: 0 };
+    let height: number = TERRAIN.villageHeight;
+    for (let i = 0; i < 4; i++) {
+      const hit = ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -height), new Vector3());
+      if (!hit) return null;
+      at = { u: hit.x * cos - hit.z * sin, v: hit.x * sin + hit.z * cos };
+      height = Math.max(0, terrainHeight(at.u, at.v));
+    }
+    return at;
+  }
+
+  /** Posição na tela de um ponto da vila, `lift` acima do chão. */
+  groundToScreen(u: number, v: number, lift = 0): { x: number; y: number } {
+    const [cos, sin] = [Math.cos(CAMERA.azimuth), Math.sin(CAMERA.azimuth)];
+    return this.project(new Vector3(u * cos + v * sin, terrainHeight(u, v) + lift, -u * sin + v * cos));
+  }
+
+  private rayAt(clientX: number, clientY: number): Raycaster {
     const rect = this.canvas.getBoundingClientRect();
     const point = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, 1 - ((clientY - rect.top) / rect.height) * 2);
     const ray = new Raycaster();
     ray.setFromCamera(point, this.controls.camera);
-    return ray.intersectObjects(candidates, false)[0]?.object ?? null;
+    return ray;
   }
 
   /** Posição na tela do centro de um objeto. */
   toScreen(object: Object3D): { x: number; y: number } {
-    const p = object.getWorldPosition(new Vector3()).project(this.controls.camera);
+    return this.project(object.getWorldPosition(new Vector3()));
+  }
+
+  private project(world: Vector3): { x: number; y: number } {
+    const p = world.project(this.controls.camera);
     const rect = this.canvas.getBoundingClientRect();
     return { x: rect.left + ((p.x + 1) / 2) * rect.width, y: rect.top + ((1 - p.y) / 2) * rect.height };
   }

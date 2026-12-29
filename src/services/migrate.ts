@@ -1,8 +1,9 @@
 import { MAX_BUILDING_LEVEL } from '../config/buildingLevels';
+import { DECORATING, OLD_SPOTS } from '../config/decorations';
 import { EXPEDITIONS } from '../config/fishing';
 import { INITIAL_SAVE } from '../config/game';
 import { GARDEN, KITCHEN, MAX_PLOTS } from '../config/garden';
-import { SAVE_VERSION, type Expedition, type Kitchen, type Order, type PlacedBuilding, type Plot, type SaveData, type TutorialStatus } from '../../shared/save';
+import { SAVE_VERSION, type Expedition, type Kitchen, type Order, type PlacedBuilding, type PlacedDecoration, type Plot, type SaveData, type TutorialStatus } from '../../shared/save';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isCount = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v) && v >= 0;
@@ -26,6 +27,9 @@ function building({ level, upgradedAt, ...rest }: PlacedBuilding): PlacedBuildin
   if (!Number.isInteger(level) || level! < 2 || level! > MAX_BUILDING_LEVEL) return rest;
   return { ...rest, level: level!, upgradedAt: isCount(upgradedAt) ? upgradedAt! : 0 };
 }
+
+const isDecoration = (v: unknown): v is PlacedDecoration =>
+  isRecord(v) && typeof v.id === 'string' && [v.u, v.v, v.rotation].every((n) => typeof n === 'number' && Number.isFinite(n));
 
 const isOrder = (v: unknown): v is Order =>
   isRecord(v) &&
@@ -88,7 +92,12 @@ export function migrateSave(raw: unknown): SaveData | null {
     data = { ...data, version: 6, tutorial: played || caught || experienced ? 'done' : 'new' };
   }
   // v6 não tinha horta, cozinha nem despensa.
-  if (data.version === 6) data = { ...data, version: SAVE_VERSION, garden: [], kitchen: {}, pantry: {} };
+  if (data.version === 6) data = { ...data, version: 7, garden: [], kitchen: {}, pantry: {} };
+  // Até a v7 cada enfeite tinha um lugar fixo e só podia haver um de cada.
+  if (data.version === 7) {
+    const spots: Record<string, object> = OLD_SPOTS;
+    data = { ...data, version: SAVE_VERSION, decorations: strings(data.decorations).filter((id) => Object.hasOwn(spots, id)).map((id) => ({ id, ...spots[id] })) };
+  }
   const { coins, gems, totalXp } = raw.player;
   if (data.version !== SAVE_VERSION || !isCount(coins) || !isCount(totalXp) || !isRecord(data.discovered)) return null;
   return {
@@ -101,7 +110,7 @@ export function migrateSave(raw: unknown): SaveData | null {
     orders: Array.isArray(data.orders) ? data.orders.filter(isOrder) : [],
     orderSerial: isCount(data.orderSerial) ? (data.orderSerial as number) : 1,
     upgrades: isRecord(data.upgrades) ? counts(data.upgrades) : {},
-    decorations: strings(data.decorations),
+    decorations: Array.isArray(data.decorations) ? data.decorations.filter(isDecoration).slice(0, DECORATING.max) : [],
     claimedGoals: strings(data.claimedGoals),
     baits: isRecord(data.baits) ? counts(data.baits) : {},
     activeBait: typeof data.activeBait === 'string' ? data.activeBait : null,
