@@ -3,6 +3,7 @@ import { FISH } from '../../data/fish';
 import { stockCount, storageCapacity } from '../../gameplay/construction';
 import { itemName } from '../../gameplay/items';
 import { fishIcon } from '../fishIcon';
+import { SCENES } from '../thumbs/scenes';
 import { card, stock, type PanelContext, type ToolbarPanel } from './common';
 
 const inventory = ({ save }: PanelContext): string =>
@@ -15,7 +16,7 @@ const inventory = ({ save }: PanelContext): string =>
         side: `<b>×${i.quantity}</b>`,
       }),
     )
-    .join('') || card({ title: 'Vazio', detail: 'Vá pescar!' });
+    .join('') || card({ art: SCENES.basket, title: 'Vazio', detail: 'Vá pescar!' });
 
 const album = ({ save }: PanelContext): string =>
   [...FISH]

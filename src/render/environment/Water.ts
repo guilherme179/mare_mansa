@@ -7,16 +7,25 @@ import {
   Mesh,
   PlaneGeometry,
   RedFormat,
+  RepeatWrapping,
   ShaderMaterial,
 } from 'three';
 import { PALETTE } from '../../config/palette';
 import { TERRAIN } from '../../config/world';
 import { WAVES, WAVE_FULL_DEPTH } from '../../config/waves';
+import { createRandom } from '../../core/random';
 import { terrainHeight } from '../../world/terrain';
 import type { Entity } from '../../entities/Entity';
 
 const MAP_SIZE = 256;
-const PLANE_SIZE = 220;
+const SURFACE = {
+  from: { u: -30, v: -32 },
+  to: { u: 30, v: 18 },
+  step: 0.8,
+  /** Distância das linhas da malha para fora da área fina. */
+  border: [1.5, 3.5, 6, 9, 12, 15, 18, 22, 28, 40, 80],
+};
+const NOISE_SIZE = 256;
 const glsl = (n: number): string => n.toFixed(4);
 
 /** Assa a altura do terreno em textura: a água sabe onde é rasa e onde fazer espuma. */
@@ -36,50 +45,77 @@ function createHeightMap(): DataTexture {
   return texture;
 }
 
+/** Um sorteio por célula. Ler da textura sai bem mais barato que sortear no shader, a cada pixel. */
+function createNoise(): DataTexture {
+  const random = createRandom(5);
+  const texture = new DataTexture(Uint8Array.from({ length: NOISE_SIZE ** 2 }, () => random() * 256), NOISE_SIZE, NOISE_SIZE, RedFormat);
+  texture.minFilter = texture.magFilter = LinearFilter;
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/**
+ * Malha fina em volta da ilha, onde a onda encosta em barco, cais e pedras, e larga em alto-mar.
+ * A cor das ondas é calculada por pixel, então a malha larga não aparece.
+ */
+function createSurface(): PlaneGeometry {
+  const { from, to, step, border } = SURFACE;
+  const axis = (a: number, b: number): number[] => {
+    const cells = Math.ceil((b - a) / step);
+    const inner = Array.from({ length: cells + 1 }, (_, i) => a + (i * (b - a)) / cells);
+    return [...border.map((d) => a - d).reverse(), ...inner, ...border.map((d) => b + d)];
+  };
+  const us = axis(from.u, to.u);
+  const vs = axis(from.v, to.v);
+  const geometry = new PlaneGeometry(1, 1, us.length - 1, vs.length - 1);
+  const position = geometry.getAttribute('position');
+  for (let i = 0; i < position.count; i++) position.setXYZ(i, us[i % us.length]!, 0, vs[Math.floor(i / us.length)]!);
+  return geometry;
+}
+
 const waveSum = WAVES.map(
   (w) =>
     `h += ${glsl(w.amplitude)} * sin((p.x * ${glsl(w.dirU)} + p.y * ${glsl(w.dirV)}) * ${glsl(w.frequency)} + uTime * ${glsl(w.speed)});`,
 ).join('\n');
 
-const vertexShader = /* glsl */ `
+const waves = /* glsl */ `
   uniform float uTime;
-  uniform sampler2D uHeight;
+  uniform highp sampler2D uHeight;
   uniform float uExtent;
   varying vec2 vPlane;
-  varying float vWave;
 
-  float waves(vec2 p) {
+  float waves(vec2 p, float depth) {
     float h = 0.0;
     ${waveSum}
-    return h;
+    return h * smoothstep(0.0, ${glsl(WAVE_FULL_DEPTH)}, depth);
   }
+`;
+
+const vertexShader = /* glsl */ `
+  ${waves}
 
   void main() {
     vec3 pos = position;
     vPlane = pos.xz;
     float ground = texture2D(uHeight, pos.xz / (2.0 * uExtent) + 0.5).r;
-    vWave = waves(pos.xz) * smoothstep(0.0, ${glsl(WAVE_FULL_DEPTH)}, -ground);
-    pos.y += vWave;
+    pos.y += waves(pos.xz, -ground);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
 `;
 
 const fragmentShader = /* glsl */ `
-  uniform float uTime;
-  uniform sampler2D uHeight;
-  uniform float uExtent;
+  ${waves}
+  uniform sampler2D uNoise;
   uniform vec3 uShallow;
   uniform vec3 uDeep;
   uniform vec3 uFoam;
-  varying vec2 vPlane;
-  varying float vWave;
 
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+    return texture2D(uNoise, (i + f + 0.5) / ${glsl(NOISE_SIZE)}).r;
   }
 
   void main() {
@@ -88,7 +124,7 @@ const fragmentShader = /* glsl */ `
     float depth = mix(3.0, -texture2D(uHeight, uv).r, inside);
 
     vec3 color = mix(uShallow, uDeep, smoothstep(0.05, 1.5, depth));
-    color *= 1.0 + vWave * 0.9;
+    color *= 1.0 + waves(vPlane, depth) * 0.9;
 
     // Reflexos cartunizados: manchas claras que deslizam.
     float n = noise(vPlane * vec2(0.55, 1.5) + vec2(uTime * 0.22, uTime * 0.12));
@@ -111,8 +147,6 @@ const fragmentShader = /* glsl */ `
 `;
 
 export function createWater(): Entity {
-  const geometry = new PlaneGeometry(PLANE_SIZE, PLANE_SIZE, 300, 300);
-  geometry.rotateX(-Math.PI / 2);
   const material = new ShaderMaterial({
     vertexShader,
     fragmentShader,
@@ -120,13 +154,16 @@ export function createWater(): Entity {
     uniforms: {
       uTime: { value: 0 },
       uHeight: { value: createHeightMap() },
+      uNoise: { value: createNoise() },
       uExtent: { value: TERRAIN.extent },
       uShallow: { value: new Color(PALETTE.water.shallow) },
       uDeep: { value: new Color(PALETTE.water.deep) },
       uFoam: { value: new Color(PALETTE.water.foam) },
     },
   });
-  const mesh = new Mesh(geometry, material);
+  const mesh = new Mesh(createSurface(), material);
+  // Cobre o horizonte inteiro: nunca sai da tela.
+  mesh.frustumCulled = false;
   mesh.name = 'water';
   return {
     object: mesh,

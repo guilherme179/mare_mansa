@@ -259,7 +259,22 @@ try {
     await page.getByRole('button', { name: 'Lançar', exact: true }).click();
     await settle();
     await shot('11-celular-pesca');
+    // Subir de nível no meio da pesca: a tela de nível espera a vara ser guardada.
+    await page.evaluate(() =>
+      window.__mare.store.update((save) => ({ ...save, player: { ...save.player, totalXp: save.player.totalXp + 150 } })),
+    );
+    const levelUp = page.locator('.level-up');
+    assert.ok(await levelUp.isHidden(), 'aviso de nível por cima da pesca');
     await page.getByRole('button', { name: 'Guardar a vara' }).click();
+    await levelUp.waitFor();
+    await page.getByRole('button', { name: /^Pescar/ }).click();
+    assert.ok(await levelUp.isHidden(), 'aviso de nível por cima do painel');
+    await page.keyboard.press('Escape');
+    assert.ok(await page.locator('.guide').isHidden(), 'guia por baixo do aviso de nível');
+    await settle();
+    await shot('36-nivel-celular');
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    assert.ok(await levelUp.isHidden());
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
@@ -332,12 +347,6 @@ try {
     assert.match(await target(), /^Construções/);
     await page.getByRole('button', { name: /^Construções/ }).click();
     assert.equal(await target(), 'Construir');
-    // O aviso de nível tem prioridade; depois dele, o guia volta.
-    const levelUp = page.getByRole('button', { name: 'Continuar' });
-    if (await levelUp.isVisible()) {
-      assert.ok(await page.locator('.guide').isHidden(), 'guia por baixo do aviso de nível');
-      await levelUp.click();
-    }
     await settle();
     await shot('32-tutorial-celular');
     const [guide, drawer] = await Promise.all(['.guide', '#drawer'].map((s) => page.locator(s).boundingBox()));

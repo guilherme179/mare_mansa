@@ -1,3 +1,4 @@
+import { formatDuration } from '../src/ui/format';
 import { describe, expect, it } from 'vitest';
 import { TEST_SAVE } from '../src/app/testSave';
 import { INITIAL_SAVE } from '../src/config/game';
@@ -67,5 +68,18 @@ describe('progressão', () => {
       expedition: { durationId: 'media', startedAt: 1, endsAt: 2, seed: 3, level: 1 },
     };
     expect(migrateSave(old)).toMatchObject({ version: 6, orderSerial: 4, expedition: { catches: 9 }, decorations: [], stats: { caught: 0 } });
+  });
+});
+
+describe('nomes das novidades', () => {
+  it('usa o mesmo nome que a Loja de Pesca mostra', () => {
+    const names = Array.from({ length: 10 }, (_, i) => unlocksAt(i + 1)).flat().filter((u) => u.kind === 'upgrade').map((u) => u.name);
+    expect(names).toEqual(expect.arrayContaining(['Vara de fibra', 'Vara do mestre', 'Molinete leve', 'Motor do barco I']));
+  });
+});
+
+describe('tempo na tela', () => {
+  it('troca os segundos por horas quando a espera é longa', () => {
+    expect([30_000, 90_000, 3_599_000, 3_600_000, 10_790_000].map(formatDuration)).toEqual(['0:30', '1:30', '59:59', '1 h', '2 h 59 min']);
   });
 });

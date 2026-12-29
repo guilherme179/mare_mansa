@@ -24,6 +24,7 @@ Feito: melhorias de vara, molinete, motor e porão; enfeites; álbum com oito es
 - [x] Renda passiva: Casa de Pescador, Viveiro de Ostras e Pousada, com cofre limitado.
 - [x] Peixe em destaque na captura (espécie nova, recorde de peso, estrelas) e moedas voando até o contador.
 - [x] Tutorial com o Seu Nico: pescar, vender e erguer o Mercado.
+- [x] Miniaturas de todos os itens, retratos dos moradores e tela de novo nível com as novidades.
 - [ ] Balancear a renda passiva jogando.
 - [ ] Expansão de território comprável.
 - [ ] Melhorias das construções.
@@ -34,4 +35,6 @@ Feito: melhorias de vara, molinete, motor e porão; enfeites; álbum com oito es
 API Node.js, PostgreSQL, cadastro e login, salvamento e sincronização, servidor autoritativo.
 
 ## Fase 6 — Polimento
-Animações (moradores, peixes pulando, redes), áudio, interface, balanceamento, testes em vários aparelhos (incluindo reduzir movimento e qualidade para celulares).
+Animações (moradores, peixes pulando, redes), áudio, interface, balanceamento, testes em vários aparelhos (incluindo reduzir movimento).
+- [x] Cena mais leve e qualidade automática para aparelhos fracos.
+- [ ] Conferir a qualidade automática em celulares reais.

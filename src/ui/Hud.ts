@@ -14,6 +14,8 @@ import { mountFishingView, type FishingPort } from './FishingView';
 import { formatDuration } from './format';
 import { mountGuide } from './Guide';
 import { ICONS } from './icons';
+import { portrait } from './portrait';
+import { unlockCard } from './unlockCard';
 import { buildingName, buildingPanel, PANELS, placePanel, type Panel } from './panels/index';
 
 export interface CameraActions {
@@ -76,9 +78,9 @@ export function mountHud(
 
     <div class="toast panel-box" role="status" hidden></div>
 
-    <div class="talk panel-box" role="status" hidden><div><strong></strong><small></small></div><p></p><div class="row"></div></div>
+    <div class="talk panel-box" role="status" hidden><figure></figure><div><header><strong></strong><small></small></header><p></p><div class="row"></div></div></div>
 
-    <div class="level-up panel-box" role="status" hidden><strong></strong><ul></ul><button type="button" class="action" data-dismiss>Continuar</button></div>
+    <div class="level-up panel-box" role="status" hidden><span class="medal" aria-hidden="true"></span><strong></strong><p></p><ul></ul><button type="button" class="action" data-dismiss>Continuar</button></div>
 
     <div class="placing panel-box" hidden><span>Toque em um terreno marcado.</span><button type="button" class="action secondary" data-cancel>Cancelar</button></div>
 
@@ -169,11 +171,16 @@ export function mountHud(
   };
   window.setInterval(renderAlerts, 500);
 
-  const celebrate = (level: number): void => {
+  /** Primeiro nível ainda não visto: a tela pode esperar a vez e juntar mais de um. */
+  let unseenFrom = 0;
+  const celebrate = (from: number, level: number): void => {
     const box = el<HTMLElement>(root, '.level-up');
+    if (box.hidden) unseenFrom = from;
     el(box, 'strong').textContent = `Nível ${level}!`;
-    const news = unlocksAt(level);
-    el(box, 'ul').innerHTML = (news.length ? news : ['Barra de pesca um pouco maior']).map((n) => `<li>${n}</li>`).join('');
+    el(box, '.medal').textContent = String(level);
+    const news = Array.from({ length: level - unseenFrom + 1 }, (_, i) => unlocksAt(unseenFrom + i)).flat();
+    el(box, 'p').textContent = news.length ? 'Novidades na vila:' : 'Sua barra de pesca ficou um pouco maior.';
+    el(box, 'ul').innerHTML = news.map(unlockCard).join('');
     box.hidden = false;
   };
 
@@ -197,6 +204,7 @@ export function mountHud(
     const { save, now } = context();
     const box = el<HTMLElement>(root, '.talk');
     const ready = save.orders.some((o) => o.customerId === residentId && canDeliver(save, o, now));
+    el(box, 'figure').innerHTML = portrait(residentId);
     el(box, 'strong').textContent = resident.name;
     el(box, 'small').textContent = resident.role;
     el(box, 'p').textContent = ready
@@ -370,7 +378,7 @@ export function mountHud(
   let knownLevel = context().level;
   store.subscribe((save) => {
     const info = levelFromXp(save.player.totalXp);
-    if (info.level > knownLevel) celebrate(info.level);
+    if (info.level > knownLevel) celebrate(knownLevel + 1, info.level);
     knownLevel = info.level;
     coinCounter.set(save.player.coins);
     el(root, '[data-level]').textContent = String(info.level);

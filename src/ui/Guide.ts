@@ -1,6 +1,7 @@
 import type { SaveData } from '../../shared/save';
 import { TUTORIAL } from '../config/game';
 import { tutorialStep, type TutorialStep } from '../gameplay/tutorial';
+import { portrait } from './portrait';
 
 interface Script {
   text: string;
@@ -45,16 +46,6 @@ const SCRIPT: Record<TutorialStep, Script> = {
   },
 };
 
-const NICO = `<svg class="portrait" viewBox="0 0 64 64" aria-hidden="true">
-  <circle cx="32" cy="32" r="32" fill="#8fdbe0"/>
-  <path d="M10 64C10 50 20 46 32 46S54 50 54 64Z" fill="#2f9c95"/>
-  <circle cx="32" cy="33" r="15" fill="#f2c29b"/>
-  <path d="M17 33C17 53 47 53 47 33C44 39 39 38 32 38S20 39 17 33Z" fill="#e6e3da"/>
-  <path d="M27 43Q32 47 37 43" stroke="#a8604a" stroke-width="2" stroke-linecap="round" fill="none"/>
-  <circle cx="26.5" cy="31" r="2" fill="#2d2019"/><circle cx="37.5" cy="31" r="2" fill="#2d2019"/>
-  <path d="M20 24C20 8 44 8 44 24Z" fill="#f5bd45"/><path d="M11 24Q32 16 53 24Q32 31 11 24Z" fill="#e0a02c"/>
-</svg>`;
-
 export interface Guide {
   render(save: SaveData): void;
   /** Reaplica o destaque depois que a interface muda. */
@@ -67,7 +58,7 @@ export function mountGuide(root: HTMLElement, actions: { start(): void; finish()
   box.className = 'guide panel-box';
   box.setAttribute('aria-label', 'Tutorial');
   box.hidden = true;
-  box.innerHTML = `${NICO}<div><header><strong>Seu Nico</strong><small></small></header><p role="status"></p><div class="row"></div></div>`;
+  box.innerHTML = `${portrait('nico')}<div><header><strong>Seu Nico</strong><small></small></header><p role="status"></p><div class="row"></div></div>`;
   root.append(box);
   let step: TutorialStep | null = null;
 

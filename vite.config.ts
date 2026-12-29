@@ -1,6 +1,9 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // Cópias de trabalho dos agentes ficam em .claude; não são deste projeto.
+  server: { watch: { ignored: ['**/.claude/**'] } },
+  test: { dir: 'tests' },
   build: {
     target: 'es2022',
     rolldownOptions: {

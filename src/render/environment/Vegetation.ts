@@ -1,14 +1,14 @@
-import { Color, Group, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry } from 'three';
+import { Color, ConeGeometry, CylinderGeometry, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../../config/palette';
 import { LAYOUT, TERRAIN } from '../../config/world';
 import { createRandom } from '../../core/random';
 import type { Entity } from '../../entities/Entity';
 import { shoreDistance, terrainHeight } from '../../world/terrain';
-import { ShapeBuilder } from '../ShapeBuilder';
+import { ShapeBuilder, vertexMaterial } from '../ShapeBuilder';
 import { distanceToPaths } from './Terrain';
 
-function roundTree(random: () => number): ShapeBuilder {
-  const leaf = random() > 0.5 ? PALETTE.leaf : PALETTE.leafLight;
+function roundTree(leaf: number): ShapeBuilder {
   return new ShapeBuilder()
     .cylinder(0.16, 0.26, 1.3, PALETTE.woodDark, { at: [0, 0.6, 0] })
     .blob(0.95, leaf, { at: [0, 1.75, 0], scale: [1, 0.9, 1] })
@@ -25,23 +25,45 @@ function pine(): ShapeBuilder {
     .cone(0.52, 1.0, PALETTE.leaf, { at: [0, 2.45, 0] }, 9);
 }
 
-/** Árvores e arbustos balançam levemente com a brisa. */
-function swayingPlants(): Entity {
-  const group = new Group();
-  const random = createRandom(3);
-  const sway: { object: Group | InstancedMesh | ReturnType<ShapeBuilder['build']>; phase: number; amount: number }[] = [];
-  const place = (builder: ShapeBuilder, [u, v]: readonly [number, number], scale: number, amount: number): void => {
-    const mesh = builder.build('plant');
-    mesh.position.set(u, terrainHeight(u, v) - 0.05, v);
-    mesh.scale.setScalar(scale);
-    mesh.rotation.y = random() * Math.PI * 2;
-    group.add(mesh);
-    sway.push({ object: mesh, phase: random() * 6, amount });
-  };
+interface Plant {
+  at: Vector3;
+  scale: number;
+  turn: number;
+  phase: number;
+}
 
-  for (const at of LAYOUT.roundTrees) place(roundTree(random), at, 0.85 + random() * 0.35, 0.025);
-  for (const at of LAYOUT.pines) place(pine(), at, 0.9 + random() * 0.4, 0.018);
-  for (const at of LAYOUT.bushes) {
+type Spot = readonly [number, number];
+
+function plant([u, v]: Spot, scale: number, random: () => number): Plant {
+  return { at: new Vector3(u, terrainHeight(u, v) - 0.05, v), scale, turn: random() * Math.PI * 2, phase: random() * 6 };
+}
+
+/** Posição da planta inclinada pela brisa; `amount` 0 a deixa parada. */
+function pose({ at, scale, turn, phase }: Plant, time: number, amount: number): Matrix4 {
+  const tilt = new Euler(Math.cos(time * 1.1 + phase) * amount * 0.6, turn, Math.sin(time * 1.3 + phase) * amount);
+  return new Matrix4().compose(at, new Quaternion().setFromEuler(tilt), new Vector3().setScalar(scale));
+}
+
+/** Material próprio: alternar o mesmo entre malhas comuns e instanciadas custa caro ao Three.js. */
+const groveMaterial = vertexMaterial.clone();
+
+/** Um bosque da mesma árvore: um desenho só, e cada uma balança no seu ritmo. */
+function grove(builder: ShapeBuilder, plants: Plant[], amount: number): Entity {
+  const { geometry } = builder.build();
+  const mesh = new InstancedMesh(geometry, groveMaterial, plants.length);
+  mesh.name = 'grove';
+  mesh.castShadow = mesh.receiveShadow = true;
+  const update = (_dt: number, time: number): void => {
+    plants.forEach((p, i) => mesh.setMatrixAt(i, pose(p, time, amount)));
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  update(0, 0);
+  return { object: mesh, update };
+}
+
+/** Baixos demais para o balanço aparecer: ficam parados, em uma malha só. */
+function bushes(random: () => number): Mesh {
+  const parts = LAYOUT.bushes.map((at) => {
     const bush = new ShapeBuilder()
       .blob(0.48, PALETTE.leaf, { at: [0, 0.3, 0], scale: [1, 0.8, 1] })
       .blob(0.34, PALETTE.leafLight, { at: [0.4, 0.22, 0.15] })
@@ -49,18 +71,27 @@ function swayingPlants(): Entity {
     for (let i = 0; i < 5; i++) {
       bush.sphere(0.07, PALETTE.pink, { at: [random() * 0.6 - 0.3, 0.55 + random() * 0.15, random() * 0.5 - 0.1] });
     }
-    place(bush, at, 1, 0.012);
-  }
+    return bush.build().geometry.applyMatrix4(pose(plant(at, 1, random), 0, 0));
+  });
+  const mesh = new Mesh(mergeGeometries(parts), vertexMaterial);
+  mesh.name = 'bushes';
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
 
-  return {
-    object: group,
-    update: (_dt, time) => {
-      for (const s of sway) {
-        s.object.rotation.z = Math.sin(time * 1.3 + s.phase) * s.amount;
-        s.object.rotation.x = Math.cos(time * 1.1 + s.phase) * s.amount * 0.6;
-      }
-    },
-  };
+/** Árvores e arbustos. As copas balançam levemente com a brisa. */
+function plants(): Entity[] {
+  const random = createRandom(3);
+  const round = LAYOUT.roundTrees.map((at) => {
+    const leaf = random() > 0.5 ? PALETTE.leaf : PALETTE.leafLight;
+    return { leaf, plant: plant(at, 0.85 + random() * 0.35, random) };
+  });
+  const pines = LAYOUT.pines.map((at) => plant(at, 0.9 + random() * 0.4, random));
+  return [
+    ...[PALETTE.leaf, PALETTE.leafLight].map((leaf) => grove(roundTree(leaf), round.filter((t) => t.leaf === leaf).map((t) => t.plant), 0.025)),
+    grove(pine(), pines, 0.018),
+    { object: bushes(random) },
+  ];
 }
 
 interface ScatterOptions {
@@ -99,20 +130,35 @@ function scatter(geometry: BufferGeometry, { count, seed, minShore, colors }: Sc
   return mesh;
 }
 
-export function createVegetation(): Entity {
-  const plants = swayingPlants();
+export interface VegetationEntity extends Entity {
+  /** Fração da grama e das flores que aparece, de 0 a 1. */
+  setGrassDensity(density: number): void;
+}
+
+export function createVegetation(): VegetationEntity {
+  // Peças minúsculas: poucas faces e sem tampas, que ninguém vê.
+  const blade = (radius: number, height: number): BufferGeometry => new ConeGeometry(radius, height, 4, 1, true);
   const tuft = new ShapeBuilder()
-    .cone(0.045, 0.28, PALETTE.white, { at: [0, 0.12, 0] }, 4)
-    .cone(0.04, 0.22, PALETTE.white, { at: [0.08, 0.09, 0.02], rot: [0, 0, -0.35] }, 4)
-    .cone(0.04, 0.2, PALETTE.white, { at: [-0.08, 0.08, -0.02], rot: [0, 0, 0.35] }, 4)
+    .add(blade(0.045, 0.28), PALETTE.white, { at: [0, 0.12, 0] })
+    .add(blade(0.04, 0.22), PALETTE.white, { at: [0.08, 0.09, 0.02], rot: [0, 0, -0.35] })
+    .add(blade(0.04, 0.2), PALETTE.white, { at: [-0.08, 0.08, -0.02], rot: [0, 0, 0.35] })
     .build('tuft');
   const flower = new ShapeBuilder()
-    .sphere(0.075, PALETTE.white, { at: [0, 0.14, 0], scale: [1, 0.6, 1] })
-    .cylinder(0.012, 0.012, 0.14, PALETTE.white, { at: [0, 0.07, 0] }, 4)
+    .add(new SphereGeometry(0.075, 7, 4), PALETTE.white, { at: [0, 0.14, 0], scale: [1, 0.6, 1] })
+    .add(new CylinderGeometry(0.012, 0.012, 0.14, 3, 1, true), PALETTE.white, { at: [0, 0.07, 0] })
     .build('flower');
-  plants.object.add(
+  const grass = [
     scatter(tuft.geometry, { ...LAYOUT.tufts, minShore: 2.6, colors: [PALETTE.grass, PALETTE.grassDark, PALETTE.leafLight] }),
     scatter(flower.geometry, { ...LAYOUT.flowers, minShore: 2.8, colors: [PALETTE.white, PALETTE.yellow, PALETTE.pink] }),
-  );
-  return plants;
+  ];
+  const full = grass.map((mesh) => mesh.count);
+  const trees = plants();
+  const group = new Group();
+  group.add(...trees.map((t) => t.object), ...grass);
+  return {
+    object: group,
+    // A ordem do sorteio espalha pela ilha inteira: cortar o fim da lista rareia por igual.
+    setGrassDensity: (density) => grass.forEach((mesh, i) => (mesh.count = Math.round(full[i]! * density))),
+    update: (dt, time) => trees.forEach((t) => t.update?.(dt, time)),
+  };
 }

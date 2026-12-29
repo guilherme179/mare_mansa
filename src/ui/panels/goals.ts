@@ -1,5 +1,6 @@
 import { activeGoals, goalProgress } from '../../gameplay/goals';
-import { action, card, type ToolbarPanel } from './common';
+import { goalIcon } from '../goalIcon';
+import { action, card, reward, type ToolbarPanel } from './common';
 
 export const GOALS_PANEL: ToolbarPanel = {
   id: 'goals',
@@ -16,8 +17,9 @@ export const GOALS_PANEL: ToolbarPanel = {
           .map((g) => {
             const { have, need, done } = goalProgress(save, g, now);
             return card({
+              art: goalIcon(g.objective),
               title: g.text,
-              detail: `Feito ${have} de ${need}<br>Prêmio: ${g.coins} moedas e ${g.xp} XP`,
+              detail: `Feito ${have} de ${need}${reward('Prêmio', g.coins, g.xp)}`,
               progress: have / need,
               side: done ? action('claim', 'Receber', g.id) : '',
             });

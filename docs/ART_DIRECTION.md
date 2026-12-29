@@ -32,6 +32,10 @@ Tudo é procedural e original, gerado em código: não há modelos, texturas, fo
 
 Ao adotar modelos externos, preferir glTF com licença CC0 (por exemplo Kenney ou Quaternius), registrar origem e licença aqui e conferir se combinam com a paleta. Nunca usar material extraído de jogos comerciais.
 
+## Miniaturas dos painéis
+
+SVG próprio em `src/ui/thumbs/`, `buildingIcon.ts` e `fishIcon.ts`, com as cores da paleta. Todas seguem as mesmas regras: quadro de 64 × 64, sol no alto à esquerda, contorno marrom de 1,6, lado direito na sombra e um pedaço de chão ou mar embaixo do que fica na vila. Precisam ser reconhecidas a 46 px sem o nome. Não usar `id` dentro do SVG: a mesma figura aparece várias vezes na página.
+
 ## Referências de qualidade
 
 Jogos casuais de gerenciamento modernos com 3D estilizado, apenas como régua de acabamento e legibilidade.

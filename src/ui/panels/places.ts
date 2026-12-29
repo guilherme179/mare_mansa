@@ -6,9 +6,13 @@ import { DISH_BONUS, dishOfDay, dishPrice } from '../../gameplay/restaurant';
 import { activeBait } from '../../gameplay/shop';
 import { upgradeLevel } from '../../gameplay/upgrades';
 import { fishIcon } from '../fishIcon';
+import { baitIcon } from '../thumbs/baits';
+import { reelIcon, rodIcon } from '../thumbs/gear';
+import { placeIcon } from '../thumbs/places';
 import { action, buy, card, countdown, stock, type Panel, type PanelContext } from './common';
 
-function gear(id: UpgradeId, names: readonly string[]) {
+/** `male`: "o molinete", "a vara". */
+function gear<Name extends string>(id: UpgradeId, male: boolean, names: readonly Name[], icon: (name: Name) => string) {
   return (context: PanelContext): string => {
     const upgrade = UPGRADES.find((u) => u.id === id)!;
     const owned = upgradeLevel(context.save, id);
@@ -19,11 +23,11 @@ function gear(id: UpgradeId, names: readonly string[]) {
           i === owned
             ? '<small>Em uso ✓</small>'
             : i < owned
-              ? '<small>Já foi sua</small>'
+              ? `<small>Já foi ${male ? 'seu' : 'sua'}</small>`
               : i === owned + 1
                 ? buy('upgrade', id, tier!.cost, tier!.minLevel, context)
-                : '<small>Compre a anterior</small>';
-        return card({ title: name, detail: i === 0 ? 'A que você ganhou no começo' : upgrade.effect, side, muted: i > owned + 1 });
+                : `<small>Compre ${male ? 'o' : 'a'} anterior</small>`;
+        return card({ art: icon(name), title: name, detail: i === 0 ? `${male ? 'O' : 'A'} que você ganhou no começo` : upgrade.effect, side, muted: i > owned + 1 });
       })
       .join('');
   };
@@ -32,6 +36,7 @@ function gear(id: UpgradeId, names: readonly string[]) {
 const baits = (context: PanelContext): string =>
   BAITS.map((b) =>
     card({
+      art: baitIcon(b.id),
       title: b.name,
       detail: `${b.effect}<br>Pacote com ${b.pack}, você tem ${context.save.baits[b.id] ?? 0}`,
       side: buy('bait', b.id, b.cost, b.minLevel, context),
@@ -45,13 +50,22 @@ export function baitCards({ save }: PanelContext): string {
   const owned = BAITS.filter((b) => (save.baits[b.id] ?? 0) > 0)
     .map((b) =>
       card({
+        art: baitIcon(b.id),
         title: `${b.name} (${save.baits[b.id]})`,
         detail: b.effect,
         side: b.id === current ? action('use-bait', 'Tirar', '') : action('use-bait', 'Usar', b.id),
       }),
     )
     .join('');
-  return owned + card({ title: 'Loja de Pesca', detail: 'Varas, molinetes e iscas com o Seu Nico.', side: action('visit', 'Visitar', 'tackle') });
+  return (
+    owned +
+    card({
+      art: placeIcon('tackle'),
+      title: 'Loja de Pesca',
+      detail: 'Varas, molinetes e iscas com o Seu Nico.',
+      side: action('visit', 'Visitar', 'tackle'),
+    })
+  );
 }
 
 function restaurant({ save, now }: PanelContext): string {
@@ -73,7 +87,7 @@ function restaurant({ save, now }: PanelContext): string {
       }),
     )
     .join('');
-  return header + (offers || card({ title: 'Você não tem esse peixe', detail: 'Pesque e volte antes do cardápio mudar.' }));
+  return header + (offers || card({ art: fishIcon(species.id, true), title: 'Você não tem esse peixe', detail: 'Pesque e volte antes do cardápio mudar.' }));
 }
 
 export function placePanel(id: PlaceId): Panel {
@@ -82,8 +96,8 @@ export function placePanel(id: PlaceId): Panel {
     return {
       ...base,
       tabs: [
-        { id: 'rods', label: 'Varas', notice: () => 'Uma vara melhor deixa a barra verde maior.', render: gear('rod', ROD_NAMES) },
-        { id: 'reels', label: 'Molinetes', notice: () => 'Um molinete melhor enche a captura mais rápido.', render: gear('reel', REEL_NAMES) },
+        { id: 'rods', label: 'Varas', notice: () => 'Uma vara melhor deixa a barra verde maior.', render: gear('rod', false, ROD_NAMES, rodIcon) },
+        { id: 'reels', label: 'Molinetes', notice: () => 'Um molinete melhor enche a captura mais rápido.', render: gear('reel', true, REEL_NAMES, reelIcon) },
         { id: 'baits', label: 'Iscas', notice: () => 'Cada lançamento gasta uma isca.', render: baits },
       ],
     };
@@ -93,6 +107,6 @@ export function placePanel(id: PlaceId): Panel {
   }
   return {
     ...base,
-    tabs: [{ id: 'home', label: '', notice: () => 'Uma casa da vila.', render: () => card({ title: PLACES[id].name, detail: 'Cheiro de café vindo lá de dentro.' }) }],
+    tabs: [{ id: 'home', label: '', notice: () => 'Uma casa da vila.', render: () => card({ art: placeIcon(id), title: PLACES[id].name, detail: 'Cheiro de café vindo lá de dentro.' }) }],
   };
 }

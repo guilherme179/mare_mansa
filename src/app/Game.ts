@@ -2,11 +2,14 @@ import type { SaveData } from '../../shared/save';
 import { Sound } from '../audio/Sound';
 import { CAMERA } from '../config/camera';
 import { INITIAL_SAVE, SAVE_KEY, TUTORIAL } from '../config/game';
+import { QUALITY } from '../config/render';
 import { Store } from '../core/Store';
 import { remainingMs } from '../gameplay/expedition';
 import { canDeliver } from '../gameplay/orders';
+import { QualityMonitor, type QualityLevel } from '../render/quality';
 import { SceneRenderer } from '../render/SceneRenderer';
 import { createVillageScene } from '../scenes/VillageScene';
+import { rememberQuality, startingQuality } from '../services/deviceQuality';
 import { LocalStorageSaveRepository } from '../services/LocalStorageSaveRepository';
 import type { SaveRepository } from '../services/SaveRepository';
 import { mountHud } from '../ui/Hud';
@@ -20,6 +23,7 @@ export async function startGame(
   canvas: HTMLCanvasElement,
   hud: HTMLElement,
   saves: SaveRepository = new LocalStorageSaveRepository(SAVE_KEY),
+  forcedQuality?: QualityLevel,
 ): Promise<{
   renderer: SceneRenderer;
   store: Store<SaveData>;
@@ -28,9 +32,21 @@ export async function startGame(
   sound: Sound;
 }> {
   const store = new Store<SaveData>((await saves.load()) ?? structuredClone(INITIAL_SAVE));
-  const renderer = new SceneRenderer(canvas);
+  const quality = forcedQuality ?? startingQuality();
+  const renderer = new SceneRenderer(canvas, quality);
   const village = createVillageScene();
   renderer.add(village);
+  village.setGrassDensity(QUALITY[quality].grass);
+  if (!forcedQuality) {
+    const monitor = new QualityMonitor(quality);
+    renderer.onFrame((_dt, realDt) => {
+      const lower = monitor.frame(realDt);
+      if (!lower) return;
+      renderer.setQuality(lower);
+      village.setGrassDensity(QUALITY[lower].grass);
+      rememberQuality(lower);
+    });
+  }
 
   const sound = new Sound();
   const fishing = new FishingController(store, village.bobber, renderer.controls, Math.random, fishingSounds(sound));

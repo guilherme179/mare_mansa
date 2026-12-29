@@ -71,7 +71,7 @@ svg { width: 24px; height: 24px; flex: none; }
 }
 #hud [hidden] { display: none !important; }
 .action { padding: 6px 12px; border-radius: 10px; background: var(--teal); color: #fff; font-weight: 800; font-size: 0.78rem; box-shadow: 0 3px 0 rgb(20 60 55 / 45%); }
-.action.secondary { background: var(--paper-dark); color: var(--ink); box-shadow: 0 3px 0 rgb(90 55 30 / 30%); }
+.action.secondary { background: #efdcb2; color: var(--ink); box-shadow: 0 3px 0 rgb(90 55 30 / 30%); }
 .fishing { position: absolute; left: max(12px, calc(50% - 460px)); top: 50%; translate: 0 -50%; width: 260px; padding: 12px; display: grid; gap: 10px; text-align: center; }
 .fishing .status { font-weight: 800; }
 .fishing[data-phase='bite'] { border-color: #d9534a; animation: nudge 0.25s infinite alternate; }
@@ -114,15 +114,18 @@ svg { width: 24px; height: 24px; flex: none; }
 .card em { display: flex; flex-direction: column; align-items: stretch; gap: 6px; flex: none; text-align: right; font-size: 0.78rem; font-weight: 800; font-style: normal; }
 /* Bloqueado: some o fundo e a cor do desenho, mas o texto continua legível. */
 .card.muted { background: none; box-shadow: inset 0 0 0 1.5px var(--paper-dark); color: var(--ink-soft); }
-.card.muted figure { filter: grayscale(0.85); opacity: 0.55; }
+.card.muted figure { filter: grayscale(0.7); opacity: 0.75; }
 .card span b.missing, .card span > .missing { font-weight: 800; }
 .card em:empty { display: none; }
 .facts { display: flex; gap: 12px; margin-top: 3px; }
 .facts b { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; }
-.facts svg { width: 15px; height: 15px; }
+.card .facts svg { width: 15px; height: 15px; }
 .lock { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-soft); }
 .lock svg { width: 14px; height: 14px; }
-.building-icon { width: 46px; height: 46px; }
+.portrait { display: block; border-radius: 50%; border: 3px solid #f5bd45; }
+.card .portrait { width: 46px; height: 46px; border-width: 2px; }
+.wanted { display: flex; align-items: center; gap: 5px; }
+.drawer .wanted svg.fish-icon { width: 26px; height: 19px; }
 .card .ok { color: #2c7a2c; }
 .card .missing { color: #b0402f; }
 .drawer svg.fish-icon { width: 44px; height: 32px; }
@@ -135,9 +138,21 @@ svg { width: 24px; height: 24px; flex: none; }
 .next-goal small { font-size: 0.68rem; font-weight: 800; color: var(--teal); text-transform: uppercase; }
 .next-goal span { font-size: 0.82rem; font-weight: 800; }
 .next-goal.done { border-color: #e3a020; background: #ffedb0; }
-.level-up { position: absolute; left: 50%; top: 176px; translate: -50% 0; z-index: 2; width: min(320px, calc(100% - 24px)); padding: 14px; text-align: center; display: grid; gap: 8px; justify-items: center; border-color: #f5bd45; }
-.level-up strong { font-size: 1.5rem; color: var(--teal); }
-.level-up ul { list-style: none; font-size: 0.85rem; font-weight: 700; }
+.level-up { position: absolute; left: 50%; top: 176px; translate: -50% 0; z-index: 2; width: min(340px, calc(100% - 24px)); padding: 38px 16px 16px; text-align: center; display: grid; gap: 8px; justify-items: center; border-color: #f5bd45; animation: pop 0.35s cubic-bezier(0.3, 1.5, 0.6, 1); }
+.medal { position: absolute; top: -34px; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--teal); border: 5px solid #f5bd45; box-shadow: 0 4px 0 #b9852a; color: #fff; font-size: 1.7rem; font-weight: 800; }
+.level-up > strong { font-size: 1.5rem; line-height: 1.2; color: var(--teal); }
+.level-up p { font-size: 0.85rem; color: var(--ink-soft); }
+.level-up ul { list-style: none; width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.level-up ul:empty { display: none; }
+.level-up li { flex: 0 1 96px; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 8px 4px; border-radius: 12px; background: var(--paper-dark); font-size: 0.76rem; font-weight: 800; line-height: 1.2; }
+.level-up li figure { height: 54px; display: grid; place-items: center; }
+.level-up li svg { width: 54px; height: 54px; }
+.level-up li svg.fish-icon { height: 39px; }
+.level-up li small { font-size: 0.68rem; color: var(--ink-soft); }
+/* Uma coisa por vez: a festa espera a pesca acabar e, em tela estreita, o painel fechar. */
+#hud:has(.fishing:not([hidden])) .level-up { display: none; }
+@media (max-width: 1180px) { #hud:has(.drawer:not([hidden])) .level-up { display: none; } }
+.level-up .action { padding: 8px 20px; font-size: 0.85rem; }
 .toast { z-index: 3; }
 
 /* Computador: painel encostado à direita, com a vila visível. */
@@ -150,9 +165,12 @@ svg { width: 24px; height: 24px; flex: none; }
   .toolbar button { flex: 1; min-width: 0; font-size: 0.66rem; padding-inline: 2px; }
   #hud .next-goal { display: none; }
   .drawer { z-index: 1; bottom: 100px; max-height: 55vh; }
-  #hud:has(.drawer:not([hidden])) .camera-controls { display: none; }
+  #hud:has(.drawer:not([hidden]), .level-up:not([hidden])) .camera-controls { display: none; }
 }
-.talk { position: absolute; left: 50%; bottom: 112px; translate: -50% 0; z-index: 2; width: min(360px, calc(100% - 24px)); padding: 12px 14px; display: grid; gap: 6px; }
+.talk { position: absolute; left: 50%; bottom: 112px; translate: -50% 0; z-index: 2; width: min(360px, calc(100% - 24px)); padding: 12px 14px; display: flex; gap: 12px; animation: pop 0.25s ease-out; }
+.talk .portrait { width: 60px; height: 60px; }
+.talk > div { flex: 1; display: grid; align-content: start; gap: 6px; }
+.talk .row { justify-content: flex-start; }
 .talk strong { font-size: 1.05rem; color: var(--teal); margin-right: 8px; }
 .talk small { font-weight: 800; opacity: 0.65; }
 .talk p { font-size: 0.9rem; font-weight: 700; }
@@ -183,12 +201,12 @@ svg { width: 24px; height: 24px; flex: none; }
 @keyframes pop { from { scale: 0.4; opacity: 0; } }
 @keyframes spin { to { rotate: 360deg; } }
 @keyframes leap { from { transform: translateY(130px) rotate(50deg); } 55% { transform: translateY(-14px) rotate(-14deg); } }
-@media (prefers-reduced-motion: reduce) { .fishing[data-phase='caught'], .catch-art::before, .catch-art svg.fish-icon, .stars i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .level-up, .talk, .fishing[data-phase='caught'], .catch-art::before, .catch-art svg.fish-icon, .stars i { animation: none; } }
 @media (max-width: 760px) { #hud:has(.fishing[data-phase='caught']:not([hidden])) .camera-controls { display: none; } }
 
 /* ---------- tutorial ---------- */
 .guide { position: absolute; left: 50%; bottom: 112px; translate: -50% 0; z-index: 1; width: min(440px, calc(100% - 24px)); padding: 12px 14px; display: flex; gap: 12px; animation: pop 0.3s ease-out; }
-.guide .portrait { width: 60px; height: 60px; border-radius: 50%; border: 3px solid #f5bd45; }
+.guide .portrait { width: 60px; height: 60px; }
 .guide > div { flex: 1; display: grid; gap: 6px; }
 .guide header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .guide strong { font-size: 1.05rem; color: var(--teal); }
@@ -204,11 +222,12 @@ svg { width: 24px; height: 24px; flex: none; }
 @keyframes beckon { to { transform: scale(1.07); opacity: 0.55; } }
 @media (min-width: 761px) and (max-width: 1340px) { .guide { left: 72px; translate: none; width: min(440px, calc(100% - 490px)); } }
 @media (max-width: 760px) {
-  #hud:has(.level-up:not([hidden])) .guide { display: none; }
+  #hud:has(.level-up:not([hidden])):not(:has(.drawer:not([hidden]))) .guide { display: none; }
   .guide { top: 108px; bottom: auto; padding: 10px 12px; }
   .guide .portrait { width: 48px; height: 48px; }
   .guide p { font-size: 0.82rem; }
   #hud:has(.guide:not([hidden])) .drawer { max-height: 45vh; }
-  #hud:has(.guide:not([hidden])) .toast { top: auto; bottom: 104px; }
+  /* Durante a pesca o guia some; embaixo, o aviso cobriria os botões. */
+  #hud:has(.guide:not([hidden])):not(:has(.fishing:not([hidden]))) .toast { top: auto; bottom: 104px; }
 }
 @media (prefers-reduced-motion: reduce) { .guide, .guide-target::after { animation: none; } }

@@ -1,0 +1,25 @@
+import type { Objective } from '../data/goals';
+import { buildingIcon } from './buildingIcon';
+import { fishIcon } from './fishIcon';
+import { portrait } from './portrait';
+import { expeditionIcon } from './thumbs/boat';
+import { decorationIcon } from './thumbs/decorations';
+import { rodIcon } from './thumbs/gear';
+import { SCENES } from './thumbs/scenes';
+
+const STATS = {
+  caught: SCENES.cast,
+  sold: SCENES.safe,
+  expeditions: expeditionIcon('curta'),
+  orders: portrait('cida'),
+  produced: SCENES.stock,
+};
+
+/** Desenho que resume o objetivo de uma meta. */
+export function goalIcon(objective: Objective): string {
+  if (objective.kind === 'building') return buildingIcon(objective.building);
+  if (objective.kind === 'species') return fishIcon('robalo');
+  if (objective.kind === 'upgrades') return rodIcon('Vara de fibra');
+  if (objective.kind === 'decorations') return decorationIcon('flowerbed');
+  return STATS[objective.stat];
+}

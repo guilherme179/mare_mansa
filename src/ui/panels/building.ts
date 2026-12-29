@@ -6,8 +6,10 @@ import { RECIPES } from '../../data/recipes';
 import { stockCount, storageCapacity } from '../../gameplay/construction';
 import { incomeState } from '../../gameplay/income';
 import { itemKey, itemName, parseItem, unitPrice } from '../../gameplay/items';
+import { SITE_ICON } from '../buildingIcon';
 import { fishIcon } from '../fishIcon';
 import { formatDuration } from '../format';
+import { SCENES } from '../thumbs/scenes';
 import { action, card, countdown, stock, type Panel, type PanelContext } from './common';
 import { orderCards } from './market';
 
@@ -41,7 +43,7 @@ function production(placed: PlacedBuilding, { save, now }: PanelContext): string
           side: action('produce', 'Fazer 1', arg) + (batch > 1 ? action('produce', `Fazer ${batch}`, arg, batch) : ''),
         });
       })
-      .join('') || card({ title: 'Sem peixe fresco', detail: 'Pesque para produzir.' })
+      .join('') || card({ art: SCENES.basket, title: 'Sem peixe fresco', detail: 'Pesque para produzir.' })
   );
 }
 
@@ -50,12 +52,14 @@ function income(placed: PlacedBuilding, { save, now }: PanelContext): string {
   const full = state.amount >= state.cap;
   return (
     card({
+      art: full ? SCENES.safeFull : SCENES.safe,
       title: `<span data-income="${placed.lotId}">${state.amount}</span> moedas no cofre`,
       detail: `Rende ${state.perHour} por hora e guarda até ${state.cap}`,
       side: action('income', 'Recolher', placed.lotId, 1, !state.amount),
       progress: state.amount / state.cap,
     }) +
     card({
+      art: SCENES.hourglass,
       title: full ? 'Cofre cheio' : 'O cofre enche em',
       detail: full ? 'Recolha para voltar a render.' : '',
       side: full ? '' : countdown(state.fullAt, now),
@@ -85,6 +89,7 @@ export function buildingPanel(lotId: string): Panel {
           if (!placed || !info) return '';
           if (placed.readyAt > now) {
             return card({
+              art: SITE_ICON,
               title: info.name,
               detail: 'Em obras.',
               side: countdown(placed.readyAt, now),
@@ -95,7 +100,7 @@ export function buildingPanel(lotId: string): Panel {
           if (placed.buildingId === 'warehouse') {
             const used = stockCount(save);
             const capacity = storageCapacity(save, now);
-            return card({ title: 'Estoque', detail: `${used} de ${capacity}`, progress: Math.min(1, used / capacity) });
+            return card({ art: SCENES.stock, title: 'Estoque', detail: `${used} de ${capacity}`, progress: Math.min(1, used / capacity) });
           }
           return info.income ? income(placed, context) : production(placed, context);
         },

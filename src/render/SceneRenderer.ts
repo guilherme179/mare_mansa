@@ -13,9 +13,10 @@ import {
   type Object3D,
 } from 'three';
 import { PALETTE } from '../config/palette';
-import { LIGHTING, RENDER } from '../config/render';
+import { LIGHTING, QUALITY, RENDER } from '../config/render';
 import type { Entity } from '../entities/Entity';
 import { IsoCameraController } from './IsoCameraController';
+import type { QualityLevel } from './quality';
 
 /** Dono do WebGL: renderer, luzes, câmera e loop de animação. */
 export class SceneRenderer {
@@ -25,13 +26,20 @@ export class SceneRenderer {
   private readonly timer = new Timer();
   private readonly entities: Entity[] = [];
   private readonly resizeObserver: ResizeObserver;
+  private readonly sun = new DirectionalLight(LIGHTING.sun, LIGHTING.sunIntensity);
+  private sinceShadow = Infinity;
+  private counts = { drawCalls: 0, triangles: 0 };
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private level: QualityLevel = 'alta',
+  ) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.toneMappingExposure = RENDER.exposure;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
     this.scene.background = new Color(PALETTE.water.deep);
     this.addLights();
     this.controls = new IsoCameraController(canvas);
@@ -41,10 +49,27 @@ export class SceneRenderer {
     this.resize();
   }
 
-  private readonly frameListeners: ((dt: number) => void)[] = [];
+  private readonly frameListeners: ((dt: number, realDt: number) => void)[] = [];
 
-  onFrame(listener: (dt: number) => void): void {
+  /** `dt` é limitado para a simulação não dar saltos; `realDt` é a duração verdadeira do quadro. */
+  onFrame(listener: (dt: number, realDt: number) => void): void {
     this.frameListeners.push(listener);
+  }
+
+  get quality(): QualityLevel {
+    return this.level;
+  }
+
+  /** Troca a resolução da imagem e da sombra sem recarregar a cena. */
+  setQuality(level: QualityLevel): void {
+    this.level = level;
+    const { shadow } = this.sun;
+    shadow.mapSize.setScalar(QUALITY[level].shadowMapSize);
+    // O Three.js recria o mapa no tamanho novo.
+    shadow.map?.dispose();
+    shadow.map = null;
+    this.sinceShadow = Infinity;
+    this.resize();
   }
 
   add(entity: Entity): void {
@@ -55,13 +80,27 @@ export class SceneRenderer {
   start(): void {
     this.renderer.setAnimationLoop((timestamp) => {
       this.timer.update(timestamp);
-      const dt = Math.min(this.timer.getDelta(), RENDER.maxDeltaSeconds);
+      const realDt = this.timer.getDelta();
+      const dt = Math.min(realDt, RENDER.maxDeltaSeconds);
       const time = this.timer.getElapsed();
       for (const entity of this.entities) entity.update?.(dt, time);
-      for (const listener of this.frameListeners) listener(dt);
+      for (const listener of this.frameListeners) listener(dt, realDt);
       this.controls.update(dt);
-      this.renderer.render(this.scene, this.controls.camera);
+      this.render(realDt);
     });
+  }
+
+  /** Redesenha a sombra em intervalos: tudo aqui se move devagar e a diferença não aparece. */
+  private render(realDt: number): void {
+    this.sinceShadow += realDt;
+    const withShadow = this.sinceShadow >= QUALITY[this.level].shadowInterval;
+    if (withShadow) {
+      this.sinceShadow = 0;
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    this.renderer.render(this.scene, this.controls.camera);
+    const { calls, triangles } = this.renderer.info.render;
+    if (withShadow) this.counts = { drawCalls: calls, triangles };
   }
 
   /** Primeiro objeto sob o ponto da tela, entre os candidatos. */
@@ -80,9 +119,9 @@ export class SceneRenderer {
     return { x: rect.left + ((p.x + 1) / 2) * rect.width, y: rect.top + ((1 - p.y) / 2) * rect.height };
   }
 
+  /** Contagens do último quadro que também redesenhou a sombra, o mais pesado. */
   get stats(): { drawCalls: number; triangles: number; frames: number } {
-    const { render } = this.renderer.info;
-    return { drawCalls: render.calls, triangles: render.triangles, frames: render.frame };
+    return { ...this.counts, frames: this.renderer.info.render.frame };
   }
 
   dispose(): void {
@@ -95,21 +134,18 @@ export class SceneRenderer {
 
   private resize(): void {
     const { clientWidth, clientHeight } = this.canvas;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, RENDER.maxPixelRatio));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY[this.level].pixelRatio));
     this.renderer.setSize(clientWidth, clientHeight, false);
     this.controls.resize(clientWidth, clientHeight);
   }
 
   private addLights(): void {
     this.scene.add(new HemisphereLight(LIGHTING.sky, LIGHTING.ground, LIGHTING.hemisphereIntensity));
-    const sun = new DirectionalLight(LIGHTING.sun, LIGHTING.sunIntensity);
+    const { sun } = this;
     sun.position.set(...LIGHTING.sunPosition);
     sun.castShadow = true;
-    sun.shadow.mapSize.setScalar(RENDER.shadowMapSize);
-    const cam = sun.shadow.camera;
-    cam.left = cam.bottom = -RENDER.shadowExtent;
-    cam.right = cam.top = RENDER.shadowExtent;
-    cam.far = RENDER.shadowFar;
+    sun.shadow.mapSize.setScalar(QUALITY[this.level].shadowMapSize);
+    Object.assign(sun.shadow.camera, RENDER.shadowArea, { far: RENDER.shadowFar });
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.03;
     this.scene.add(sun);

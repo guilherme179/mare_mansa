@@ -1,9 +1,11 @@
 import { startGame } from './app/Game';
 import { INITIAL_SAVE, SAVE_KEY } from './config/game';
 import { addCoins } from './gameplay/economy';
+import { isQualityLevel, type QualityLevel } from './render/quality';
 import type { SaveRepository } from './services/SaveRepository';
 import { LocalStorageSaveRepository } from './services/LocalStorageSaveRepository';
 import './ui/styles.css';
+import './ui/thumbs.css';
 
 const boot = document.getElementById('boot')!;
 
@@ -36,9 +38,15 @@ async function grantCoins(saves: SaveRepository): Promise<SaveRepository> {
   return saves;
 }
 
+/** `?qualidade=baixa|media|alta` (só em desenvolvimento) fixa o nível e desliga a medição. */
+function forcedQuality(): QualityLevel | undefined {
+  const level = import.meta.env.DEV ? new URLSearchParams(location.search).get('qualidade') : null;
+  return isQualityLevel(level) ? level : undefined;
+}
+
 createRepository()
   .then(grantCoins)
-  .then((saves) => startGame(document.getElementById('scene') as HTMLCanvasElement, document.getElementById('hud')!, saves))
+  .then((saves) => startGame(document.getElementById('scene') as HTMLCanvasElement, document.getElementById('hud')!, saves, forcedQuality()))
   .then((game) => {
     boot.hidden = true;
     // Gancho usado apenas pelo teste de fumaça em desenvolvimento.

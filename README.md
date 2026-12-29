@@ -9,6 +9,8 @@ Para ver o tutorial, abra `http://localhost:5173/?novo` (só no `npm run dev`): 
 
 Para ganhar moedas no seu próprio save, abra `http://localhost:5173/?moedas=5000` (também só no `npm run dev`).
 
+O jogo escolhe sozinho a qualidade da imagem conforme o aparelho. Para fixar um nível, abra `http://localhost:5173/?qualidade=baixa`, `media` ou `alta` (só no `npm run dev`).
+
 ## Requisitos
 
 - Node.js 22.12 ou mais novo (desenvolvido com 24.19)

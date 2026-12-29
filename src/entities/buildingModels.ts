@@ -14,10 +14,11 @@ export function gableRoof(b: ShapeBuilder, width: number, depth: number, top: nu
     for (let r = 0; r < rows; r++) {
       const t = (r + 0.5) / rows;
       for (let k = 0; k < tiles; k++) {
+        // Como na cabana: a sobreposição das fileiras cabe nos dois chanfros.
         b.box([tile - 0.02, 0.12, length / rows + 0.08], colors[(r + k) % 3 === 0 ? 1 : 0], {
           at: [-(width + 0.4) / 2 + tile * (k + 0.5), top + rise * t, side * run * (1 - t)],
           rot: [side * slope, 0, 0],
-        }, 0.04);
+        }, 0.055);
       }
     }
   }

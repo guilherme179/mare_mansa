@@ -4,3 +4,4 @@ test-artifacts/
 .env
 .env.*
 *.log
+.claude/

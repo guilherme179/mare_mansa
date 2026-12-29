@@ -44,7 +44,8 @@ export function createCabin(): Entity {
       const tileW = (w + 0.7) / tiles;
       for (let k = 0; k < tiles; k++) {
         const x = -(w + 0.7) / 2 + tileW * (k + 0.5);
-        b.box([tileW - 0.02, 0.13, length / rows + 0.1], (r + k) % 3 === 0 ? PALETTE.roofDark : PALETTE.roof, { at: [x, y, z], rot: [side * slope, 0, 0] }, 0.05);
+        // Fileiras no mesmo plano: a sobreposição cabe nos dois chanfros, senão as cores se misturam na emenda.
+        b.box([tileW - 0.02, 0.13, length / rows + 0.09], (r + k) % 3 === 0 ? PALETTE.roofDark : PALETTE.roof, { at: [x, y, z], rot: [side * slope, 0, 0] }, 0.06);
       }
     }
   }

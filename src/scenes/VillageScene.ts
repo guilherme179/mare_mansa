@@ -34,6 +34,7 @@ export interface VillageScene extends Entity {
   decorations: DecorationsEntity;
   places: PlacesEntity;
   residents: ResidentsEntity;
+  setGrassDensity(density: number): void;
 }
 
 export function createVillageScene(): VillageScene {
@@ -43,10 +44,11 @@ export function createVillageScene(): VillageScene {
   const decorations = createDecorations();
   const places = createPlaces();
   const residents = createResidents();
+  const vegetation = createVegetation();
   const entities: Entity[] = [
     { object: createTerrain() },
     createWater(),
-    createVegetation(),
+    vegetation,
     placed(createCabin(), LAYOUT.cabin),
     placed(createStall(), LAYOUT.stall),
     createDock(),
@@ -72,6 +74,7 @@ export function createVillageScene(): VillageScene {
     decorations,
     places,
     residents,
+    setGrassDensity: vegetation.setGrassDensity,
     object: root,
     update: (dt, time) => {
       for (const entity of entities) entity.update?.(dt, time);

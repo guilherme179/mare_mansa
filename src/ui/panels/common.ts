@@ -1,7 +1,7 @@
 import type { SaveData } from '../../../shared/save';
 import { parseItem } from '../../gameplay/items';
 import { formatDuration } from '../format';
-import { COIN, ICONS, type IconName } from '../icons';
+import { COIN, ICONS, STAR, type IconName } from '../icons';
 
 export interface PanelContext {
   save: SaveData;
@@ -51,6 +51,10 @@ export const action = (name: string, label: string, arg = '', quantity = 1, disa
 
 /** Preço com a moeda; o leitor de tela ouve a palavra. */
 export const coins = (amount: number): string => `${COIN}${amount.toLocaleString('pt-BR')}<span class="sr"> moedas</span>`;
+
+/** Pagamento ou prêmio, com ícones. */
+export const reward = (label: string, money: number, xp: number): string =>
+  `<span class="facts"><span>${label}</span><b>${coins(money)}</b><b>${STAR}${xp} XP</b></span>`;
 
 export const locked = (minLevel: number): string => `<small class="lock">${ICONS.lock}Nível ${minLevel}</small>`;
 

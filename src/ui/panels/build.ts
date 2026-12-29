@@ -1,11 +1,13 @@
 import { BUILDINGS } from '../../data/buildings';
 import { DECORATIONS } from '../../data/decorations';
-import { UPGRADES } from '../../data/upgrades';
+import { UPGRADES, type UpgradeDefinition } from '../../data/upgrades';
 import { canBuild, findBuilding } from '../../gameplay/construction';
 import { upgradeLevel } from '../../gameplay/upgrades';
 import { buildingIcon } from '../buildingIcon';
 import { formatDuration } from '../format';
 import { ICONS } from '../icons';
+import { boatPartIcon, type BoatPart } from '../thumbs/boat';
+import { decorationIcon } from '../thumbs/decorations';
 import { action, buy, card, coins, countdown, locked, type PanelContext, type ToolbarPanel } from './common';
 
 function buildings(context: PanelContext): string {
@@ -37,10 +39,11 @@ function buildings(context: PanelContext): string {
 
 function upgrades(context: PanelContext): string {
   // Vara e molinete são vendidos na Loja de Pesca.
-  return UPGRADES.filter((u) => u.id === 'engine' || u.id === 'hold').map((u) => {
+  return UPGRADES.filter((u): u is UpgradeDefinition & { id: BoatPart } => u.id !== 'rod' && u.id !== 'reel').map((u) => {
     const owned = upgradeLevel(context.save, u.id);
     const next = u.tiers[owned];
     return card({
+      art: boatPartIcon(u.id),
       title: `${u.name} <small>${'★'.repeat(owned)}${'☆'.repeat(u.tiers.length - owned)}</small>`,
       detail: u.effect,
       side: next ? buy('upgrade', u.id, next.cost, next.minLevel, context) : '<small>Máximo</small>',
@@ -51,6 +54,7 @@ function upgrades(context: PanelContext): string {
 function decorations(context: PanelContext): string {
   return DECORATIONS.map((d) =>
     card({
+      art: decorationIcon(d.id),
       title: d.name,
       side: context.save.decorations.includes(d.id) ? '<small>Na vila ✓</small>' : buy('decorate', d.id, d.cost, d.minLevel, context),
       muted: context.level < d.minLevel,

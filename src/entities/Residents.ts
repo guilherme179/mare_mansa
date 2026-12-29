@@ -1,14 +1,28 @@
-import { BoxGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, type Object3D } from 'three';
+import {
+  BoxGeometry,
+  Color,
+  Group,
+  InstancedMesh,
+  MathUtils,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Object3D,
+  SphereGeometry,
+} from 'three';
 import { PALETTE } from '../config/palette';
 import { EDGES, HOMES, NODES, type NodeId } from '../config/village';
 import { createRandom } from '../core/random';
 import { RESIDENTS, type Resident } from '../data/residents';
-import { ShapeBuilder } from '../render/ShapeBuilder';
+import { ShapeBuilder, vertexMaterial } from '../render/ShapeBuilder';
 import { terrainHeight } from '../world/terrain';
 import type { Entity } from './Entity';
 
 const SKIN = 0xf2c29b;
 const WALK_SPEED = 1.1;
+/** Comprimento da perna; o braço é a mesma peça, um pouco encurtada. */
+const LIMB_LENGTH = 0.49;
 
 function createPerson(resident: Resident) {
   const root = new Group();
@@ -22,17 +36,46 @@ function createPerson(resident: Resident) {
     torso.cylinder(0.34, 0.36, 0.05, resident.hat, { at: [0, 1.5, 0] }, 16);
     torso.cylinder(0.18, 0.22, resident.id === 'bento' ? 0.38 : 0.18, resident.hat, { at: [0, resident.id === 'bento' ? 1.7 : 1.6, 0] }, 14);
   }
-  const limb = (x: number, y: number, color: number, length: number): Mesh => {
-    const mesh = new ShapeBuilder().capsule(0.075, length, color, { at: [0, -length / 2 - 0.04, 0] }).build('limb');
-    mesh.position.set(x, y, 0);
-    root.add(mesh);
-    return mesh;
+  // Só a articulação: quem desenha é `createLimbs`.
+  const limb = (x: number, y: number, length: number): Object3D => {
+    const joint = new Object3D();
+    joint.position.set(x, y, 0);
+    joint.scale.y = length / LIMB_LENGTH;
+    return joint;
   };
   root.add(torso.build('torso'));
-  const legs = [limb(-0.11, 0.48, PALETTE.woodDark, 0.34), limb(0.11, 0.48, PALETTE.woodDark, 0.34)];
-  const arms = [limb(-0.3, 0.92, resident.shirt, 0.3), limb(0.3, 0.92, resident.shirt, 0.3)];
+  const legs = [limb(-0.11, 0.48, 0.49), limb(0.11, 0.48, 0.49)];
+  const arms = [limb(-0.3, 0.92, 0.45), limb(0.3, 0.92, 0.45)];
   root.scale.setScalar(resident.scale);
   return { root, legs, arms };
+}
+
+/** Braços e pernas de todos em um desenho só, com a cor de cada um por instância. */
+function createLimbs(people: { root: Group; legs: Object3D[]; arms: Object3D[] }[]) {
+  const { geometry } = new ShapeBuilder().capsule(0.075, LIMB_LENGTH - 0.15, 0xffffff, { at: [0, -LIMB_LENGTH / 2 + 0.035, 0] }).build();
+  const mesh = new InstancedMesh(geometry, vertexMaterial.clone(), people.length * 4);
+  mesh.name = 'limbs';
+  mesh.castShadow = mesh.receiveShadow = true;
+  // Andam pela vila toda: não vale recalcular os limites a cada quadro.
+  mesh.frustumCulled = false;
+  const color = new Color();
+  people.forEach((_, i) => {
+    for (let k = 0; k < 4; k++) mesh.setColorAt(i * 4 + k, color.setHex(k < 2 ? PALETTE.woodDark : RESIDENTS[i]!.shirt));
+  });
+  const matrix = new Matrix4();
+  return {
+    mesh,
+    update(): void {
+      people.forEach(({ root, legs, arms }, i) => {
+        root.updateMatrix();
+        [...legs, ...arms].forEach((joint, k) => {
+          joint.updateMatrix();
+          mesh.setMatrixAt(i * 4 + k, root.visible ? matrix.multiplyMatrices(root.matrix, joint.matrix) : matrix.makeScale(0, 0, 0));
+        });
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
 }
 
 export interface ResidentsEntity extends Entity {
@@ -70,6 +113,9 @@ export function createResidents(): ResidentsEntity {
     const to = neighbours(from)[0]!;
     return { ...person, id: resident.id, hit, alert, from, to, t: random(), wait: 0, phase: random() * 6, greeting: false, stationed: false };
   });
+
+  const limbs = createLimbs(people);
+  group.add(limbs.mesh);
 
   return {
     object: group,
@@ -136,6 +182,7 @@ export function createResidents(): ResidentsEntity {
         p.arms.forEach((arm, i) => (arm.rotation.x = i ? swing * 0.7 : -swing * 0.7));
         p.alert.position.y = 2.1 + Math.sin(time * 4 + p.phase) * 0.09;
       }
+      limbs.update();
     },
   };
 }

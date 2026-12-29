@@ -1,22 +1,182 @@
 import type { BuildingId } from '../data/buildings';
+import { C, ball, dot, flat, ground, line, miniFish, oval, shape, sparkle, thumb, tone, tube, xy } from './thumbs/draw';
+import { box, castShadow, chimney, door, front, house, pane, roof, smoke, view, type View } from './thumbs/house';
 
-/** Miniatura de cada prédio, com as cores do modelo 3D. */
-const house = (roof: string, wall: string, door: string, extra = ''): string =>
-  `<path d="M8 21H40V41H8Z" fill="${wall}"/><path d="M3 23L13 9H35L45 23Z" fill="${roof}"/><path d="M3 23H45" stroke="#4a3326" stroke-opacity=".25" stroke-width="2"/><path d="M13 41V29H21V41Z" fill="${door}"/>${extra}`;
+const post = (v: View, x: number, z: number, h: number): string => tube(`M${xy(v(x, 0, z))}L${xy(v(x, h, z))}`, C.wood, 2);
 
-const WINDOW = '<path d="M27 28H35V34H27Z" fill="#9fd8e8" stroke="#7a4b32" stroke-width="1.5"/>';
+function market(): string {
+  const v = view(8.5, 47.5);
+  const [w, h, d] = [36, 21, 18];
+  return (
+    castShadow(v, w, d) +
+    shape(front(v, 0, 0, w, h, d), tone(C.wood, -0.35)) +
+    post(v, 1, d - 1, h) +
+    post(v, w - 1, d - 1, h) +
+    box(v, [2, 0, 2], [w - 4, 7.5, 7], C.woodLight) +
+    line(`M${xy(v(3, 3.7))}L${xy(v(w - 3, 3.7))}`, tone(C.woodLight, -0.3), 1) +
+    [C.fish, C.pink, C.fish].map((color, i) => miniFish(...v(8 + i * 10, 9.6, 4), 0.6, color, 14, 1.2)).join('') +
+    post(v, 0, 0, h) +
+    post(v, w, 0, h) +
+    roof(v, w, d, h, 10, [C.blue, C.teal]) +
+    // A placa do peixe amarelo fica em pé no beiral.
+    miniFish(...v(17, 25), 1.3, C.yellow, 12, 1.6)
+  );
+}
+
+function warehouse(): string {
+  const v = view(8.5, 45.5);
+  const w = 35;
+  return (
+    house(
+      { view: v, w, h: 21, d: 18, rise: 10, wall: C.red, post: C.cream, roof: [tone(C.woodDark, 0.12), C.wood] },
+      shape(front(v, 10, 0, 15, 15.5), C.woodLight) +
+        line(`M${xy(v(10.5, 0.5))}L${xy(v(24.5, 15))}M${xy(v(24.5, 0.5))}L${xy(v(10.5, 15))}`, C.cream, 2.2) +
+        line(front(v, 10, 0, 15, 15.5), C.cream, 1.2),
+    ) +
+    box(v, [-0.5, 0, -8], [8.5, 8, 6], C.woodLight) +
+    line(`M${xy(v(0.5, 1, -8))}L${xy(v(7, 7, -8))}`, tone(C.woodLight, -0.3), 1.2) +
+    box(v, [26, 0, -6], [7, 6.5, 5], C.wood)
+  );
+}
+
+function fishmonger(): string {
+  const v = view(9, 45);
+  const w = 34;
+  const awning = Array.from({ length: 5 }, (_, i) => {
+    const x = 13.5 + i * 3.9;
+    return shape(`M${xy(v(x, 17.5, 0))}L${xy(v(x + 3.9, 17.5, 0))}L${xy(v(x + 3.9, 13, -5))}q-1.8 2.4 -3.6 -1Z`, i % 2 ? C.white : C.red, 'stroke-width="1.2"');
+  }).join('');
+  const [sx, sy] = v(w, 17, 9);
+  return (
+    house(
+      { view: v, w, h: 20.5, d: 18, rise: 9.5, wall: C.white, post: C.teal, roof: [C.teal, C.blue] },
+      door(v, 3.5, 7.5, 14.5, C.blue) +
+        pane(v, 14, 5, 18, 11, C.white) +
+        box(v, [13, 3.5, -4], [20, 2.2, 4], C.woodLight, 'stroke-width="1.5"') +
+        [0, 1, 2].map((i) => miniFish(...v(17 + i * 6.3, 7.5, -3), 0.42, C.pink, 14, 1)).join('') +
+        awning,
+    ) +
+    // Placa redonda na parede da sombra.
+    oval(sx, sy, 5.2, 6, C.cream, 'transform="rotate(-12 ' + `${sx.toFixed(1)} ${sy.toFixed(1)})"`) +
+    miniFish(sx, sy, 0.42, C.blue, -26, 1.1)
+  );
+}
+
+function smokehouse(): string {
+  const v = view(8, 46);
+  const w = 28;
+  const rack = view(41, 56);
+  return (
+    house(
+      { view: v, w, h: 20.5, d: 18, rise: 10, wall: C.stone, post: tone(C.stone, -0.15), roof: [C.iron, C.stoneDark], texture: 'stone' },
+      door(v, 5, 9.5, 15, C.wood) + pane(v, 18, 7, 7, 7.5, C.woodDark),
+      chimney(v, 17, 23, 15, C.stoneDark),
+    ) +
+    smoke(35, 9) +
+    // Varal de peixes defumando.
+    tube(`M${xy(rack(0, 0))}L${xy(rack(0, 16))}M${xy(rack(17, 0))}L${xy(rack(17, 16))}`, C.woodDark, 1.6, 2.4) +
+    tube(`M${xy(rack(-1, 15))}L${xy(rack(18, 15))}`, C.woodLight, 1.6, 2.4) +
+    [4.5, 12.5].map((x) => miniFish(...rack(x, 8), 0.58, '#d98a3d', 90, 1.4)).join('')
+  );
+}
+
+function cottage(): string {
+  const v = view(7, 45.5);
+  const w = 28;
+  const yard = view(40, 57);
+  return (
+    house(
+      { view: v, w, h: 19, d: 17, rise: 10, wall: C.cream, post: C.wood, roof: [C.pine, C.teal] },
+      door(v, 4, 7.5, 14, C.woodDark) + pane(v, 15, 6, 10, 8.5, C.white) + flat(front(v, 14, 3.5, 12, 2.5, -0.5), C.red),
+      chimney(v, 17, 22, 10, C.stone),
+    ) +
+    smoke(33, 14) +
+    tube(`M${xy(yard(0, 0))}L${xy(yard(0, 14))}M${xy(yard(19, 0))}L${xy(yard(19, 14))}`, C.woodDark, 1.4, 2.4) +
+    line(`M${xy(yard(0, 13.5))}Q${xy(yard(9.5, 11))} ${xy(yard(19, 13.5))}`, C.woodDark, 1.1) +
+    shape('M41.7 45.8l7 1.7v8.6l-7 -1.7Z', C.blue, 'stroke-width="1.4"') +
+    shape('M50.6 48.2l5.9 1.5v7.2l-5.9 -1.5Z', C.red, 'stroke-width="1.4"')
+  );
+}
+
+function oysters(): string {
+  const v = view(4.5, 41);
+  const [w, d] = [40, 24];
+  const stakes = (z: number): string => [1, w / 2, w - 1].map((x) => tube(`M${xy(v(x, 4, z))}L${xy(v(x, 16, z))}`, C.wood, 2)).join('');
+  const rope = (z: number): string => line(`M${xy(v(1, 14, z))}Q${xy(v(10, 10, z))} ${xy(v(w / 2, 14, z))}Q${xy(v(30, 10, z))} ${xy(v(w - 1, 14, z))}`, C.woodDark, 1.5);
+  const hanging = (z: number): string =>
+    [6, 14, 26, 34].map((x, i) => {
+      const [cx, cy] = v(x, 9, z);
+      return oval(cx, cy, 2.6, 3.4, i % 2 ? C.stoneDark : C.plasterDark, 'stroke-width="1.3"');
+    }).join('');
+  return (
+    box(v, [0, 0, 0], [w, 6, d], C.stone) +
+    shape(`M${xy(v(2.5, 6, 2.5))}L${xy(v(w - 2.5, 6, 2.5))}L${xy(v(w - 2.5, 6, d - 2.5))}L${xy(v(2.5, 6, d - 2.5))}Z`, C.shallow, 'stroke-width="1.4"') +
+    flat(`M${xy(v(4, 6, 14))}L${xy(v(16, 6, 14))}L${xy(v(12, 6, d - 4))}L${xy(v(4, 6, d - 4))}Z`, C.foam, 0.6) +
+    stakes(d - 2) + rope(d - 2) + hanging(d - 2) +
+    // A ostra aberta com a pérola é o que se reconhece de longe.
+    shape('M17 39C13 29 20 20 31 21C42 22 47 30 43 39C36 43 24 43 17 39Z', tone(C.stoneDark, 0.1)) +
+    shape('M20 38C17 30 22 24 31 24.5C39 25 43 31 40.5 38C34 41 26 41 20 38Z', '#f7dfe2', 'stroke-width="1.2"') +
+    line('M25 27.5L27 34M31 26.5V33M37 28L35 34', '#dcb4bd', 1.2) +
+    shape('M12 42C14 38 22 37 31 37.5C40 38 47 39 49 43C46 52 38 56 29 55C20 54.5 13 50 12 42Z', C.stoneDark) +
+    shape('M15 42C18 39.5 24 39 31 39.3C39 39.7 44 40.5 46 43C42 47.5 36 48.5 29 48C22 47.5 17 45.5 15 42Z', '#f7dfe2', 'stroke-width="1.2"') +
+    line('M20 51q9 4 20 1', tone(C.stoneDark, -0.4), 1.2) +
+    ball(30.5, 40, 5.2, C.white, 'stroke-width="1.5"') +
+    dot(32, 41.5, 3, '#e3d3e4', 2.6) + dot(28.8, 38.2, 1.5, '#ffffff')
+  );
+}
+
+function inn(): string {
+  const v = view(10, 48);
+  const w = 32;
+  const rail = Array.from({ length: 5 }, (_, i) => `M${xy(v(0.5 + i * 7.8, 14, -4))}L${xy(v(0.5 + i * 7.8, 18.5, -4))}`).join('');
+  const [sx, sy] = v(w, 21, 8);
+  return (
+    house(
+      { view: v, w, h: 31, d: 17, rise: 8.5, wall: C.yellow, post: C.white, roof: [C.roof, C.roofDark] },
+      [4, 19].map((x) => pane(v, x, 17, 9, 10)).join('') +
+        pane(v, 3, 3.5, 7, 7) + pane(v, 22, 3.5, 7, 7) + door(v, 12, 8, 12, C.teal) +
+        box(v, [-1, 12.5, -4], [w + 2, 1.8, 4], C.wood, 'stroke-width="1.4"') +
+        tube(rail, C.white, 1.3, 1.6) +
+        tube(`M${xy(v(-0.5, 18.5, -4))}L${xy(v(w + 0.8, 18.5, -4))}`, C.white, 1.8, 1.8),
+    ) +
+    // Placa com a lua: aqui se dorme.
+    ball(sx + 1, sy + 1, 5.6, C.blue) +
+    flat(`M${(sx + 2.8).toFixed(1)} ${(sy - 2.2).toFixed(1)}a3.4 3.4 0 1 0 1 5a3 3 0 0 1 -1 -5Z`, C.cream)
+  );
+}
 
 const DRAWINGS: Record<BuildingId, string> = {
-  market:
-    '<path d="M9 20V41M39 20V41" stroke="#7a4b32" stroke-width="3"/><path d="M6 30H42V40H6Z" fill="#b9794a"/><g fill="#8fb6c9"><ellipse cx="14" cy="28" rx="4.5" ry="2.5"/><ellipse cx="34" cy="28" rx="4.5" ry="2.5"/></g><ellipse cx="24" cy="28" rx="4.5" ry="2.5" fill="#f08aa0"/><path d="M9 8H39L45 21H3Z" fill="#2f9c95"/><path d="M9 8H16.5L13 21H3ZM24 8H31.5L35 21H24Z" fill="#4b86c5"/>',
-  warehouse: '<path d="M8 21H40V41H8Z" fill="#d9534a"/><path d="M3 23L13 9H35L45 23Z" fill="#7a4b32"/><path d="M16 27H32V41H16Z" fill="#b9794a"/><path d="M16 27L32 41M32 27L16 41" stroke="#fff3d6" stroke-width="2"/>',
-  fishmonger: house('#2f9c95', '#faf8f2', '#4b86c5', '<path d="M25 33C28 28 34 28 36 33L40 30V36L36 33C34 38 28 38 25 33Z" fill="#f08aa0"/>'),
-  smokehouse: house('#4b5158', '#a9a7a2', '#7a4b32', `<path d="M31 5H37V12H31Z" fill="#85847f"/><path d="M34 3Q38 1 41 3" stroke="#a9a7a2" stroke-width="2.5" stroke-linecap="round" fill="none"/>${WINDOW}`),
-  cottage: house('#3f8a5a', '#f6e3bd', '#7a4b32', WINDOW),
-  oysters:
-    '<path d="M4 26H44V40H4Z" fill="#a9a7a2"/><path d="M7 29H41V37H7Z" fill="#9fd8e8"/><path d="M8 14V38M40 14V38" stroke="#7a4b32" stroke-width="3" stroke-linecap="round"/><path d="M8 17H40" stroke="#b9794a" stroke-width="2"/><g fill="#85847f"><ellipse cx="16" cy="24" rx="4" ry="5"/><ellipse cx="32" cy="24" rx="4" ry="5"/></g><ellipse cx="24" cy="24" rx="4.5" ry="5.5" fill="#e9cf9f"/><circle cx="24" cy="25" r="2" fill="#faf8f2"/>',
-  inn: '<path d="M9 17H39V42H9Z" fill="#f5bd45"/><path d="M4 18L13 6H35L44 18Z" fill="#d9644a"/><path d="M20 42V32H28V42Z" fill="#2f9c95"/><path d="M7 28H41" stroke="#faf8f2" stroke-width="2.5"/><g fill="#9fd8e8"><path d="M12 20H18V25H12ZM21 20H27V25H21ZM30 20H36V25H30ZM12 32H17V37H12ZM31 32H36V37H31Z"/></g>',
+  market: ground(C.path, 48) + market(),
+  warehouse: ground(C.path) + warehouse(),
+  fishmonger: ground(C.grass) + fishmonger(),
+  smokehouse: ground(C.grass) + smokehouse(),
+  cottage: ground(C.grass) + cottage(),
+  oysters: ground(C.sand, 48) + oysters() + sparkle(51, 14, 5),
+  inn: ground(C.grass) + inn(),
 };
 
-export const buildingIcon = (id: BuildingId): string =>
-  `<svg class="building-icon" viewBox="0 0 48 48" aria-hidden="true">${DRAWINGS[id]}</svg>`;
+/** Miniatura de cada prédio, com as cores e os detalhes do modelo 3D. */
+export const buildingIcon = (id: BuildingId): string => thumb(DRAWINGS[id]);
+
+/** Terreno em obras: parede de tijolos pela metade, andaime e tábuas. */
+function site(): string {
+  const v = view(9.5, 46);
+  const poles = (z: number): string => tube(`M${xy(v(0, 0, z))}L${xy(v(0, 29, z))}M${xy(v(33, 0, z))}L${xy(v(33, 29, z))}`, C.woodLight, 2.2);
+  const beam = (z: number, y: number): string => tube(`M${xy(v(-2, y, z))}L${xy(v(35, y, z))}`, C.wood, 2.2);
+  const steps = [30, 24, 17, 9];
+  const joints = steps.map((w, r) => {
+    const cuts = Array.from({ length: 5 }, (_, i) => 5 + (r % 2) * 3 + i * 6).filter((x) => x < w);
+    return `M${xy(v(2, r * 5, 3))}L${xy(v(2 + w, r * 5, 3))}` + cuts.map((x) => `M${xy(v(2 + x, r * 5, 3))}L${xy(v(2 + x, r * 5 + 5, 3))}`).join('');
+  });
+  return (
+    castShadow(v, 33, 18, 6) + poles(18) + beam(18, 25) +
+    steps.map((w, r) => box(v, [2, r * 5, 3], [w, 5, 6], C.roof, 'stroke-width="1.4"')).join('') +
+    line(joints.join(''), tone(C.roof, -0.4), 1.1) +
+    poles(0) + beam(0, 25) +
+    box(v, [-3, 0, -9], [17, 2.5, 4], C.woodLight) + box(v, [-1, 2.5, -8.5], [15, 2.5, 4], C.wood) +
+    // Balde de cimento.
+    shape('M47 50h9l-1.3 7.5h-6.4Z', C.iron) + oval(51.5, 50, 4.5, 1.7, '#d6d1c8', 'stroke-width="1.3"')
+  );
+}
+
+export const SITE_ICON = thumb(ground(C.path) + site());
