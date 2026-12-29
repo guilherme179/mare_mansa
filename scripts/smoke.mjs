@@ -1,6 +1,7 @@
 /**
  * Teste de fumaça em navegador real (Edge instalado; use SMOKE_BROWSER=chrome para Chrome).
  * Sobe o Vite, exercita câmera, água e HUD, e grava capturas em test-artifacts/.
+ * SMOKE_PART=1 (vila real) ou 2 (vila de teste) roda só uma metade. Não rode as duas ao mesmo tempo: disputam a GPU e a pesca falha.
  */
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -18,13 +19,18 @@ const browser = await chromium.launch({
 });
 
 let failed = false;
+const only = process.env.SMOKE_PART;
+let part = '1';
 const step = async (name, run) => {
+  if (only && only !== part) return;
+  const start = Date.now();
+  const took = () => `[${((Date.now() - start) / 1000).toFixed(1)}s]`;
   try {
     const detail = await run();
-    console.log(`OK    ${name}${detail ? ` — ${detail}` : ''}`);
+    console.log(`OK    ${took()} ${name}${detail ? ` — ${detail}` : ''}`);
   } catch (error) {
     failed = true;
-    console.log(`FALHA ${name}: ${error.message}`);
+    console.log(`FALHA ${took()} ${name}: ${error.message}`);
   }
 };
 
@@ -40,6 +46,8 @@ try {
   const shot = (name) => page.screenshot({ path: `${OUT}/${name}.png` });
 
   await page.goto(url);
+  // A segunda metade também parte de um save real já criado.
+  if (only === '2') await page.waitForFunction(() => window.__mare?.renderer.stats.frames > 5, null, { timeout: 60_000 });
 
   await step('cena carrega', async () => {
     await page.waitForFunction(() => window.__mare?.renderer.stats.frames > 10, null, { timeout: 60_000 });
@@ -135,7 +143,15 @@ try {
   });
 
   const fishingState = () => page.evaluate(() => window.__mare.fishing.state);
-  const coins = async () => Number((await page.locator('[data-coins]').textContent()).replace(/\D/g, ''));
+  // O número sobe aos poucos: espera chegar ao saldo real.
+  const coins = async () => {
+    await page.waitForFunction(
+      () => Number(document.querySelector('[data-coins]').textContent.replace(/\D/g, '')) === window.__mare.store.get().player.coins,
+      null,
+      { timeout: 5000 },
+    );
+    return page.evaluate(() => window.__mare.store.get().player.coins);
+  };
 
   await step('pesca ativa de ponta a ponta', async () => {
     await page.getByRole('button', { name: /^Pescar/ }).click();
@@ -161,7 +177,15 @@ try {
     }
     if (held) await page.keyboard.up('Space');
     assert.equal(state.phase, 'caught', state.reason);
+    await page.waitForTimeout(900);
+    assert.ok(await page.locator('.catch-card .catch-art').isVisible());
     await shot('07-captura');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settle();
+    await shot('07-captura-celular');
+    const box = await page.locator('.fishing').boundingBox();
+    assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844, 'cartão sai da tela');
+    await page.setViewportSize({ width: 1440, height: 900 });
     const text = await page.locator('.fishing .status').textContent();
     await page.getByRole('button', { name: 'Guardar a vara' }).click();
     return text;
@@ -172,8 +196,12 @@ try {
     await page.getByRole('button', { name: /^Mercado/ }).click();
     await shot('08-mercado');
     await page.getByRole('button', { name: /^Tudo/ }).first().click();
+    assert.ok((await page.locator('.flying-coin').count()) >= 3, 'moedas não voaram');
+    await page.waitForTimeout(350);
+    await shot('08-moedas');
     const after = await coins();
     assert.ok(after > before);
+    await page.waitForFunction(() => !document.querySelector('.flying-coin'));
     return `${before} → ${after}`;
   });
 
@@ -231,6 +259,7 @@ try {
   });
 
   // ---------- Fase 3, na vila de teste (save separado) ----------
+  part = '2';
   const ready = () => page.waitForFunction(() => window.__mare?.renderer.stats.frames > 5);
   const state = () => page.evaluate(() => window.__mare.store.get());
   const tapLot = async (lotId) => {
@@ -515,6 +544,7 @@ try {
     assert.equal(real.buildings.length, 0);
   });
 
+  part = only ?? part;
   await step('console sem erros nem avisos', async () => {
     assert.equal(problems.length, 0, problems.join('\n'));
   });

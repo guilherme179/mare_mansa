@@ -31,13 +31,14 @@ export function rollWeight(species: FishSpecies, random: Random): number {
 }
 
 /** Guarda o peixe, registra a descoberta e concede XP. */
-export function receiveCatch(save: SaveData, caught: Catch): { save: SaveData; xp: number; isNew: boolean } {
+export function receiveCatch(save: SaveData, caught: Catch): { save: SaveData; xp: number; isNew: boolean; isRecord: boolean } {
   const species = FISH.find((f) => f.id === caught.speciesId);
-  if (!species) return { save, xp: 0, isNew: false };
+  if (!species) return { save, xp: 0, isNew: false, isRecord: false };
   const isNew = !Object.hasOwn(save.discovered, species.id);
   const xp = FIGHT[species.rarity].xp + (isNew ? FIRST_CATCH_XP : 0);
+  const isRecord = !isNew && caught.weightKg > save.discovered[species.id]!;
   const best = Math.max(save.discovered[species.id] ?? 0, caught.weightKg);
   const next = addXp(addItem(save, itemKey(species.id, caught.quality), 1), xp);
   const stats = { ...next.stats, caught: next.stats.caught + 1 };
-  return { save: { ...next, stats, discovered: { ...next.discovered, [species.id]: best } }, xp, isNew };
+  return { save: { ...next, stats, discovered: { ...next.discovered, [species.id]: best } }, xp, isNew, isRecord };
 }

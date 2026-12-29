@@ -9,6 +9,7 @@ import { activeGoals, goalProgress } from '../gameplay/goals';
 import { incomeState } from '../gameplay/income';
 import { levelFromXp } from '../gameplay/progression';
 import { unlocksAt } from '../gameplay/unlocks';
+import { mountCoinCounter } from './CoinCounter';
 import { mountFishingView, type FishingPort } from './FishingView';
 import { formatDuration } from './format';
 import { ICONS } from './icons';
@@ -54,7 +55,7 @@ export function mountHud(
         </div>
       </div>
       <button type="button" class="next-goal panel-box" data-panel="goals" hidden><small>Próxima meta</small><span></span></button>
-      <div class="coins panel-box" title="Moedas">${ICONS.coin}<span data-coins></span></div>
+      <div class="coins panel-box" title="Moedas"></div>
     </header>
 
     <div class="camera-controls">
@@ -87,6 +88,7 @@ export function mountHud(
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-sound]')) {
     button.setAttribute('aria-pressed', String(view.soundOn(button.dataset.sound as 'music' | 'effects')));
   }
+  const coinCounter = mountCoinCounter(root);
   const drawer = el<HTMLElement>(root, '#drawer');
   let open: Panel | null = null;
   let tab = '';
@@ -275,6 +277,7 @@ export function mountHud(
     const button = (event.target as Element).closest('button');
     if (!button) return;
     view.click();
+    coinCounter.from(button.getBoundingClientRect());
     const channel = button.dataset.sound as 'music' | 'effects' | undefined;
     if (channel) button.setAttribute('aria-pressed', String(view.toggleSound(channel)));
     const { panel, camera, action, arg, quantity } = button.dataset;
@@ -349,7 +352,7 @@ export function mountHud(
     const info = levelFromXp(save.player.totalXp);
     if (info.level > knownLevel) celebrate(info.level);
     knownLevel = info.level;
-    el(root, '[data-coins]').textContent = save.player.coins.toLocaleString('pt-BR');
+    coinCounter.set(save.player.coins);
     el(root, '[data-level]').textContent = String(info.level);
     el(root, '[data-level]').setAttribute('aria-label', `Nível ${info.level}`);
     el(root, '[data-xp-fill]').style.width = `${info.ratio * 100}%`;

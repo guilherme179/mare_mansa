@@ -1,6 +1,7 @@
 import { QUALITIES } from '../config/fishing';
 import { FISH } from '../data/fish';
 import type { FishingOutcome } from '../app/FishingController';
+import { catchCard } from './catchCard';
 import type { EscapeReason, FishingState } from '../gameplay/fishing';
 
 export interface FishingPort {
@@ -25,6 +26,7 @@ export function mountFishingView(root: HTMLElement, fishing: FishingPort): void 
   panel.hidden = true;
   panel.innerHTML = `
     <p class="status" role="status"></p>
+    <div class="catch-card" aria-hidden="true" hidden></div>
     <div class="meters">
       <div class="column"><i class="catch-bar" data-bar></i><span class="fish" data-fish>${FISH_ICON}</span></div>
       <div class="catch-meter" aria-label="Captura"><i data-progress></i></div>
@@ -90,6 +92,8 @@ export function mountFishingView(root: HTMLElement, fishing: FishingPort): void 
     catcher.hidden = !active;
     root.classList.toggle('is-fishing', active);
     reel.hidden = !active;
+    const card = q('.catch-card');
+    card.hidden = state.phase !== 'caught';
     q('.meters').hidden = state.phase !== 'reeling';
     q('.row [data-again]').hidden = active;
     setText(reel, state.phase === 'reeling' ? 'Segure para subir a barra' : 'Fisgar');
@@ -108,6 +112,7 @@ export function mountFishingView(root: HTMLElement, fishing: FishingPort): void 
     if (state.phase === 'escaped') setText(status, ESCAPES[state.reason!]);
     if (state.phase === 'caught' && outcome) {
       const { caught } = outcome;
+      card.innerHTML = catchCard(outcome);
       const name = FISH.find((f) => f.id === caught.speciesId)?.name ?? caught.speciesId;
       const weight = caught.weightKg.toLocaleString('pt-BR');
       setText(

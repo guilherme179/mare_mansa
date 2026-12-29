@@ -13,6 +13,8 @@ export interface FishingOutcome {
   caught: Catch;
   xp: number;
   isNew: boolean;
+  /** Mais pesado que todos os anteriores da espécie. */
+  isRecord: boolean;
 }
 
 export type FishingListener = (state: FishingState | null, outcome: FishingOutcome | null) => void;
@@ -78,7 +80,7 @@ export class FishingController {
     const caught = catchOf(this.current);
     if (caught) {
       const result = receiveCatch(this.store.get(), caught);
-      this.outcome = { caught, xp: result.xp, isNew: result.isNew };
+      this.outcome = { caught, xp: result.xp, isNew: result.isNew, isRecord: result.isRecord };
       this.store.update(() => result.save);
     }
     this.publish();
