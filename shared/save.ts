@@ -26,6 +26,8 @@ export interface PlacedBuilding {
   /** Fim da obra, em ms. */
   readyAt: number;
   job: Job | null;
+  /** Última coleta da renda, em ms. Ausente enquanto nada foi recolhido. */
+  collectedAt?: number;
 }
 
 export interface OrderLine {

@@ -38,8 +38,10 @@ function createPerson(resident: Resident) {
 export interface ResidentsEntity extends Entity {
   /** Moradores com pedido pronto para entregar ganham um aviso sobre a cabeça. */
   setAlerts(ids: readonly string[]): void;
-  /** Para o morador e o vira para a câmera. */
-  greet(id: string): void;
+  /** Mostra quem só chega depois de uma construção. */
+  setBuilt(buildingIds: readonly string[]): void;
+  /** Para o morador e o vira para a câmera; false se ele já estava conversando. */
+  greet(id: string): boolean;
   readonly pickables: Object3D[];
 }
 
@@ -73,11 +75,21 @@ export function createResidents(): ResidentsEntity {
     setAlerts(ids) {
       for (const p of people) p.alert.visible = ids.includes(p.id);
     },
+    setBuilt(buildingIds) {
+      for (const [i, p] of people.entries()) {
+        const needed = RESIDENTS[i]!.requires;
+        p.root.visible = !needed || buildingIds.includes(needed);
+        // Escondido também não pode ser clicado.
+        if (p.root.visible) p.hit.layers.enable(0);
+        else p.hit.layers.disable(0);
+      }
+    },
     greet(id) {
       const person = people.find((p) => p.id === id);
-      if (!person) return;
+      if (!person || person.greeting) return false;
       person.wait = 4;
       person.greeting = true;
+      return true;
     },
     update: (dt, time) => {
       for (const p of people) {

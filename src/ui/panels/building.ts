@@ -4,6 +4,7 @@ import { BATCH_SIZE } from '../../config/production';
 import { BUILDINGS } from '../../data/buildings';
 import { RECIPES } from '../../data/recipes';
 import { stockCount, storageCapacity } from '../../gameplay/construction';
+import { incomeState } from '../../gameplay/income';
 import { itemKey, itemName, parseItem, unitPrice } from '../../gameplay/items';
 import { fishIcon } from '../fishIcon';
 import { formatDuration } from '../format';
@@ -44,6 +45,24 @@ function production(placed: PlacedBuilding, { save, now }: PanelContext): string
   );
 }
 
+function income(placed: PlacedBuilding, { save, now }: PanelContext): string {
+  const state = incomeState(save, placed, now)!;
+  const full = state.amount >= state.cap;
+  return (
+    card({
+      title: `<span data-income="${placed.lotId}">${state.amount}</span> moedas no cofre`,
+      detail: `Rende ${state.perHour} por hora e guarda até ${state.cap}`,
+      side: action('income', 'Recolher', placed.lotId, 1, !state.amount),
+      progress: state.amount / state.cap,
+    }) +
+    card({
+      title: full ? 'Cofre cheio' : 'O cofre enche em',
+      detail: full ? 'Recolha para voltar a render.' : '',
+      side: full ? '' : countdown(state.fullAt, now),
+    })
+  );
+}
+
 const find = (save: SaveData, lotId: string) => save.buildings.find((b) => b.lotId === lotId);
 const definition = (save: SaveData, lotId: string) => BUILDINGS.find((b) => b.id === find(save, lotId)?.buildingId);
 
@@ -78,7 +97,7 @@ export function buildingPanel(lotId: string): Panel {
             const capacity = storageCapacity(save, now);
             return card({ title: 'Estoque', detail: `${used} de ${capacity}`, progress: Math.min(1, used / capacity) });
           }
-          return production(placed, context);
+          return info.income ? income(placed, context) : production(placed, context);
         },
       },
     ],

@@ -8,6 +8,7 @@ import { claimGoal } from '../gameplay/goals';
 import { sellItem } from '../gameplay/market';
 import { buyDecoration, buyUpgrade } from '../gameplay/upgrades';
 import { deliverOrder, dismissOrder, ensureOrders } from '../gameplay/orders';
+import { collectIncome } from '../gameplay/income';
 import { collectJob, startJob } from '../gameplay/production';
 import { sellToRestaurant } from '../gameplay/restaurant';
 import { buyBait, selectBait } from '../gameplay/shop';
@@ -33,6 +34,7 @@ export function createActions(store: Store<SaveData>, now: () => number = Date.n
       store.update((save) => startJob(save, lotId, key, quantity, now()));
     },
     collectProduction: (lotId: string) => apply(collectJob(store.get(), lotId, now())),
+    collectIncome: (lotId: string) => apply(collectIncome(store.get(), lotId, now())),
     deliver: (orderId: number) => apply(deliverOrder(store.get(), orderId, now())),
     dismiss(orderId: number) {
       store.update((save) => dismissOrder(save, orderId, now()));

@@ -447,6 +447,40 @@ try {
     await shot('28-vila-viva');
   });
 
+  await step('renda passiva: erguer, recolher e receber o inquilino', async () => {
+    await page.getByRole('button', { name: 'Centralizar a vila' }).click();
+    const before = (await state()).player.coins;
+    const lot = await page.evaluate(() => {
+      const { store } = window.__mare;
+      const taken = new Set(store.get().buildings.map((b) => b.lotId));
+      const free = ['centro', 'leste', 'oeste', 'fundos', 'noroeste', 'norte', 'nordeste', 'ponta-oeste', 'ponta-leste'].filter((l) => !taken.has(l));
+      const readyAt = Date.now() - 5 * 3600000;
+      const added = ['cottage', 'oysters', 'inn'].map((buildingId, i) => ({ buildingId, lotId: free[i], readyAt, job: null }));
+      store.update((s) => ({ ...s, buildings: [...s.buildings, ...added] }));
+      return free[0];
+    });
+    await settle();
+    const point = await page.evaluate((id) => {
+      const { renderer, village } = window.__mare;
+      return renderer.toScreen(village.lots.pickables.find((p) => p.userData.lotId === id));
+    }, lot);
+    await shot('29-renda');
+    // Um morador pode estar passando na frente: tenta de novo até ele sair.
+    for (let i = 0; i < 3; i++) {
+      await page.mouse.click(point.x, point.y);
+      if (await page.locator('#drawer').isVisible()) break;
+      await page.waitForTimeout(1500);
+    }
+    const drawer = page.locator('#drawer');
+    assert.equal(await drawer.locator('h2').textContent(), 'Casa de Pescador');
+    await shot('30-cofre');
+    assert.ok(await page.evaluate(() => window.__mare.village.residents.pickables.find((p) => p.userData.residentId === 'zeca').parent.visible));
+    await drawer.getByRole('button', { name: 'Recolher' }).click();
+    assert.equal((await state()).player.coins, before + 160);
+    assert.ok(await drawer.getByRole('button', { name: 'Recolher' }).isDisabled());
+    await page.keyboard.press('Escape');
+  });
+
   await step('vila de teste não altera o save real', async () => {
     const real = await page.evaluate(() => JSON.parse(localStorage.getItem('mare-mansa:save')));
     assert.equal(real.buildings.length, 0);

@@ -1,4 +1,4 @@
-export type BuildingId = 'market' | 'warehouse' | 'fishmonger' | 'smokehouse';
+export type BuildingId = 'market' | 'warehouse' | 'fishmonger' | 'smokehouse' | 'cottage' | 'oysters' | 'inn';
 
 export interface BuildingDefinition {
   id: BuildingId;
@@ -9,6 +9,8 @@ export interface BuildingDefinition {
   buildSeconds: number;
   /** Níveis do MVP, comprimidos em 1–10 (GDD, seção 11). */
   minLevel: number;
+  /** Renda passiva: acumula até completar `hoursCap` horas e então para. */
+  income?: { perHour: number; hoursCap: number; perDecoration?: number };
 }
 
 /** Construções do MVP (GDD, seção 11). */
@@ -17,4 +19,7 @@ export const BUILDINGS: readonly BuildingDefinition[] = [
   { id: 'warehouse', name: 'Armazém', description: 'Aumenta muito o espaço do estoque.', cost: 300, buildSeconds: 60, minLevel: 1 },
   { id: 'fishmonger', name: 'Peixaria', description: 'Transforma peixe fresco em filé.', cost: 500, buildSeconds: 120, minLevel: 6 },
   { id: 'smokehouse', name: 'Defumador', description: 'Transforma peixe fresco em defumado.', cost: 1200, buildSeconds: 180, minLevel: 8 },
+  { id: 'cottage', name: 'Casa de Pescador', description: 'Um morador novo se muda e paga aluguel.', cost: 400, buildSeconds: 60, minLevel: 2, income: { perHour: 40, hoursCap: 4 } },
+  { id: 'oysters', name: 'Viveiro de Ostras', description: 'As ostras crescem devagar e você passa para colher.', cost: 900, buildSeconds: 120, minLevel: 4, income: { perHour: 70, hoursCap: 8 } },
+  { id: 'inn', name: 'Pousada', description: 'Recebe turistas. Cada enfeite da vila atrai mais gente.', cost: 2000, buildSeconds: 180, minLevel: 6, income: { perHour: 90, hoursCap: 6, perDecoration: 20 } },
 ];

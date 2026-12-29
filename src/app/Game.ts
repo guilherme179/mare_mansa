@@ -41,6 +41,7 @@ export async function startGame(
     village.boat.setAway(remainingMs(store.get(), now) > 0, firstSync);
     village.lots.sync(lotViews(store.get(), now));
     village.decorations.sync(store.get().decorations);
+    village.residents.setBuilt(store.get().buildings.filter((b) => now >= b.readyAt).map((b) => b.buildingId));
     village.residents.setAlerts(
       store.get().orders.filter((o) => canDeliver(store.get(), o, now)).map((o) => o.customerId),
     );
@@ -66,10 +67,8 @@ export async function startGame(
   renderer.controls.onTap = (px, py) => {
     // Gente primeiro: os moradores passam na frente das construções.
     const resident = renderer.pick(px, py, village.residents.pickables)?.userData.residentId as string | undefined;
-    if (resident) {
-      village.residents.greet(resident);
-      return ui.tapResident(resident);
-    }
+    // Um segundo toque atravessa quem já está conversando e alcança o que está atrás.
+    if (resident && village.residents.greet(resident)) return ui.tapResident(resident);
     const place = renderer.pick(px, py, village.places.pickables)?.userData.placeId as string | undefined;
     if (place) return ui.tapPlace(place);
     const lotId = renderer.pick(px, py, village.lots.pickables)?.userData.lotId as string | undefined;

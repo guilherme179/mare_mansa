@@ -6,6 +6,7 @@ import { PLACES, type PlaceId } from '../config/village';
 import { RESIDENTS } from '../data/residents';
 import { canDeliver } from '../gameplay/orders';
 import { activeGoals, goalProgress } from '../gameplay/goals';
+import { incomeState } from '../gameplay/income';
 import { levelFromXp } from '../gameplay/progression';
 import { unlocksAt } from '../gameplay/unlocks';
 import { mountFishingView, type FishingPort } from './FishingView';
@@ -222,6 +223,9 @@ export function mountHud(
     } else if (name === 'gather') {
       const result = game.collectProduction(arg);
       if (result.quantity) toast(`Recolhido: ${result.quantity} produtos. +${result.xp} XP`);
+    } else if (name === 'income') {
+      const { coins } = game.collectIncome(arg);
+      if (coins) toast(`Recolhido: ${coins} moedas.`);
     } else if (name === 'deliver') {
       const { coins, xp } = game.deliver(Number(arg));
       if (coins) toast(`Encomenda entregue! +${coins} moedas, +${xp} XP`);
@@ -293,6 +297,14 @@ export function mountHud(
       if (left > 0) element.textContent = formatDuration(left);
       else renderDrawer();
     }
+    // O cofre aberto na tela sobe junto com o tempo.
+    const box = root.querySelector<HTMLElement>('[data-income]');
+    const placed = box && store.get().buildings.find((b) => b.lotId === box.dataset.income);
+    if (!box || !placed) return;
+    const amount = String(incomeState(store.get(), placed, now)?.amount ?? 0);
+    if (box.textContent === amount) return;
+    if (box.textContent === '0') renderDrawer();
+    else box.textContent = amount;
   }, 250);
 
   // Avisos quando algo termina em segundo plano.

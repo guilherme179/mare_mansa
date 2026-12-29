@@ -57,4 +57,5 @@ export const HOMES: Record<string, NodeId> = {
   lia: 'cross',
   tonho: 'backLot',
   rosa: 'centro',
+  zeca: 'porch',
 };

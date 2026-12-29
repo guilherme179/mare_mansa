@@ -71,6 +71,37 @@ const MODELS: Record<BuildingId, (b: ShapeBuilder) => void> = {
     b.cylinder(0.45, 0.45, 0.1, PALETTE.woodDark, { at: [1.47, 1.7, 0], rot: [0, 0, Math.PI / 2] }, 18);
     b.sphere(0.24, PALETTE.fish, { at: [1.55, 1.7, 0], scale: [0.3, 0.65, 1.2] });
   },
+  cottage: (b) => {
+    walls(b, 2.3, 1.55, 1.9, [PALETTE.cream, PALETTE.plaster], PALETTE.wood);
+    gableRoof(b, 2.3, 1.9, 1.75, 0.85, [PALETTE.pine, PALETTE.teal]);
+    b.box([0.6, 1.1, 0.1], PALETTE.woodDark, { at: [-0.5, 0.75, 0.97] });
+    b.box([0.65, 0.55, 0.08], PALETTE.glass, { at: [0.55, 1.05, 0.97] });
+    b.box([0.3, 0.7, 0.3], PALETTE.stone, { at: [0.7, 2.55, -0.3] });
+    for (const x of [1.45, 1.95]) b.cylinder(0.05, 0.06, 1.1, PALETTE.woodDark, { at: [x, 0.55, 0.6] });
+    b.box([0.55, 0.04, 0.04], PALETTE.wood, { at: [1.7, 1.05, 0.6] });
+    for (const [x, color] of [[1.57, PALETTE.blue], [1.83, PALETTE.red]] as const) b.box([0.2, 0.32, 0.04], color, { at: [x, 0.86, 0.6] });
+  },
+  oysters: (b) => {
+    b.box([3.2, 0.3, 2.4], PALETTE.stone, { at: [0, 0.12, 0] });
+    b.box([2.8, 0.1, 2], PALETTE.glass, { at: [0, 0.3, 0] });
+    for (const x of [-1.45, 0, 1.45]) for (const z of [-1.05, 1.05]) b.cylinder(0.08, 0.09, 0.9, PALETTE.woodDark, { at: [x, 0.55, z] });
+    for (const z of [-0.6, 0.1, 0.75]) {
+      b.cylinder(0.035, 0.035, 2.9, PALETTE.wood, { at: [0, 0.75, z], rot: [0, 0, Math.PI / 2] });
+      for (let i = 0; i < 6; i++) b.sphere(0.17, i % 2 ? PALETTE.stoneDark : PALETTE.plasterDark, { at: [-1.1 + i * 0.44, 0.5, z], scale: [1, 0.55, 0.8] });
+    }
+    b.cylinder(0.28, 0.22, 0.45, PALETTE.woodLight, { at: [1.85, 0.23, 0.7] }, 12);
+    b.sphere(0.13, PALETTE.white, { at: [1.85, 0.5, 0.7] });
+  },
+  inn: (b) => {
+    walls(b, 2.9, 2.7, 2.1, [PALETTE.yellow, 0xf8cd6e], PALETTE.white);
+    gableRoof(b, 2.9, 2.1, 2.9, 1, [PALETTE.roof, PALETTE.roofDark]);
+    b.box([3.1, 0.14, 0.6], PALETTE.wood, { at: [0, 1.6, 1.25] });
+    for (let i = 0; i < 8; i++) b.box([0.08, 0.4, 0.08], PALETTE.white, { at: [-1.45 + i * 0.414, 1.85, 1.5] });
+    b.box([3.1, 0.08, 0.1], PALETTE.white, { at: [0, 2.08, 1.5] });
+    b.box([0.75, 1.25, 0.1], PALETTE.teal, { at: [0, 0.83, 1.07] });
+    for (const x of [-0.95, 0.95]) for (const y of [0.95, 2.3]) b.box([0.55, 0.55, 0.08], PALETTE.glass, { at: [x, y, 1.07] });
+    b.box([0.55, 0.55, 0.08], PALETTE.glass, { at: [0, 2.3, 1.07] });
+  },
   smokehouse: (b) => {
     for (let row = 0; row < 6; row++) {
       for (let i = -2; i <= 2; i++) {
