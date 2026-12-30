@@ -1,7 +1,7 @@
 # Maré Mansa
 
 Jogo cozy de navegador sobre construir uma vila de pescadores, em 3D estilizado e câmera isométrica.
-Estado atual: **Fase 4, progressão** do [roadmap](docs/ROADMAP.md): pesca, expedição, horta e cozinha, doze construções com reformas, encomendas, melhorias de equipamento, enfeites livres, três áreas novas para abrir na ilha, álbum de peixes, metas e 20 níveis. O progresso fica salvo no navegador.
+Estado atual: **Fase 5, contas e visitas** do [roadmap](docs/ROADMAP.md): pesca em cinco mares com 30 espécies, expedição, horta e cozinha, doze construções com reformas, encomendas, melhorias de equipamento, enfeites livres, três áreas novas para abrir na ilha, amizade com os moradores, nove festas ao longo do ano, metas e 20 níveis. O progresso fica salvo no navegador ou, com uma conta opcional, no servidor, onde os amigos podem visitar a sua vila.
 
 Para experimentar a produção sem horas de pesca, abra `http://localhost:5173/?teste` (só no `npm run dev`): uma vila rica, com save separado do seu.
 
@@ -27,10 +27,11 @@ npm run dev        # http://localhost:5173
 | --- | --- |
 | `npm run typecheck` | Verificação de tipos |
 | `npm test` | Testes unitários (Vitest) |
-| `npm run build` | Tipos + build de produção em `dist/` |
-| `npm run preview` | Serve o build de produção |
+| `npm run build` | Tipos + jogo em `dist/` + servidor em `dist-server/` |
+| `npm start` | Sobe a versão de produção com a API ([como configurar](docs/SERVIDOR.md)) |
+| `npm run preview` | Serve só o jogo montado, sem a API |
 | `npm run simulate` | Joga sozinho com as regras reais e mostra em quantos dias o conteúdo acaba |
-| `npm run smoke` | Teste em navegador real; capturas em `test-artifacts/` |
+| `npm run smoke` | Teste em navegador real; capturas em `test-artifacts/`. `SMOKE_PART=1`, `2` ou `3` roda uma parte |
 
 O `smoke` usa o Edge instalado (`playwright-core`, sem baixar navegadores). Para Chrome: defina `SMOKE_BROWSER=chrome`.
 
@@ -45,20 +46,22 @@ O `smoke` usa o Edge instalado (`playwright-core`, sem baixar navegadores). Para
 | Abrir uma construção | clicar nela | pelo painel Construções |
 | Fisgar e subir a barra | segurar o clique em qualquer lugar | segurar Espaço |
 
-Para recomeçar do zero, apague a chave `mare-mansa:save` do armazenamento local do navegador.
+Para recomeçar do zero sem conta, apague a chave `mare-mansa:save` do armazenamento local do navegador.
 
 ## Documentação
 
 - [Game Design (referência de produto)](docs/GDD.md)
 - [Arquitetura](docs/ARCHITECTURE.md)
 - [Direção de arte](docs/ART_DIRECTION.md)
+- [Servidor, contas e visitas](docs/SERVIDOR.md)
 - [Decisões técnicas](docs/DECISIONS.md)
 - [Roadmap](docs/ROADMAP.md)
 
 ## Estrutura
 
 ```
-shared/            contrato do save (usado pela futura API)
+server/            API, banco e entrega do jogo em produção
+shared/            contratos do save e da API
 src/
   app/             composição e inicialização
   config/          câmera, layout da vila, paleta, ondas, iluminação
@@ -68,7 +71,7 @@ src/
   gameplay/        regras puras: progressão, economia, contratos de pesca
   render/          renderer, câmera, geometria, terreno, água, vegetação
   scenes/          montagem da vila
-  services/        persistência
+  services/        persistência e sincronização
   ui/              HUD em HTML/CSS
   world/           funções puras de terreno e ondas
 tests/             testes unitários

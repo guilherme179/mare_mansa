@@ -75,8 +75,18 @@ export class IsoCameraController {
     this.bounds = { minU: u - r, maxU: u + r, minV: v - r, maxV: v + r };
     this.goal = { u, v };
     this.goalZoom = zoom;
+    this.spot = { u, v, zoom };
     this.settle();
   }
+
+  /** Volta de um lugar distante para a vila. */
+  leave(): void {
+    this.spot = null;
+    this.reset();
+    this.settle();
+  }
+
+  private spot: { u: number; v: number; zoom: number } | null = null;
 
   /** Chega ao destino sem passear até ele. */
   settle(): void {
@@ -85,6 +95,12 @@ export class IsoCameraController {
   }
 
   reset(): void {
+    // Longe da vila, o centro é o lugar da visita.
+    if (this.spot) {
+      this.goal = { u: this.spot.u, v: this.spot.v };
+      this.goalZoom = this.spot.zoom;
+      return;
+    }
     this.bounds = CAMERA.bounds;
     this.goal = { ...CAMERA.home };
     this.goalZoom = CAMERA.zoom.initial;

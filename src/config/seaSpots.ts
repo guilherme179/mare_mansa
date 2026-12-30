@@ -10,12 +10,37 @@ export interface FishingSpot {
 
 export type FarSeaId = Exclude<RegionId, 'costa-rasa'>;
 
-/** Os cenários de pesca longe da ilha: onde a câmera olha e de onde sai a linha. */
-export const SEA_SPOTS: Record<FarSeaId, { view: { u: number; v: number; zoom: number }; fishing: FishingSpot }> = {
-  recife: { view: { u: -90, v: 70, zoom: 1.4 }, fishing: { rodBase: [-89, 1, 70], rodTip: [-91, 2.2, 70.4], bobber: [-93, 70.5] } },
-  'aguas-profundas': { view: { u: -30, v: 100, zoom: 1.4 }, fishing: { rodBase: [-29, 1, 100], rodTip: [-31, 2.2, 100.4], bobber: [-33, 100.5] } },
-  'mar-aberto': { view: { u: 30, v: 100, zoom: 1.4 }, fishing: { rodBase: [31, 1, 100], rodTip: [29, 2.2, 100.4], bobber: [27, 100.5] } },
-  'ilha-tropical': { view: { u: 90, v: 70, zoom: 1.4 }, fishing: { rodBase: [91, 1, 70], rodTip: [89, 2.2, 70.4], bobber: [87, 70.5] } },
+export interface SeaSpot {
+  view: { u: number; v: number; zoom: number };
+  boat: { u: number; v: number; rotation: number };
+  fishing: FishingSpot;
+}
+
+/**
+ * Monta um lugar em volta do ponto que a câmera olha. O painel da pesca cobre a esquerda no
+ * computador e a parte de baixo no celular: o barco fica à direita do centro e a boia, logo
+ * antes do painel, na direção da proa.
+ */
+function spot(u: number, v: number, zoom: number, boatAt: readonly [number, number] = [2.75, 0.5], rotation = -1.2): SeaSpot {
+  const boat = { u: u + boatAt[0], v: v + boatAt[1], rotation };
+  const ahead = (distance: number): [number, number] => [boat.u + Math.sin(rotation) * distance, boat.v + Math.cos(rotation) * distance];
+  const [base, tip, bobber] = [ahead(1.8), ahead(3.45), ahead(5.2)];
+  return {
+    view: { u, v, zoom },
+    boat,
+    fishing: { rodBase: [base[0], 0.72, base[1]], rodTip: [tip[0], 2.35, tip[1]], bobber: [bobber[0], bobber[1] + 0.5] },
+  };
+}
+
+/**
+ * Os cenários de pesca longe da ilha: onde a câmera olha, o barco e de onde sai a linha.
+ * Ficam afastados o bastante para, no zoom mínimo, nenhum enxergar a ilha nem outro mar.
+ */
+export const SEA_SPOTS: Record<FarSeaId, SeaSpot> = {
+  recife: spot(-150, 20, 1.3),
+  'aguas-profundas': spot(-150, 170, 1.25),
+  'mar-aberto': spot(150, 170, 1.15),
+  'ilha-tropical': spot(150, 20, 1.2, [2.75, 1.3]),
 };
 
 /** Ponta do cais da vila. */

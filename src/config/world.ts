@@ -52,8 +52,8 @@ export const LAYOUT = {
   dock: { u: 1.5, startV: 0.8, length: 9, width: 2.4, deckHeight: 0.62 },
   boat: { u: 4.6, v: 7.4, rotation: 0.12 },
   lighthouse: { u: 13.6, v: 6 },
-  /** Onde o Barco da Festa atraca. */
-  festivalBoat: { u: -2.6, v: 4.4, rotation: 0.25 },
+  /** Onde o Barco da Festa atraca, com a proa entre as duas boias, e por onde ele vai para o mar aberto. */
+  festivalBoat: { u: -4.5, v: 5.45, rotation: -0.775, route: [[-6.25, 7.24], [-8.2, 9.4], [-11, 14], [-12.5, 24], [-12, 48]], seconds: 9 },
   /** Pesca ativa: vara na ponta do cais (x, y, z no plano) e boia na água (u, v). */
   fishing: { rodBase: [0.6, 0.7, 9.6], rodTip: [-0.7, 2, 9.2], bobber: [-2.6, 8.4] },
   /** Deslocamento do barco quando sai em expedição. */

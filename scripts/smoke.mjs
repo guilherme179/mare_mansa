@@ -1,13 +1,15 @@
 /**
  * Teste de fumaça em navegador real (Edge instalado; use SMOKE_BROWSER=chrome para Chrome).
  * Sobe o Vite, exercita câmera, água e HUD, e grava capturas em test-artifacts/.
- * SMOKE_PART=1 (vila real) ou 2 (vila de teste) roda só uma metade. Não rode as duas ao mesmo tempo: disputam a GPU e a pesca falha.
+ * SMOKE_PART=1 (vila real), 2 (vila de teste) ou 3 (festas e mares) ou 4 (contas e visitas) roda só uma parte. Não rode duas ao mesmo tempo: disputam a GPU e a pesca falha.
  */
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
+// As contas do teste ficam em um banco que some no final.
+process.env.MARE_DB = 'memoria';
 const OUT = 'test-artifacts';
 await mkdir(OUT, { recursive: true });
 const server = await createServer({ server: { port: 0 }, logLevel: 'error' });
@@ -33,11 +35,14 @@ const step = async (name, run) => {
   } catch (error) {
     failed = true;
     console.log(`FALHA ${took()} ${name}: ${error.message}`);
+    const page = browser.contexts()[0]?.pages()[0];
+    await page?.screenshot({ path: `${OUT}/falha-${part}.png`, timeout: 5000 }).catch(() => {});
   }
 };
 
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
   const problems = [];
   // O antivírus Kaspersky injeta um script em toda página; a falha dele não é do jogo.
   const outside = (address) => address.includes('kaspersky-labs.com');
@@ -51,7 +56,7 @@ try {
 
   await page.goto(url);
   // A segunda metade também parte de um save real já criado.
-  if (only === '2') await page.waitForFunction(() => window.__mare?.renderer.stats.frames > 5, null, { timeout: 60_000 });
+  if (only && only !== '1') await page.waitForFunction(() => window.__mare?.renderer.stats.frames > 5, null, { timeout: 60_000 });
 
   await step('cena carrega', async () => {
     await page.waitForFunction(() => window.__mare?.renderer.stats.frames > 10, null, { timeout: 60_000 });
@@ -898,6 +903,123 @@ try {
 
   await step('vila de teste não altera o save real', async () => {
     assert.equal(await realSave(), realBefore);
+  });
+
+  // ---------- festas e mares ----------
+  part = '3';
+  const poll = (check, arg) => page.waitForFunction(check, arg, { timeout: 15_000 });
+  const openTab = async (panel, tab) => {
+    await page.locator(`.toolbar [data-panel="${panel}"]`).click();
+    await page.locator(`#drawer [data-tab="${tab}"]`).click();
+  };
+
+  await step('festa: entregar tudo dá um enfeite, que vai para a vila', async () => {
+    // Uma data fixa, para sempre haver festa: meio de junho.
+    await page.clock.install({ time: new Date('2027-06-15T15:00:00Z') });
+    await page.goto(`${url}?teste`);
+    await ready();
+    await poll(() => !!window.__mare.store.get().festivals.junina);
+    await page.evaluate(() => window.__mare.store.update((s) => {
+      const lines = s.festivals.junina.lines;
+      const all = (food) => Object.fromEntries(lines.filter((l) => (l.form === 'despensa') === food).map((l) => [food ? l.speciesId : `${l.speciesId}:normal`, 40]));
+      return { ...s, inventory: all(false), pantry: all(true), decorations: [], player: { ...s.player, coins: 200000, totalXp: 60000 } };
+    }));
+    if (await page.locator('.level-up').isVisible()) await page.locator('[data-dismiss]').click();
+    await page.locator('.camera-controls [data-camera="resetCamera"]').click();
+    await settle();
+    await shot('40-barco-da-festa');
+    await openTab('goals', 'festivals');
+    await settle();
+    await shot('41-festa');
+    for (let left = await page.locator('[data-action="contribute"]').count(); left > 0; left--) await page.locator('[data-action="contribute"]').first().click();
+    assert.equal(await page.locator('[data-action="contribute"]').count(), 0);
+    await page.locator('#drawer [data-action="decorate"]').click();
+    await page.locator('[data-confirm]').click();
+    assert.deepEqual((await state()).decorations.map((d) => d.id), ['bonfire']);
+    await page.keyboard.press('Escape');
+    await settle();
+    await shot('42-fogueira');
+  });
+
+  await step('carta náutica leva a cena até outro mar, e guardar a vara traz de volta', async () => {
+    for (const sea of ['recife', 'aguas-profundas', 'mar-aberto', 'ilha-tropical']) {
+      await page.evaluate(() => window.__mare.store.update((s) => ({ ...s, inventory: {}, player: { ...s.player, coins: 200000, totalXp: 600000 } })));
+      await openTab('fishing', 'seas');
+      await page.locator(`[data-action="chart"][data-arg="${sea}"]`).click();
+      assert.equal((await state()).sea, sea);
+      await page.locator('#drawer [data-tab="fish"]').click();
+      await page.getByRole('button', { name: 'Lançar', exact: true }).click();
+      await poll(() => !document.querySelector('.curtain').classList.contains('closed') && Math.hypot(window.__mare.renderer.controls.state.u, window.__mare.renderer.controls.state.v) > 40);
+      await page.waitForTimeout(900);
+      await shot(`43-${sea}`);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await settle();
+      await shot(`43-${sea}-celular`);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const { drawCalls, triangles } = await page.evaluate(() => window.__mare.renderer.stats);
+      console.log(`      ${sea}: ${drawCalls} draw calls, ${triangles} triângulos`);
+      await page.getByRole('button', { name: 'Guardar a vara' }).click();
+      await poll(() => Math.hypot(window.__mare.renderer.controls.state.u, window.__mare.renderer.controls.state.v) < 5);
+    }
+    await settle();
+    await shot('44-de-volta');
+  });
+
+  // Duas vilas 3D ao mesmo tempo: qualidade baixa, para caber na memória de um computador comum.
+  part = '4';
+  await step('conta, amizade, visita e agrado entre dois aparelhos', async () => {
+    await page.goto(`${url}?teste&qualidade=baixa`);
+    await ready();
+    const other = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    other.on('pageerror', (e) => problems.push(`pageerror (amigo): ${e.message}`));
+    const signUp = async (p, name) => {
+      await p.locator('[data-social]').click();
+      await p.fill('.social [name=name]', name);
+      await p.fill('.social [name=password]', 'marmansinho');
+      await p.keyboard.press('Enter');
+      await p.locator('.code.big').waitFor();
+      await p.locator('[data-action=kept]').click();
+      return p.locator('.social .code').textContent();
+    };
+    await fetch(`${url}api/health`);
+    await other.goto(`${url}?teste&qualidade=baixa`);
+    await other.waitForFunction(() => window.__mare?.renderer.stats.frames > 5, null, { timeout: 40_000 });
+    const code = await signUp(other, 'Vila do teste');
+    await signUp(page, 'Porto do teste');
+    await page.fill('.social [name=code]', code.toLowerCase());
+    await page.keyboard.press('Enter');
+    await page.locator('[data-action=visit-friend]').waitFor();
+    await shot('45-amigos');
+    await page.locator('[data-action=visit-friend]').click();
+    await page.locator('.visiting-bar:not([hidden])').waitFor();
+    assert.ok(await page.locator('.toolbar').isHidden(), 'barra à vista na casa dos outros');
+    await settle();
+    await shot('46-visita');
+    await page.locator('[data-action=leave-treat]').click();
+    await page.locator('[data-action=leave-treat]:disabled').waitFor();
+    await page.locator('[data-action=go-home]').click();
+    await poll(() => !document.querySelector('.curtain').classList.contains('closed'));
+    assert.ok(await page.locator('.toolbar').isVisible());
+    await other.evaluate(() => window.__mare.cloud.refresh());
+    await other.locator('[data-action=open-treats]').click();
+    await other.waitForFunction(() => window.__mare.store.get().player.coins === 5160);
+    // Recarregar traz a mesma vila, agora do servidor.
+    const before = await state();
+    await page.evaluate(() => window.__mare.cloud.flush());
+    await page.reload();
+    await ready();
+    await poll(() => window.__mare.cloud.status === 'saved');
+    assert.deepEqual((await state()).decorations, before.decorations);
+    assert.equal((await state()).player.coins, before.player.coins);
+    await other.context().close();
+  });
+
+  await step('a mesma vila em duas abas: só a última joga', async () => {
+    const second = await context.newPage();
+    await second.goto(`${url}?teste&qualidade=baixa`);
+    await second.waitForFunction(() => window.__mare?.renderer.stats.frames > 5, null, { timeout: 40_000 });
+    await page.getByRole('button', { name: 'Continuar aqui' }).waitFor();
+    await second.close();
   });
 
   part = only ?? part;

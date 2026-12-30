@@ -32,13 +32,17 @@ Feito: melhorias de vara, molinete, motor e porão; enfeites; álbum com oito es
 - [x] Terrenos novos: três áreas da ilha, fechadas pela mata, que se abrem com moedas e tempo. Cada uma traz dois terrenos e lugar para mais 20 enfeites.
 - [x] Níveis até 20, com Quiosque, Estaleiro, Apiário (mel), Observatório, três pratos e três enfeites.
 - [x] Amizade com os sete moradores: conversa e presente diários, gostos a descobrir, cinco capítulos de história e uma ajuda permanente de cada um.
-- [ ] Calendário de festas.
-- [ ] Lembranças exclusivas dos moradores para enfeitar a vila.
-- [ ] Novos mares para pescar.
+- [x] Calendário com nove festas por ano: o Barco da Festa atraca, pede seis entregas e deixa um enfeite que não se compra.
+- [x] Lembranças dos sete moradores, uma para cada amizade completa.
+- [x] Quatro mares novos com 22 espécies, carta náutica e peixe da temporada.
 - [ ] Balancear a renda passiva jogando: ela ainda rende mais do que a vila tem para vender.
 
 ## Fase 5 — Persistência
 API Node.js, PostgreSQL, cadastro e login, salvamento e sincronização, servidor autoritativo.
+- [x] Conta opcional, com código de recuperação em vez de e-mail.
+- [x] Sincronização por ações, que o servidor confere com as mesmas regras; funciona sem internet e em mais de um aparelho.
+- [x] Amigos por código, visita à vila e um agrado por dia.
+- [ ] Hospedar: escolher o serviço, o PostgreSQL e o endereço, e programar cópias do banco.
 
 ## Fase 6 — Polimento
 Animações (moradores, peixes pulando, redes), áudio, interface, balanceamento, testes em vários aparelhos (incluindo reduzir movimento).

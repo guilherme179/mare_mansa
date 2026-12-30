@@ -1,4 +1,5 @@
-import { DoubleSide, Group, MathUtils } from 'three';
+import { DoubleSide, Group, MathUtils, Mesh, type Object3D } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../config/palette';
 import { LAYOUT } from '../config/world';
 import { ShapeBuilder, vertexMaterial } from '../render/ShapeBuilder';
@@ -10,7 +11,7 @@ const FISHING: HullShape = { length: 4.6, beam: 2.1, depth: 0.85, sheer: 0.35 };
 const ROWBOAT: HullShape = { length: 2.3, beam: 1.15, depth: 0.45, sheer: 0.18 };
 
 /** O casco é uma casca aberta: precisa ser visível por dentro e por fora. */
-const hullMaterial = vertexMaterial.clone();
+export const hullMaterial = vertexMaterial.clone();
 hullMaterial.side = DoubleSide;
 
 function buildHull(shape: HullShape, paint: number, trim: number): Group {
@@ -44,13 +45,13 @@ function buildHull(shape: HullShape, paint: number, trim: number): Group {
 }
 
 /** Faz o casco acompanhar as ondas: altura, arfagem e rolagem. */
-function float(group: Group, shape: HullShape, baseY: number, time: number): void {
+export function float(group: Object3D, shape: HullShape, baseY: number, time: number, height = waveHeight): void {
   const { x: u, z: v } = group.position;
   const half = shape.length / 2;
   const fu = Math.sin(group.rotation.y) * half;
   const fv = Math.cos(group.rotation.y) * half;
-  const bow = waveHeight(u + fu, v + fv, time);
-  const stern = waveHeight(u - fu, v - fv, time);
+  const bow = height(u + fu, v + fv, time);
+  const stern = height(u - fu, v - fv, time);
   group.position.y = baseY + (bow + stern) / 2;
   group.rotation.x = -Math.atan2(bow - stern, shape.length) * 0.8;
   group.rotation.z = Math.sin(time * 1.1) * 0.04;
@@ -61,7 +62,8 @@ export interface BoatEntity extends Entity {
   setAway(away: boolean, instant?: boolean): void;
 }
 
-export function createFishingBoat(): BoatEntity {
+/** O barco do jogador: casco, borda e tudo que vai no convés. */
+function fishingBoatModel(): Group {
   const group = buildHull(FISHING, PALETTE.teal, PALETTE.red);
   const b = new ShapeBuilder();
   // Convés
@@ -88,7 +90,24 @@ export function createFishingBoat(): BoatEntity {
   b.torus(0.22, 0.09, PALETTE.yellow, { at: [0.4, 0.0, 1.1], rot: [Math.PI / 2, 0, 0] });
   for (const z of [-0.6, 0.5]) b.torus(0.17, 0.07, PALETTE.white, { at: [-1.08, -0.2, z], rot: [0, Math.PI / 2, 0] });
   group.add(b.build('deck'));
+  return group;
+}
 
+/** O barco do jogador parado em um lugar do mar, em uma malha só. */
+export function createAnchoredBoat(u: number, v: number, rotation: number, height = waveHeight): Entity {
+  const parts = fishingBoatModel().children.map((c) => (c as Mesh).geometry);
+  const boat = new Mesh(mergeGeometries(parts), hullMaterial);
+  for (const g of parts) g.dispose();
+  boat.name = 'anchored-boat';
+  boat.castShadow = boat.receiveShadow = true;
+  boat.position.set(u, 0.36, v);
+  boat.rotation.order = 'YXZ';
+  boat.rotation.y = rotation;
+  return { object: boat, update: (_dt, time) => float(boat, FISHING, 0.36, time, height) };
+}
+
+export function createFishingBoat(): BoatEntity {
+  const group = fishingBoatModel();
   const { u, v, rotation } = LAYOUT.boat;
   const { du, dv, seconds } = LAYOUT.voyage;
   group.position.set(u, 0.36, v);

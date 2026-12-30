@@ -9,6 +9,8 @@ import {
   RedFormat,
   RepeatWrapping,
   ShaderMaterial,
+  Vector2,
+  Vector4,
 } from 'three';
 import { PALETTE } from '../../config/palette';
 import { TERRAIN } from '../../config/world';
@@ -18,6 +20,7 @@ import { terrainHeight } from '../../world/terrain';
 import type { Entity } from '../../entities/Entity';
 
 const MAP_SIZE = 384;
+const SPOT_MAP_SIZE = 224;
 const SURFACE = {
   from: { u: -30, v: -32 },
   to: { u: 30, v: 18 },
@@ -28,20 +31,53 @@ const SURFACE = {
   border: [1.5, 3.5, 6, 9, 12, 15, 18, 22, 28, 40, 80],
 };
 const NOISE_SIZE = 256;
+/** Meio da malha fina, que acompanha o lugar de pesca. */
+const FINE_CENTER = { u: (SURFACE.from.u + SURFACE.to.u) / 2, v: (SURFACE.from.v + SURFACE.to.v) / 2 };
 const glsl = (n: number): string => n.toFixed(4);
 
-/** Assa a altura do terreno em textura: a água sabe onde é rasa e onde fazer espuma. */
-function createHeightMap(): DataTexture {
-  const data = new Uint16Array(MAP_SIZE * MAP_SIZE);
-  const { extent } = TERRAIN;
-  for (let y = 0; y < MAP_SIZE; y++) {
-    for (let x = 0; x < MAP_SIZE; x++) {
-      const u = ((x + 0.5) / MAP_SIZE) * extent * 2 - extent;
-      const v = ((y + 0.5) / MAP_SIZE) * extent * 2 - extent;
-      data[y * MAP_SIZE + x] = DataUtils.toHalfFloat(terrainHeight(u, v));
+/** Ondulação larga de alto-mar, somada às ondas comuns. */
+export interface Swell {
+  dirU: number;
+  dirV: number;
+  amplitude: number;
+  frequency: number;
+  speed: number;
+}
+
+export const swellHeight = (s: Swell, u: number, v: number, time: number): number =>
+  s.amplitude * Math.sin((u * s.dirU + v * s.dirV) * s.frequency + time * s.speed);
+
+/** A água de um lugar longe da ilha. */
+export interface WaterLook {
+  center: { u: number; v: number };
+  /** Metade do lado da região com fundo próprio; dali para fora é tudo fundo. */
+  extent: number;
+  /** Altura do fundo a partir do centro. */
+  floor(x: number, z: number): number;
+  shallow: number;
+  deep: number;
+  foam: number;
+  /** Profundidade em que a cor chega à funda e em que o fundo some. */
+  fade: readonly [color: number, floor: number];
+  /** Opacidade no raso e no fundo. */
+  opacity: readonly [shallow: number, deep: number];
+  /** Força da rede de luz no fundo claro e das manchas de reflexo. */
+  caustics: number;
+  glints: number;
+  swell?: Swell;
+}
+
+/** Assa a altura do fundo em textura: a água sabe onde é rasa e onde fazer espuma. */
+function createHeightMap(size: number, extent: number, height: (u: number, v: number) => number): DataTexture {
+  const data = new Uint16Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = ((x + 0.5) / size) * extent * 2 - extent;
+      const v = ((y + 0.5) / size) * extent * 2 - extent;
+      data[y * size + x] = DataUtils.toHalfFloat(height(u, v));
     }
   }
-  const texture = new DataTexture(data, MAP_SIZE, MAP_SIZE, RedFormat, HalfFloatType);
+  const texture = new DataTexture(data, size, size, RedFormat, HalfFloatType);
   texture.minFilter = texture.magFilter = LinearFilter;
   texture.needsUpdate = true;
   return texture;
@@ -84,27 +120,45 @@ const waveSum = WAVES.map(
     `h += ${glsl(w.amplitude)} * sin((p.x * ${glsl(w.dirU)} + p.y * ${glsl(w.dirV)}) * ${glsl(w.frequency)} + uTime * ${glsl(w.speed)});`,
 ).join('\n');
 
+/** `SPOT` liga o que só existe nos lugares longe da ilha; a vila usa a versão sem nada disso. */
 const waves = /* glsl */ `
   uniform float uTime;
   uniform highp sampler2D uHeight;
   uniform float uExtent;
   varying vec2 vPlane;
+  #ifdef SPOT
+    uniform vec2 uCenter;
+    uniform vec4 uSwell;
+    uniform float uSwellSpeed;
+    #define FROM_CENTER(p) ((p) - uCenter)
+  #else
+    #define FROM_CENTER(p) (p)
+  #endif
 
   float waves(vec2 p, float depth) {
     float h = 0.0;
     ${waveSum}
+    #ifdef SPOT
+      h += uSwell.z * sin(dot(p, uSwell.xy) * uSwell.w + uTime * uSwellSpeed);
+    #endif
     return h * smoothstep(0.0, ${glsl(WAVE_FULL_DEPTH)}, depth);
   }
 `;
 
 const vertexShader = /* glsl */ `
   ${waves}
+  #ifdef SPOT
+    uniform vec2 uShift;
+  #endif
 
   void main() {
     vec3 pos = position;
     vPlane = pos.xz;
-    float ground = texture2D(uHeight, pos.xz / (2.0 * uExtent) + 0.5).r;
-    pos.y += waves(pos.xz, -ground);
+    #ifdef SPOT
+      vPlane += uShift;
+    #endif
+    float ground = texture2D(uHeight, FROM_CENTER(vPlane) / (2.0 * uExtent) + 0.5).r;
+    pos.y += waves(vPlane, -ground);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
 `;
@@ -115,6 +169,23 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uShallow;
   uniform vec3 uDeep;
   uniform vec3 uFoam;
+  #ifdef SPOT
+    uniform vec4 uClear;
+    uniform vec2 uLight;
+    #define COLOR_FADE uClear.x
+    #define FLOOR_FADE uClear.y
+    #define SHALLOW_ALPHA uClear.z
+    #define DEEP_ALPHA uClear.w
+    #define GLINTS uLight.y
+    #define ABYSS 6.0
+  #else
+    #define COLOR_FADE 1.5
+    #define FLOOR_FADE 1.1
+    #define SHALLOW_ALPHA 0.45
+    #define DEEP_ALPHA 0.96
+    #define GLINTS 0.35
+    #define ABYSS 3.0
+  #endif
 
   float noise(vec2 p) {
     vec2 i = floor(p);
@@ -124,17 +195,35 @@ const fragmentShader = /* glsl */ `
   }
 
   void main() {
-    vec2 uv = vPlane / (2.0 * uExtent) + 0.5;
+    vec2 uv = FROM_CENTER(vPlane) / (2.0 * uExtent) + 0.5;
     float inside = step(abs(uv.x - 0.5), 0.5) * step(abs(uv.y - 0.5), 0.5);
-    float depth = mix(3.0, -texture2D(uHeight, uv).r, inside);
+    float depth = mix(ABYSS, -texture2D(uHeight, uv).r, inside);
 
-    vec3 color = mix(uShallow, uDeep, smoothstep(0.05, 1.5, depth));
+    vec3 color = mix(uShallow, uDeep, smoothstep(0.05, COLOR_FADE, depth));
     color *= 1.0 + waves(vPlane, depth) * 0.9;
 
     // Reflexos cartunizados: manchas claras que deslizam.
     float n = noise(vPlane * vec2(0.55, 1.5) + vec2(uTime * 0.22, uTime * 0.12));
     float m = noise(vPlane * vec2(0.8, 1.9) - vec2(uTime * 0.17, -uTime * 0.08));
-    color = mix(color, uFoam, smoothstep(0.80, 0.90, n * 0.55 + m * 0.5) * 0.35);
+    color = mix(color, uFoam, smoothstep(0.80, 0.90, n * 0.55 + m * 0.5) * GLINTS);
+
+    float alpha = mix(SHALLOW_ALPHA, DEEP_ALPHA, smoothstep(0.0, FLOOR_FADE, depth));
+    #ifdef SPOT
+      // Renda de espuma na crista das ondas largas.
+      if (uSwell.z > 0.0) {
+        float crest = sin(dot(vPlane, uSwell.xy) * uSwell.w + uTime * uSwellSpeed);
+        float lace = noise(vPlane * vec2(0.5, 2.4) + uTime * 0.1) * 0.6 + noise(vPlane * vec2(1.7, 5.0) - uTime * 0.14) * 0.4;
+        color = mix(color, uFoam, smoothstep(0.6, 1.0, crest) * smoothstep(0.56, 0.7, lace) * 0.6);
+      }
+      // Rede de luz do sol no fundo claro.
+      if (uLight.x > 0.0) {
+        vec2 bend = vec2(noise(vPlane * 0.9 + uTime * 0.16), noise(vPlane * 0.9 + 31.0 - uTime * 0.13));
+        float net = abs(noise(vPlane * 1.35 + bend * 1.9) - 0.5);
+        float light = (1.0 - smoothstep(0.0, 0.11, net)) * uLight.x * (1.0 - smoothstep(0.6, 1.0, depth / COLOR_FADE));
+        color = mix(color, uFoam, light);
+        alpha = max(alpha, light);
+      }
+    #endif
 
     // Espuma na costa e anéis que chegam à praia.
     float wobble = noise(vPlane * 2.2 + uTime * 0.4) * 0.07;
@@ -144,36 +233,78 @@ const fragmentShader = /* glsl */ `
     float foam = max(edge, rings * 0.75 * smoothstep(0.3, 0.6, noise(vPlane * 0.9 - uTime * 0.15)));
     color = mix(color, uFoam, foam);
 
-    float alpha = max(mix(0.45, 0.96, smoothstep(0.0, 1.1, depth)), foam);
-    gl_FragColor = vec4(color, alpha);
+    gl_FragColor = vec4(color, max(alpha, foam));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `;
 
-export function createWater(): Entity {
-  const material = new ShaderMaterial({
+export interface WaterEntity extends Entity {
+  /** Leva a água para um lugar longe da ilha, com a cor e o fundo dele; null traz de volta à vila. */
+  setLook(look: WaterLook | null): void;
+}
+
+export function createWater(): WaterEntity {
+  const uTime = { value: 0 };
+  const uNoise = { value: createNoise() };
+  const village = new ShaderMaterial({
     vertexShader,
     fragmentShader,
     transparent: true,
     uniforms: {
-      uTime: { value: 0 },
-      uHeight: { value: createHeightMap() },
-      uNoise: { value: createNoise() },
+      uTime,
+      uHeight: { value: createHeightMap(MAP_SIZE, TERRAIN.extent, terrainHeight) },
+      uNoise,
       uExtent: { value: TERRAIN.extent },
       uShallow: { value: new Color(PALETTE.water.shallow) },
       uDeep: { value: new Color(PALETTE.water.deep) },
       uFoam: { value: new Color(PALETTE.water.foam) },
     },
   });
-  const mesh = new Mesh(createSurface(), material);
+  const mesh: Mesh<PlaneGeometry, ShaderMaterial> = new Mesh(createSurface(), village);
   // Cobre o horizonte inteiro: nunca sai da tela.
   mesh.frustumCulled = false;
   mesh.name = 'water';
+
+  // Montado na primeira viagem e reaproveitado nas outras, só com valores novos.
+  let spot: ShaderMaterial | undefined;
+  const travel = (look: WaterLook): ShaderMaterial => {
+    const { center, swell } = look;
+    const values: Record<string, unknown> = {
+      uHeight: createHeightMap(SPOT_MAP_SIZE, look.extent, (x, z) => look.floor(x, z)),
+      uExtent: look.extent,
+      uShallow: new Color(look.shallow),
+      uDeep: new Color(look.deep),
+      uFoam: new Color(look.foam),
+      uCenter: new Vector2(center.u, center.v),
+      uShift: new Vector2(center.u - FINE_CENTER.u, center.v - FINE_CENTER.v),
+      uClear: new Vector4(...look.fade, ...look.opacity),
+      uLight: new Vector2(look.caustics, look.glints),
+      uSwell: swell ? new Vector4(swell.dirU, swell.dirV, swell.amplitude, swell.frequency) : new Vector4(),
+      uSwellSpeed: swell?.speed ?? 0,
+    };
+    spot ??= new ShaderMaterial({
+      vertexShader,
+      fragmentShader,
+      transparent: true,
+      defines: { SPOT: '' },
+      uniforms: { uTime, uNoise, ...Object.fromEntries(Object.keys(values).map((name) => [name, { value: null }])) },
+    });
+    (spot.uniforms.uHeight!.value as DataTexture | null)?.dispose();
+    for (const [name, value] of Object.entries(values)) spot.uniforms[name]!.value = value;
+    return spot;
+  };
   return {
     object: mesh,
+    setLook(look) {
+      mesh.material = look ? travel(look) : village;
+      // A malha inteira vai junto: o lugar ganha a parte fina e o horizonte.
+      mesh.position.set(look ? look.center.u - FINE_CENTER.u : 0, 0, look ? look.center.v - FINE_CENTER.v : 0);
+      // Manchas, névoa e brilhos do lugar são desenhados por cima da água.
+      mesh.renderOrder = look ? -1 : 0;
+    },
     update: (_dt, time) => {
-      material.uniforms.uTime!.value = time;
+      uTime.value = time;
     },
   };
 }

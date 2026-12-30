@@ -93,3 +93,27 @@ Cada morador aceita um presente e uma conversa por dia. É um motivo pequeno par
 Os gostos não aparecem em lista: o morador solta dicas na conversa até o jogador acertar. As histórias falam de desacelerar e de uma vila que volta a ter gente, que é o tom do jogo.
 
 As ajudas são pequenas (de 5% a 20%) e começam no terceiro coração. No simulador, que dá presente a todos todos os dias e já conhece os gostos, a amizade completa leva de 28 a 30 dias em qualquer ritmo de jogo e rende cerca de 120 XP por dia. Uma pessoa deve levar mais.
+
+## 18. Festas que voltam em vez de eventos que acabam
+
+O calendário tem nove festas por ano, com no máximo dois meses entre uma e outra. O que o jogador não completou fica guardado e continua no ano seguinte: perder uma festa adia o enfeite, não o apaga. No simulador, a festa se completa entre o 2º e o 4º dia de quem visita um pouco por dia, e ela dura de 13 a 21.
+
+A partir do nível 3, os pedidos só usam peixes da costa rasa e o que o nível já libera. Pagam o dobro do valor, mas somam pouca experiência.
+
+## 19. Cinco mares, um cenário por vez
+
+Cada mar tem espécies próprias, abre com uma carta náutica e pede viagens mais longas do barco. Encomendas, pratos e festas nunca pedem peixe épico, lendário ou de mar fechado. No simulador, o álbum completo passou a levar de 47 a 53 dias para quem joga 30 minutos por dia ou mais.
+
+A cena fica longe da ilha, no mesmo mundo, em vez de trocar tudo: a água, a luz e o barco são os mesmos, e a volta é imediata.
+
+## 20. O servidor repete ações, não recebe saves
+
+Mandar o save inteiro seria mais simples, e qualquer um poderia mandar um save inventado. Mandar cada clique e esperar a resposta deixaria o jogo lento e o prenderia à internet. Como as regras já eram puras, o navegador joga sozinho e o servidor repete depois. O preço é a disciplina: toda mudança passa por `gameplay/perform.ts`, e sorteio e relógio nunca ficam escondidos.
+
+O save fica em uma coluna `json`, não `jsonb`: a comparação usa um resumo do texto, e o `jsonb` muda a ordem das chaves.
+
+## 21. Conta sem e-mail
+
+Pedir e-mail exigiria um serviço de envio e guardaria um dado pessoal só para o caso raro da senha esquecida. A conta tem nome da vila, senha e um código de recuperação. Quem perde os dois não recupera a conta, e a tela avisa isso.
+
+A amizade vale assim que alguém digita o código do outro: passar o código já é o convite. Não há mensagens de texto entre jogadores, então não há o que moderar.

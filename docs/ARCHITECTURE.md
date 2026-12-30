@@ -6,7 +6,8 @@
 main.ts ─► app/Game (composição)
              ├─ core/Store<SaveData> ◄─ gameplay (regras puras)
              │        ├─► ui (HUD HTML/CSS)
-             │        └─► services/SaveRepository ─► localStorage (hoje) / API (futuro)
+             │        ├─► services/SaveRepository ─► localStorage (sem conta)
+             │        └─► services/Cloud ─► /api ─► server (com conta)
              └─ render/SceneRenderer ─► scenes/VillageScene ─► entities
 ```
 
@@ -37,10 +38,16 @@ main.ts ─► app/Game (composição)
 - `gameplay/renovation.ts`: níveis das construções. O save guarda o nível de destino e o fim da reforma; `levelOf` devolve o nível em uso, então ninguém precisa abrir o jogo para concluir a obra. Preços e efeitos ficam em `config/buildingLevels.ts`. Os dois campos são opcionais, por isso a versão do save não mudou.
 - `gameplay/decorating.ts`: onde um enfeite cabe, compra, mudança e devolução. Cada tipo diz em `feet` (`data/decorations.ts`) onde toca o chão; só isso ocupa lugar. `app/DecoratingController` guarda a peça na mão do jogador e recebe o arrasto por `IsoCameraController.onGrab`; nada vai para o save antes de confirmar. Save na versão 8: cada enfeite guarda tipo, posição e giro.
 - `gameplay/areas.ts`: áreas novas da ilha. `SaveData.areas` guarda só quando o mato acaba de sair; sem a chave, a área não foi comprada. `areaAt` (`config/areas.ts`) diz a que área pertence um ponto. O relevo é o mesmo desde o começo: abrir uma área só tira a mata (`entities/Wilds`), pinta as trilhas e libera terrenos, enfeites e passeios dos moradores. Save na versão 9.
-- `gameplay/friendship.ts`: amizade. O dia vira à meia-noite no relógio de quem joga (`dayOf`), e só um dia posterior ao último presente libera outro. `perk` dá a fração da ajuda de cada morador, usada em encomendas, cozinha, horta, obras, expedição e raridade dos peixes. Textos e gostos em `data/friends.ts`, ritmo em `config/friendship.ts`. Save na versão 10.
+- `gameplay/friendship.ts`: amizade. O dia vira à meia-noite de Brasília (`dayOf`), e só um dia posterior ao último presente libera outro. `perk` dá a fração da ajuda de cada morador, usada em encomendas, cozinha, horta, obras, expedição e raridade dos peixes. Textos e gostos em `data/friends.ts`, ritmo em `config/friendship.ts`. Save na versão 10.
 - `gameplay/apiary.ts`: mel, que junta como a renda e vai para a despensa. O Estaleiro age em `expeditionPlan` e o Observatório em `observatoryBoost`.
 - `gameplay/news.ts`: o que ficou pronto na ausência, contado pela Dona Cida na volta.
-- `app/FishingController` liga o minigame ao loop, à cena e à interface; `app/actions` reúne as demais ações (futuras chamadas à API).
+- `gameplay/perform.ts`: a porta única das mudanças. Cada ação é uma regra com nome e argumentos conferidos; `app/actions` a aplica no store e a entrega para a sincronização. Nada mais deve mudar o save durante o jogo, ou o servidor não fica sabendo.
+- `gameplay/line.ts`: lançar a linha já define o peixe, pela semente do save (`seed`, `casts`, `line`). O minigame decide só se ele sai da água e com que qualidade. Save na versão 12.
+- `gameplay/calendar.ts` e `festivals.ts`: que festa é agora e a participação do jogador. A edição incompleta continua no ano seguinte. Catálogo em `data/festivals.ts`, ritmo em `config/festivals.ts`.
+- `gameplay/seas.ts`: cartas náuticas, mar escolhido e peixe da temporada, que muda toda segunda-feira. `entities/SeaSpots` monta o cenário de um mar por vez, longe da ilha; `ui/Curtain` esconde a viagem.
+- Enfeites com `gift` (`data/decorations.ts`) não se compram: `copiesOf` diz quantos o jogador já ganhou.
+- `gameplay/visits.ts`: o que um amigo vê da vila e os agrados. Durante a visita, `app/Game` desenha o save do amigo no lugar do jogador.
+- `app/FishingController` liga o minigame ao loop, à cena e à interface.
 - Balanceamento em `config/fishing.ts`.
 - O save tem migração das versões anteriores em `services/migrate.ts`.
 
@@ -65,19 +72,12 @@ Medido na vila inicial em qualidade alta (1440×900, Intel Iris Xe, Edge headles
 ## Como adicionar
 
 - **Construção:** definição em `data/buildings.ts` e modelo em `entities/buildingModels.ts`; o save guarda o terreno em `SaveData.buildings`.
-- **Sistema de jogo:** regras puras em `gameplay/`, estado em `shared/save.ts` (incremente `SAVE_VERSION` e escreva a migração), painel em `ui/panels.ts`.
+- **Sistema de jogo:** regras puras em `gameplay/`, estado em `shared/save.ts` (incremente `SAVE_VERSION` e escreva a migração), ação em `gameplay/perform.ts`, painel em `ui/panels/`.
 - **Objeto clicável:** volume com o id em `userData`, resolvido em `app/Game` sem a UI tocar em objetos 3D.
 
-## Backend futuro
+## Servidor
 
-Não há servidor nesta etapa. Plano:
-
-- Node.js com API HTTP em `server/`, importando `shared/`.
-- PostgreSQL: `players`, `saves` (JSONB versionado no início), tabelas normalizadas quando houver consultas que justifiquem.
-- `HttpSaveRepository` implementa a interface `SaveRepository`.
-- Autenticação por sessão antes de qualquer dado de jogador no servidor.
-
-**Atenção:** trocar o repositório resolve o salvamento, não a confiança. O GDD (seção 10) exige o servidor como autoridade sobre moedas, inventário, produção, expedições, XP, construções e desbloqueios, com tempo medido por timestamps do servidor. Até a Fase 5, as regras de `gameplay/` devem receber o instante atual e a fonte de sorteio como parâmetros, para rodar no servidor sem reescrita. O cliente passará a enviar ações (`/expeditions`, `/orders/:id/deliver`) em vez do save inteiro. As regras puras de `gameplay/` podem rodar nos dois lados.
+Descrito em [SERVIDOR.md](SERVIDOR.md). `server/api.ts` tem as rotas, sem saber de HTTP; `server/http.ts` faz a ponte com o Node; `server/db.ts` fala com o PostgreSQL. O servidor importa `shared/`, `gameplay/`, `data/` e `config/`, e por isso essas pastas não podem usar DOM nem Three.js.
 
 ## Limitações conhecidas
 
@@ -85,4 +85,3 @@ Não há servidor nesta etapa. Plano:
 - Níveis de qualidade ainda não validados em celulares reais.
 - `localStorage` pode ser editado pelo jogador (aceitável só no protótipo).
 - Save irrecuperável ou de versão desconhecida volta ao estado inicial.
-- Duas abas abertas sobrescrevem o save uma da outra.

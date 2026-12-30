@@ -83,10 +83,7 @@ export async function startGame(
       if (far) {
         const { u, v, zoom } = SEA_SPOTS[far].view;
         renderer.controls.jump(u, v, zoom);
-      } else {
-        renderer.controls.reset();
-        renderer.controls.settle();
-      }
+      } else renderer.controls.leave();
     }),
   );
   bindSaveSounds(store, sound);
@@ -141,8 +138,7 @@ export async function startGame(
       curtain(() => {
         visiting = other;
         firstSync = true;
-        renderer.controls.reset();
-        renderer.controls.settle();
+        renderer.controls.leave();
         sync();
         resolve();
       });

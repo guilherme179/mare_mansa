@@ -52,7 +52,8 @@ export interface VillageScene extends Entity {
 export function createVillageScene(): VillageScene {
   const boat = createFishingBoat();
   const festivalBoat = createFestivalBoat();
-  const seaSpots = createSeaSpots();
+  const water = createWater();
+  const seaSpots = createSeaSpots(water.setLook);
   const bobber = createBobber();
   const lots = createLots();
   const decorations = createDecorations();
@@ -64,7 +65,7 @@ export function createVillageScene(): VillageScene {
   const wilds = createWilds();
   const entities: Entity[] = [
     terrain,
-    createWater(),
+    water,
     vegetation,
     wilds,
     placed(createCabin(), LAYOUT.cabin),
@@ -87,11 +88,22 @@ export function createVillageScene(): VillageScene {
   ];
   const root = new Group();
   root.rotation.y = CAMERA.azimuth;
-  root.add(...entities.map((e) => e.object));
+  // Em um mar distante, a ilha inteira some de uma vez: nem tudo nela é descartado pela câmera.
+  const abroad: Entity[] = [water, seaSpots, bobber];
+  const home = new Group();
+  home.name = 'home';
+  home.add(...entities.filter((e) => !abroad.includes(e)).map((e) => e.object));
+  root.add(home, ...abroad.map((e) => e.object));
   return {
     boat,
     festivalBoat,
-    seaSpots,
+    seaSpots: {
+      ...seaSpots,
+      show(id) {
+        seaSpots.show(id);
+        home.visible = id === null;
+      },
+    },
     bobber,
     lots,
     decorations,
@@ -115,6 +127,8 @@ export function createVillageScene(): VillageScene {
     object: root,
     update: (dt, time) => {
       for (const entity of entities) entity.update?.(dt, time);
+      // A linha sobe e desce com a ondulação larga, como o barco.
+      bobber.object.position.y = seaSpots.lift(time);
     },
   };
 }
