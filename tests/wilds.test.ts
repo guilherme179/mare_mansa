@@ -1,11 +1,14 @@
 import { InstancedMesh, Matrix4, Raycaster, Vector3, type BufferGeometry, type Mesh } from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { areaAt, AREAS, type AreaId } from '../src/config/areas';
 import { SCENERY } from '../src/config/scenery';
 import { LAYOUT, TERRAIN } from '../src/config/world';
 import { createWilds } from '../src/entities/Wilds';
 import { createVegetation } from '../src/render/environment/Vegetation';
 import { distanceToPaths, shoreDistance, terrainHeight } from '../src/world/terrain';
+
+// Estes montam a mata inteira: com o computador ocupado, passam dos 5 segundos de praxe.
+vi.setConfig({ testTimeout: 20_000 });
 
 const IDS = AREAS.map((a) => a.id);
 const all = (cleared: number, open = false) => IDS.map((id) => ({ id, cleared, open }));

@@ -2,6 +2,7 @@
 .drawer { position: absolute; right: 20px; top: 92px; width: 420px; max-height: calc(100% - 92px - 124px); display: flex; flex-direction: column; overflow: hidden; padding: 16px 0 0; border-radius: 30px; }
 .drawer header { display: flex; align-items: center; gap: 12px; padding: 0 18px 0 22px; }
 .drawer h2 { flex: 1; min-width: 0; font-size: 1.7rem; font-weight: 700; line-height: 1.1; padding-top: 4px; }
+.drawer header [data-back] { margin: 0 -2px 0 -6px; }
 .emblem svg { display: block; width: 52px; height: 52px; margin: -4px; }
 .emblem:empty { display: none; }
 .drawer .tabs { margin: 12px 18px 0; }

@@ -643,6 +643,8 @@ try {
     await drawer.getByRole('tab', { name: 'Prédios' }).click();
     const card = drawer.locator('.card', { hasText: 'Armazém' });
     assert.match(await card.textContent(), /Nível 1/);
+    const back = drawer.getByRole('button', { name: 'Voltar' });
+    assert.ok(await back.isHidden(), 'voltar sem ter de onde');
     await card.getByRole('button', { name: 'Abrir' }).click();
     await drawer.getByRole('tab', { name: 'Reforma' }).click();
     await shot('43-reforma');
@@ -657,6 +659,10 @@ try {
     await page.evaluate(() => window.__mare.store.update((s) => ({ ...s, buildings: s.buildings.map((b) => (b.upgradedAt ? { ...b, upgradedAt: Date.now() + 700 } : b)) })));
     await page.waitForFunction(() => /Armazém nível 2/.test(document.querySelector('#drawer').textContent));
     assert.match(await drawer.textContent(), /150 lugares/);
+    await back.click();
+    assert.equal(await drawer.locator('h2').textContent(), 'Construções');
+    assert.match(await card.textContent(), /Nível 2/);
+    assert.ok(await back.isHidden(), 'voltar continua à vista no começo');
     await page.keyboard.press('Escape');
     await settle();
     await shot('45-reformado');
@@ -851,6 +857,9 @@ try {
     assert.match(await drawer.textContent(), /A banca da esquina/);
     assert.equal((await state()).player.coins, before + 60);
     await shot('57-historia');
+    await drawer.getByRole('button', { name: 'Voltar' }).click();
+    assert.equal(await drawer.getByRole('tab', { name: 'Moradores' }).getAttribute('aria-selected'), 'true');
+    await drawer.locator('.card', { hasText: 'Dona Cida' }).getByRole('button', { name: 'Visitar' }).click();
     await drawer.getByRole('tab', { name: 'Presente' }).click();
     assert.match(await drawer.textContent(), /O presente de hoje já foi/);
     await page.setViewportSize({ width: 390, height: 844 });

@@ -105,7 +105,7 @@ export function mountHud(
     </div>
 
     <section class="drawer panel-box" id="drawer" hidden>
-      <header><span class="emblem" aria-hidden="true"></span><h2></h2><button type="button" data-close aria-label="Fechar">${ICONS.close}</button></header>
+      <header><button type="button" data-back aria-label="Voltar" title="Voltar" hidden>${ICONS.back}</button><span class="emblem" aria-hidden="true"></span><h2></h2><button type="button" data-close aria-label="Fechar">${ICONS.close}</button></header>
       <div class="tabs" role="tablist"></div>
       <p></p>
       <ul></ul>
@@ -137,6 +137,8 @@ export function mountHud(
   });
   let open: Panel | null = null;
   let tab = '';
+  /** Painéis por onde o jogador passou até este, com o ponto da lista em que estava. */
+  let trail: { panel: Panel; tab: string; scroll: number }[] = [];
   /** Painel e aba na tela, para voltar ao topo da lista só quando eles mudam. */
   let shown = '';
   let placing: string | null = null;
@@ -155,7 +157,11 @@ export function mountHud(
 
   const renderDrawer = (): void => {
     drawer.hidden = !open;
-    if (!open) shown = '';
+    if (!open) {
+      shown = '';
+      trail = [];
+    }
+    el<HTMLElement>(drawer, '[data-back]').hidden = !trail.length;
     for (const button of root.querySelectorAll<HTMLButtonElement>('[data-panel]')) {
       button.setAttribute('aria-expanded', String(button.dataset.panel === open?.id));
     }
@@ -185,7 +191,28 @@ export function mountHud(
 
   const openPanel = (panel: Panel | null): void => {
     open = panel;
+    trail = [];
     tab = panel?.initialTab?.(context()) ?? panel?.tabs[0]?.id ?? '';
+  };
+
+  /** Uma ação do painel pode abrir outro: guarda de onde o jogador veio. */
+  const following = (button: Element, act: () => void): void => {
+    const path = trail;
+    const from = open && drawer.contains(button) ? { panel: open, tab, scroll: el(drawer, 'ul').scrollTop } : null;
+    act();
+    if (!from || !open) return;
+    trail = open.id === from.panel.id ? path : [...path, from];
+    if (trail.length) renderDrawer();
+  };
+
+  const goBack = (): void => {
+    const last = trail.at(-1);
+    if (!last) return;
+    trail = trail.slice(0, -1);
+    open = last.panel;
+    tab = last.tab;
+    renderDrawer();
+    el(drawer, 'ul').scrollTop = last.scroll;
   };
 
   /** Meta cujo desenho está na tela: ele só é refeito quando ela muda. */
@@ -478,7 +505,8 @@ export function mountHud(
       renderDrawer();
     }
     if (camera) view[camera as 'zoomIn' | 'zoomOut' | 'resetCamera']();
-    if (action) runAction(action, arg ?? '', Number(quantity));
+    if (action) following(button, () => runAction(action, arg ?? '', Number(quantity)));
+    if ('back' in button.dataset) goBack();
     if ('cancel' in button.dataset) setPlacing(null);
     if ('options' in button.dataset) showOptions(button.getAttribute('aria-expanded') === 'false');
     if ('social' in button.dataset) friends.toggle();
