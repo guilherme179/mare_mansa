@@ -67,7 +67,7 @@ A vila usa um plano `(u, v)`: `u` para a direita da tela, `v` em direção à c�
 - Água: shader próprio, com malha fina só perto da ilha. O terreno é assado em textura para cor por profundidade e espuma. As ondas vêm de `config/waves.ts`, que gera o GLSL e também move barco e boias.
 - Uma entidade implementa `{ object, update?(dt, time) }`.
 
-Medido na vila inicial em qualidade alta (1440×900, Intel Iris Xe, Edge headless): 118 draw calls e 320 mil triângulos no quadro que redesenha a sombra, 56 a 60 fps. Com a ilha inteira na tela e as três áreas abertas, 144 draw calls e 373 mil triângulos. O maior custo é preencher pixels, não geometria.
+Medido na vila inicial em qualidade alta (1440×900, Intel Iris Xe, Edge headless): 118 draw calls e 320 mil triângulos no quadro que redesenha a sombra, 56 a 60 fps. Com a ilha inteira na tela e as três áreas abertas, 144 draw calls e 373 mil triângulos. Nos mares distantes, a ilha inteira some e a cena fica em 18 a 22 draw calls e até 65 mil triângulos. O maior custo é preencher pixels, não geometria.
 
 ## Como adicionar
 
