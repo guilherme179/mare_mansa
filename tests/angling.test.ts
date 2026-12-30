@@ -10,7 +10,8 @@ import { approach, APPROACH_SECONDS, fight } from '../src/entities/fishing/fishM
 import { createFishingStage } from '../src/entities/fishing/FishingStage';
 import { ahead, spotOf } from '../src/config/seaSpots';
 import { EyeCamera } from '../src/render/EyeCamera';
-import { Vector3 } from 'three';
+import { Group, Vector3 } from 'three';
+import { CAMERA } from '../src/config/camera';
 import { FishingController } from '../src/app/FishingController';
 import type { FishingScene } from '../src/app/FishingScene';
 import { createDispatch } from '../src/app/actions';
@@ -23,7 +24,7 @@ const sardine = FISH[0]!;
 
 describe('lance', () => {
   const hold = (seconds: number) => {
-    let state = startAim();
+    let state: ReturnType<typeof startAim> = { ...startAim(), elapsed: CAST.ready };
     for (let t = 0; t < seconds; t += STEP) state = stepAim(state, STEP, { pressed: t === 0, holding: true }).state;
     return state;
   };
@@ -37,8 +38,9 @@ describe('lance', () => {
   });
 
   it('um toque rápido já lança, e parado não acontece nada', () => {
-    expect(stepAim(startAim(), STEP, { pressed: true, holding: false }).thrown).toBe(true);
-    expect(stepAim(startAim(), STEP, { pressed: false, holding: false }).thrown).toBe(false);
+    const ready = { ...startAim(), elapsed: CAST.ready };
+    expect(stepAim(ready, STEP, { pressed: true, holding: false }).thrown).toBe(true);
+    expect(stepAim(ready, STEP, { pressed: false, holding: false }).thrown).toBe(false);
     expect(stepAim(startAim('travel'), STEP, { pressed: true, holding: true }).thrown).toBe(false);
   });
 
@@ -104,6 +106,35 @@ describe('controle da pesca', () => {
     expect(calls.filter((c) => c === 'leave')).toHaveLength(1);
   });
 
+  it('pescar mais só devolve a vara: o toque de confirmação, mesmo segurado, não dá força', () => {
+    const { fishing, arrive, run, store } = setup();
+    fishing.cast();
+    arrive();
+    run(CAST.ready + 0.1);
+    fishing.setHolding(true);
+    run(0.3);
+    fishing.setHolding(false);
+    run(0.05);
+    expect(store.get().casts).toBe(1);
+    // O dedo que confirmou ainda está na tela, e o segundo toque de um clique duplo também não vale.
+    fishing.setHolding(true);
+    fishing.cast();
+    run(CAST.ready + 0.5);
+    expect(fishing.state).toMatchObject({ phase: 'aiming', charging: false, power: 0 });
+    fishing.setHolding(false);
+    run(0.1);
+    fishing.cast();
+    run(0.1);
+    fishing.setHolding(true);
+    fishing.setHolding(false);
+    run(1);
+    expect([fishing.state?.phase, store.get().casts]).toEqual(['aiming', 1]);
+    // Com a vara pronta, um toque novo vale.
+    fishing.setHolding(true);
+    run(0.3);
+    expect(fishing.state).toMatchObject({ phase: 'aiming', charging: true });
+  });
+
   it('quem desiste no meio da viagem não acorda com a vara na mão', () => {
     const { fishing, arrive, seen } = setup();
     fishing.cast();
@@ -157,7 +188,7 @@ describe('peixes na água', () => {
     eye.update(STEP, { position: new Vector3(30, 40, 30), target: new Vector3(), height: 20 });
     stage.setPlace(species.region, 0x2288aa);
     const [bu, bv] = ahead(spotOf(species.region), spotOf(species.region).reach[0]);
-    const hero = stage.object.children[3]!;
+    const hero = stage.object.getObjectByName('hero-fish')!;
     let state: FishingState = { ...castLine(species, 1, createRandom(5), 5, undefined, 0), biteDelay: 5 };
     let [last, frames, backwards, time] = [new Vector3(), 0, 0, 0];
     while (state.phase === 'casting' || (state.phase === 'waiting' && state.biteDelay - state.elapsed > STEP * 2)) {
@@ -175,6 +206,39 @@ describe('peixes na água', () => {
     expect(backwards / frames).toBeLessThan(0.15);
     const [du, dv] = [bu - hero.position.x, bv - hero.position.z];
     expect((Math.sin(hero.rotation.y) * du + Math.cos(hero.rotation.y) * dv) / Math.hypot(du, dv)).toBeGreaterThan(0.95);
+  });
+
+  it('o boneco fica à vista até a câmera entrar nos olhos dele, e só então a vara sobe', () => {
+    const stage = createFishingStage(() => 0);
+    const eye = new EyeCamera();
+    eye.resize(1280, 800);
+    stage.setPlace('costa-rasa', 0x2288aa);
+    // A câmera anda no mundo, e a pesca no plano girado da vila.
+    const village = new Group().add(stage.object);
+    village.rotation.y = CAMERA.azimuth;
+    const fisher = stage.object.getObjectByName('fisher')!;
+    const rod = (): boolean => eye.hands.getObjectByName('rod')!.visible;
+    const seen: string[] = [];
+    let time = 0;
+    const play = (state: AnglingState | null): void => {
+      eye.update(STEP, { position: new Vector3(30, 40, 30), target: new Vector3(), height: 20 });
+      stage.play(state, eye, STEP, (time += STEP));
+      const now = [fisher.visible && 'boneco', rod() && 'vara'].filter(Boolean).join(' e ') || 'nada';
+      if (seen.at(-1) !== now) seen.push(now);
+    };
+    play(null);
+    eye.enter(spotOf('costa-rasa'));
+    for (let t = 0; t < 1.6; t += STEP) play(startAim('travel'));
+    // Nunca duas varas ao mesmo tempo.
+    expect(seen.filter((x) => x !== 'nada')).toEqual(['boneco', 'vara']);
+    // Dando força, o alvo mostra onde a boia cai.
+    const mark = stage.object.getObjectByName('cast-mark')!;
+    play({ ...startAim(), elapsed: 1 });
+    expect(mark.visible).toBe(false);
+    play({ ...startAim(), charging: true, power: 1 });
+    const far = ahead(spotOf('costa-rasa'), spotOf('costa-rasa').reach[1]);
+    expect(mark.visible).toBe(true);
+    expect([mark.position.x, mark.position.z]).toEqual(far);
   });
 
   it('na briga, vem chegando conforme a captura enche', () => {

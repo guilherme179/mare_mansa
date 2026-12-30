@@ -18,6 +18,8 @@ export interface FishingScene {
 
 /** Segundos do barco chegando ao lugar, antes de a câmera descer. */
 const ARRIVAL = 1.7;
+/** A câmera começa a descer com o barco ainda freando: os dois movimentos viram um só. */
+const OVERLAP = 0.45;
 
 /** Leva a câmera da vila até os olhos de quem pesca, navegando quando o mar é longe. */
 export function createFishingScene(renderer: SceneRenderer, village: VillageScene, voyage: Voyage, still: () => boolean): FishingScene {
@@ -79,7 +81,7 @@ export function createFishingScene(renderer: SceneRenderer, village: VillageScen
         arrive: () => {
           // Se a pessoa desistiu no caminho, já há outra viagem levando de volta.
           if (place !== region || !ready) return;
-          arriving = still() || !isFarSea(region) ? 0.01 : ARRIVAL;
+          arriving = still() || !isFarSea(region) ? 0.01 : ARRIVAL - OVERLAP;
           if (isFarSea(region)) village.seaSpots.arrive(still() ? 0.001 : ARRIVAL);
         },
       });
@@ -96,9 +98,9 @@ export function createFishingScene(renderer: SceneRenderer, village: VillageScen
     },
     skip() {
       if (voyage.sailing) return voyage.skip();
+      village.seaSpots.arrive(0.001);
       if (arriving > 0) {
         arriving = 0;
-        village.seaSpots.arrive(0.001);
         dive();
       }
       eye.enter(spotOf(place), true);

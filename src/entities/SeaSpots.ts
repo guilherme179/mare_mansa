@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Group, InstancedMesh, Mesh, MeshBasicMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, Group, InstancedMesh, Mesh, MeshBasicMaterial, type Object3D } from 'three';
 import { SEA_SPOTS, type FarSeaId } from '../config/seaSpots';
 import { swellHeight, type WaterLook } from '../render/environment/Water';
 import { waveHeight } from '../world/waves';
@@ -19,6 +19,8 @@ export interface SeaSpotsEntity extends Entity {
   waterColor(): number;
   /** O barco chega deslizando pela proa, em vez de já estar parado. */
   arrive(seconds: number): void;
+  /** O barco em cena; null quando se está em casa. */
+  deck(): Object3D | null;
 }
 
 const BUILDERS: Record<FarSeaId, SeaBuilder> = { recife: reef, 'aguas-profundas': deepSea, 'mar-aberto': openSea, 'ilha-tropical': tropicalIsle };
@@ -90,6 +92,7 @@ export function createSeaSpots(onShow: (look: WaterLook | null) => void = () => 
       onShow(id && mount(id).water);
       if (id) update(0);
     },
+    deck: () => (group.visible && mounted ? mounted.boat.object : null),
     waterColor: () => mounted!.scene.water.deep,
     arrive(seconds) {
       arrival = { left: seconds, seconds };

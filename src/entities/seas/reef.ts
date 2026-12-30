@@ -215,16 +215,16 @@ export const reef: SeaBuilder = (spot) => {
         const sway = time * 0.9 + x * 0.6;
         anemones.place(i, x, floor(x, z) - 0.06, z, i, Math.sin(sway) * 0.16, Math.cos(sway * 0.8) * 0.16, size);
       });
-      // O cardume roda junto, cada um no seu passo.
+      // O cardume roda junto, cada um no seu passo, fora do caminho da linha e do peixe que vem à isca.
       members.forEach(({ lag, out, deep, beat }, i) => {
         const a = time * 0.34 - lag;
         const r = 2 + out;
-        school.place(i, -1.2 + Math.cos(a) * r * 1.1, 0.42 - deep * 0.3 + Math.sin(time * 0.8 + beat) * 0.04, -1.9 + Math.sin(a) * r * 0.72, -a + Math.sin(time * 6 + beat) * 0.2, 0, 0, 1.05);
+        school.place(i, -1.5 + Math.cos(a) * r * 1.1, -0.16 - deep * 0.4 + Math.sin(time * 0.8 + beat) * 0.04, -8.2 + Math.sin(a) * r * 0.72, -a + Math.sin(time * 6 + beat) * 0.2, 0, 0, 1.05);
       });
       for (let i = 0; i < PAIRS; i++) {
         const a = -time * 0.22 - i * 0.24;
         const r = 2 + (i % 2) * 0.5;
-        blues.place(i, 4.6 + Math.cos(a) * r * 1.5, 0.4 - (i % 3) * 0.05, 5.6 + Math.sin(a) * r * 0.6, Math.PI - a + Math.sin(time * 5 + i) * 0.18, 0, 0, 1.25);
+        blues.place(i, 4.6 + Math.cos(a) * r * 1.5, -0.14 - (i % 3) * 0.08, 5.6 + Math.sin(a) * r * 0.6, Math.PI - a + Math.sin(time * 5 + i) * 0.18, 0, 0, 1.25);
       }
       // A tartaruga dá a volta larga em torno do barco.
       const a = time * 0.085 + 2.4;

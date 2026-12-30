@@ -107,7 +107,6 @@ export class EyeCamera {
     camera.lookAt(LOOK);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    this.hands.visible = t > 0.75;
   }
 }
 

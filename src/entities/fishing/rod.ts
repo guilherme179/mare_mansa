@@ -23,7 +23,8 @@ export interface Rod {
   tip(out: Vector3): Vector3;
   /** Gira a manivela, em voltas por segundo. */
   reel(speed: number): void;
-  fit(aspect: number): void;
+  /** `raised` de 0 a 1: as mãos sobem de baixo da vista, com o embalo do corpo. */
+  fit(aspect: number, raised: number): void;
 }
 
 /** A vara nas mãos de quem pesca, presa à câmera. A vara é uma corrente de gomos, para envergar de verdade. */
@@ -102,10 +103,13 @@ export function createRod(): Rod {
   let turned = 0;
   return {
     object,
-    fit(aspect) {
+    fit(aspect, raised) {
       // Em tela em pé, as mãos vêm mais para o meio.
       const narrow = MathUtils.clamp((1.3 - aspect) / 0.8, 0, 1);
       object.position.set(MathUtils.lerp(0.44, 0.23, narrow), MathUtils.lerp(-0.46, -0.66, narrow), MathUtils.lerp(-0.95, -1, narrow));
+      // Passa um pouco do lugar e volta.
+      const k = raised - 1;
+      object.position.y -= 0.85 * (1 - (1 + 2.3 * k ** 3 + 1.3 * k ** 2));
     },
     pose(next, dt, stiffness) {
       now.pitch = MathUtils.damp(now.pitch, next.pitch, stiffness, dt);

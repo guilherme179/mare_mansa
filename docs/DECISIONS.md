@@ -136,6 +136,10 @@ A experiência é de 1% do preço, como nas reformas. No simulador, a terceira �
 
 Escolher o mar era uma aba, lançar era outra, e a troca de lugar acontecia atrás de uma cortina. Agora a primeira coisa do painel é a carta: toca-se no lugar e em "Pescar aqui". O barco navega na carta (2,3 segundos, um toque apressa) e chega à cena, e a câmera desce até os olhos de quem pesca. Na mesma viagem, lançar de novo não repete nada disso.
 
+Antes da câmera, vê-se o boneco: no cais, ou na proa do barco que chega. A câmera entra nele, e a vara das mãos só sobe quando ele já saiu de vista, para nunca haver duas.
+
+"Pescar mais" só devolve a vara à mão. Já foi um gesto só com o lance, e quem apenas confirmava o peixe soltava a linha sem querer. A barra de força aparece meio segundo depois, e só um toque novo conta. Um alvo na água mostra onde a boia vai cair.
+
 A força do lance é habilidade sem castigo: soltar na faixa dourada chama o peixe mais cedo, e qualquer outro lance funciona igual ao de antes. O peixe continua sorteado pelas regras, no momento em que a linha sai, e o servidor não precisa saber da força.
 
 São 18 moldes para as 30 espécies, em vez de um modelo para cada. O peixe que se aproxima é da espécie sorteada, então a silhueta já é uma pista para quem conhece o mar.

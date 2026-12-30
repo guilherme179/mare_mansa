@@ -1,4 +1,6 @@
-import { BufferAttribute, BufferGeometry, Group, Line, LineBasicMaterial, MathUtils, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Group, Line, LineBasicMaterial, MathUtils, Mesh, MeshBasicMaterial, RingGeometry, Vector3, type Object3D } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { CAST } from '../../config/fishing';
 import { PALETTE } from '../../config/palette';
 import { ahead, spotOf, type FishingSpot } from '../../config/seaSpots';
 import type { RegionId } from '../../data/fish';
@@ -8,6 +10,7 @@ import type { EyeCamera } from '../../render/EyeCamera';
 import { ShapeBuilder } from '../../render/ShapeBuilder';
 import { waveHeight } from '../../world/waves';
 import type { Entity } from '../Entity';
+import { createFisher } from './fisher';
 import { createFish, fishGeometry, type FishMesh } from './fishModel';
 import { approach, dipOf, fight } from './fishMoves';
 import { createRod, type RodPose } from './rod';
@@ -29,6 +32,24 @@ export const LEAP_SECONDS = 0.95;
 /** A linha só sai da ponta quando a vara chega na frente. */
 const RELEASE = 0.13;
 
+/** Segundos da vara subindo para a vista, e descendo quando é guardada. */
+const [RAISE, LOWER] = [0.5, 0.22];
+/** Em que ponto do mergulho da câmera as mãos começam a subir: com o boneco já fora de vista, para não haver duas varas. */
+const HANDS_AT = 0.9;
+/** Segundos entre um lance e outro: o peixe vai para o cesto, ou a linha vazia volta. */
+const REWIND = 0.45;
+/** A menos disto da câmera, o boneco some: já se vê pelos olhos dele. */
+const INSIDE = 3.3;
+const [PLAIN, GOLD] = [new Color(0xffffff), new Color(0xffc93d)];
+
+/** Faixa do alvo. O contorno escuro o separa da água clara do recife. */
+function band(inner: number, outer: number, hex: number): BufferGeometry {
+  const g = new RingGeometry(inner, outer, 40);
+  const color = new Color(hex);
+  g.setAttribute('color', new BufferAttribute(new Float32Array(Array.from({ length: g.getAttribute('position').count }, () => color.toArray()).flat()), 3));
+  return g;
+}
+
 interface Swimmer {
   mesh: FishMesh;
   at: Vector3;
@@ -37,9 +58,13 @@ interface Swimmer {
 }
 
 /** Tudo o que se vê na pesca em primeira pessoa: vara, linha, boia, peixes e respingos. */
-export function createFishingStage(lift: (u: number, v: number, time: number) => number): FishingStage {
+export function createFishingStage(lift: (u: number, v: number, time: number) => number, deck: () => Object3D | null = () => null): FishingStage {
+  const object = new Group();
+  object.name = 'fishing-stage';
   const group = new Group();
-  group.name = 'fishing-stage';
+  group.name = 'fishing-water';
+  const fisher = createFisher();
+  object.add(group, fisher.object);
   group.visible = false;
   const rod = createRod();
   const splash = createSplash();
@@ -58,7 +83,15 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
   const swimmer = (): Swimmer => ({ mesh: createFish(), at: new Vector3(), heading: 0, pattern: null });
   const hero = swimmer();
   const mates = Array.from({ length: MATES }, swimmer);
-  group.add(float, line, splash.object, hero.mesh, ...mates.map((m) => m.mesh));
+  hero.mesh.name = 'hero-fish';
+  /** Onde a boia vai cair, enquanto se dá força. */
+  const mark = new Mesh(
+    mergeGeometries([band(0.34, 0.41, 0xffffff), band(0.41, 0.45, 0x0d3f52), band(0.31, 0.34, 0x0d3f52), band(0, 0.1, 0xffffff), band(0.1, 0.13, 0x0d3f52)]).rotateX(-Math.PI / 2),
+    new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }),
+  );
+  mark.name = 'cast-mark';
+  mark.renderOrder = 3;
+  group.add(float, line, mark, splash.object, hero.mesh, ...mates.map((m) => m.mesh));
 
   const shapes = new Map<string, BufferGeometry>();
   const dress = (fish: Swimmer, pattern: FishPattern): void => {
@@ -79,6 +112,12 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
   let since = 0;
   let untilSplash = 0;
   let nibbled = false;
+  /** De onde veio a mira: do peixe pescado, da linha vazia ou de casa. */
+  let after = '';
+  let raised = 0;
+  let appeared = 0;
+  let grown = 1;
+  const drift = new Vector3();
   const [tip, target, leftTip, from, mouth, held, dir] = Array.from({ length: 7 }, () => new Vector3()) as [Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3];
   const level = (u: number, v: number, time: number): number => waveHeight(u, v, time) + lift(u, v, time);
 
@@ -129,8 +168,8 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
   const begin = (state: AnglingState, before: string): void => {
     since = 0;
     if (state.phase === 'aiming') {
-      hero.mesh.visible = false;
       nibbled = false;
+      after = before;
       if (before === '' || before === 'travel') {
         company(null);
         mates.forEach((mate, i) => {
@@ -146,6 +185,26 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
       side = Math.sin(state.biteDelay * 91) > 0 ? 1 : -1;
     }
     from.copy(hero.at);
+    drift.copy(float.position);
+  };
+
+  /** O boneco de pé no lugar da pesca, balançando com o barco. */
+  const stand = (state: AnglingState | null, eye: EyeCamera, dt: number, time: number): void => {
+    const { object: body } = fisher;
+    const boat = deck();
+    body.position.set(...spot.stand);
+    body.rotation.set(0, spot.heading, 0);
+    if (boat) {
+      boat.updateMatrix();
+      body.position.applyMatrix4(boat.matrix);
+      body.rotation.set(boat.rotation.x * 0.6, spot.heading, boat.rotation.z * 0.6);
+    }
+    const near = eye.active && group.worldToLocal(dir.copy(eye.camera.position)).distanceTo(body.position) < INSIDE;
+    body.visible = (!!state || eye.active) && !near;
+    appeared = state || eye.active ? Math.min(1, appeared + dt / 0.35) : 0;
+    const k = appeared - 1;
+    body.scale.setScalar(Math.max(0.01, 1 + 2.7 * k ** 3 + 1.7 * k ** 2));
+    fisher.pose(MathUtils.smoothstep(eye.blend, 0.05, 0.6), time);
   };
 
   const string = (sag: number): void => {
@@ -159,7 +218,7 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
   };
 
   return {
-    object: group,
+    object,
     setPlace(next, water) {
       region = next;
       spot = spotOf(region);
@@ -169,14 +228,21 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
       splash.clear();
       phase = '';
     },
-    play(state, eye, dt, time) {
-      const shown = !!state && eye.active && state.phase !== 'travel';
+    play(given, eye, dt, time) {
+      stand(given, eye, dt, time);
+      const entered = eye.active && eye.blend > HANDS_AT && !fisher.object.visible;
+      raised = MathUtils.clamp(raised + (given && entered ? dt / RAISE : -dt / LOWER), 0, 1);
+      // No fim do mergulho a vara já está subindo, antes de a mira valer.
+      const state: AnglingState | null = given?.phase === 'travel' ? (entered ? { ...given, phase: 'aiming' } : null) : given;
+      const shown = !!state && eye.active;
       group.visible = shown;
       if (rod.object.parent !== eye.hands) eye.hands.add(rod.object);
-      rod.object.visible = shown;
+      rod.object.visible = raised > 0;
       if (!shown) {
         phase = '';
         hero.mesh.visible = false;
+        rod.fit(eye.camera.aspect, raised);
+        rod.pose({ pitch: 0.62, yaw: 0.02, bend: 0.1 }, dt, 9);
         return;
       }
       if (state.phase !== phase) {
@@ -186,7 +252,7 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
       }
       since += dt;
       splash.update(dt);
-      rod.fit(eye.camera.aspect);
+      rod.fit(eye.camera.aspect, raised);
 
       const [bu, bv] = ahead(spot, distance);
       const water = level(bu, bv, time);
@@ -197,20 +263,56 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
       let turning = 0;
       let glance = { yaw: 0, pitch: 0, zoom: 0 };
       float.visible = true;
+      mark.visible = false;
+      /** Alvo na água, a tantos metros. */
+      const aimAt = (metres: number, opacity: number, sweet: boolean): void => {
+        const [u, v] = ahead(spot, metres);
+        mark.visible = opacity > 0.01;
+        mark.position.set(u, level(u, v, time) + 0.05, v);
+        mark.scale.setScalar(sweet ? 1.25 + Math.sin(time * 18) * 0.08 : 1);
+        mark.material.color.copy(sweet ? GOLD : PLAIN);
+        mark.material.opacity = opacity;
+      };
+      const rewind = isAim(state) && (after === 'caught' || after === 'escaped') ? Math.min(1, since / REWIND) : 1;
 
       if (isAim(state)) {
+        // Olha para as mãos enquanto elas sobem.
+        glance.pitch = -0.09 * (1 - raised);
+        if (after === 'escaped' && rewind < 1) turning = 2.6;
+        if (after === 'caught' && rewind < 1) {
+          // O peixe vai para o cesto, aos pés de quem pesca.
+          group.worldToLocal(eye.camera.localToWorld(held.set(-0.25, -1.7, -1.3)));
+          hero.at.lerpVectors(from, held, rewind * rewind);
+          draw(hero, level(hero.at.x, hero.at.z, time), dt, 0.8);
+          hero.mesh.scale.setScalar(grown * (1 - rewind * 0.25));
+          hero.mesh.rotation.x = MathUtils.lerp(-0.38, 0.9, rewind);
+        } else hero.mesh.visible = false;
         if (state.charging) {
-          Object.assign(pose, { pitch: MathUtils.lerp(1, 2.05, state.power), bend: -0.3 * state.power });
-          glance.pitch = 0.05 * state.power;
+          const sweet = state.power >= CAST.sweet;
+          // O corpo vai junto para trás, e a vara treme quando a força está no ponto.
+          Object.assign(pose, { pitch: MathUtils.lerp(1, 2.05, state.power) + (sweet ? Math.sin(time * 40) * 0.02 : 0), bend: -0.3 * state.power });
+          glance = { yaw: 0, pitch: 0.05 * state.power, zoom: -0.7 * state.power };
+          aimAt(MathUtils.lerp(...spot.reach, state.power), 0.55 + state.power * 0.4, sweet);
         }
       } else if (state.phase === 'casting') {
         const whip = state.elapsed < 0.22;
         Object.assign(pose, { pitch: whip ? 0.12 : 0.42, bend: whip ? 0.55 : 0.05 });
         stiffness = whip ? 24 : 7;
-      } else if (state.phase === 'waiting') pose.pitch = 0.42;
+        // Os olhos sobem com a boia e descem com ela até a água.
+        const k = state.elapsed / state.flight;
+        glance = { yaw: 0, pitch: Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.11, zoom: k * 0.5 };
+        aimAt(distance, 0.8 * (1 - k), state.power >= CAST.sweet);
+        sag = 0.1 + k * 0.45;
+      } else if (state.phase === 'waiting') {
+        pose.pitch = 0.42;
+        glance.zoom = 0.4;
+        // Duas voltas na manivela tiram a folga da linha.
+        turning = since < 0.6 ? 1.7 : 0;
+        sag = MathUtils.lerp(0.55, 0.25, Math.min(1, since / 0.6));
+      }
       else if (state.phase === 'bite') {
         Object.assign(pose, { pitch: 0.36 + Math.sin(time * 31) * 0.03, bend: 0.75 });
-        glance.zoom = 0.7;
+        glance.zoom = 0.95;
         sag = 0;
       }
 
@@ -279,7 +381,8 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
         const heading = spot.heading + Math.PI / 2 + Math.sin(time * 1.7) * 0.3 + (1 - k) * 5;
         hero.heading = heading;
         draw(hero, level(hero.at.x, hero.at.z, time), dt, k < 1 ? 1 : 0.35 + 0.35 * Math.max(0, Math.sin(time * 2.1)));
-        hero.mesh.scale.setScalar(MathUtils.lerp(length, size, ease));
+        grown = MathUtils.lerp(length, size, ease);
+        hero.mesh.scale.setScalar(grown);
         hero.mesh.rotation.x = -0.38 * ease + Math.sin(time * 2.4) * 0.04;
         Object.assign(pose, { pitch: 1.15, bend: 0.5 });
         glance.pitch = 0.06 * ease;
@@ -306,7 +409,16 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
       group.worldToLocal(rod.tip(tip));
 
       // A boia: pendurada na ponta, voando, na água ou à frente do peixe.
-      if (isAim(state)) float.position.set(tip.x + Math.sin(time * 2) * 0.02, tip.y - 0.42, tip.z);
+      if (isAim(state)) {
+        // Balança como pêndulo quando a vara acaba de subir.
+        const swing = Math.exp(-since * 2.6) * Math.sin(since * 8.5) * 0.13;
+        float.position.set(tip.x + Math.sin(time * 2) * 0.02 + swing, tip.y - 0.42 + Math.abs(swing) * 0.25, tip.z + swing * 0.6);
+        if (after === 'escaped' && rewind < 1) {
+          const k = MathUtils.smoothstep(rewind, 0, 1);
+          float.position.lerp(drift, 1 - k);
+          float.position.y += Math.sin(k * Math.PI) * 0.35;
+        }
+      }
       else if (state.phase === 'casting') {
         const k = (state.elapsed - RELEASE) / (state.flight - RELEASE);
         if (k <= 0) leftTip.copy(tip);
@@ -322,11 +434,15 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
         float.position.x = MathUtils.damp(float.position.x, bu, 2, dt);
         float.position.z = MathUtils.damp(float.position.z, bv, 2, dt);
         float.position.y = level(float.position.x, float.position.z, time) + 0.02;
-      } else float.position.set(bu, water + 0.03 + dipOf(state, nibble, time), bv);
+      } else {
+        // Afunda ao cair, volta e ainda sobe e desce um pouco.
+        const plunge = state.phase === 'waiting' ? -0.2 * Math.exp(-since * 3.4) * Math.cos(since * 11) : 0;
+        float.position.set(bu, water + 0.03 + dipOf(state, nibble, time) + plunge, bv);
+      }
       // Pendurada perto dos olhos ela pareceria enorme: cresce no voo, para ser vista de longe.
-      float.scale.setScalar(isAim(state) ? 0.45 : state.phase === 'casting' ? MathUtils.lerp(0.45, 1, Math.min(1, state.elapsed / state.flight)) : 1);
+      float.scale.setScalar(isAim(state) ? (after === 'escaped' ? MathUtils.lerp(1, 0.45, rewind) : 0.45 * rewind) : state.phase === 'casting' ? MathUtils.lerp(0.45, 1, Math.min(1, state.elapsed / state.flight)) : 1);
       float.rotation.set(Math.sin(time * 1.9) * 0.1, 0, state.phase === 'reeling' ? 0.5 : Math.sin(time * 1.4) * 0.12);
-      if (phase === 'waiting' && since === dt) splash.burst(bu, water, bv, 0.45);
+      if (state.phase === 'waiting' && since === dt) splash.burst(bu, water, bv, 0.35 + state.power * 0.35);
 
       if (state.phase === 'caught') {
         const reach = hero.mesh.scale.z * 0.5;

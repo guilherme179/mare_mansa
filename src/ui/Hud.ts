@@ -588,7 +588,10 @@ export function mountHud(
     }
   }, 500);
 
-  mountFishingView(root, fishing);
+  mountFishingView(root, fishing, () => {
+    if (game.isStorageFull()) toast('Estoque cheio. Guarde a vara para vender ou produzir.');
+    return !game.isStorageFull();
+  });
   mountDecoratingView(root, decorating, toast);
   const friends = mountSocialView(root, social, toast, () => {
     closeAll();

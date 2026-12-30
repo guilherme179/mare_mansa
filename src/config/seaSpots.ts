@@ -9,6 +9,8 @@ export interface FishingSpot {
   heading: number;
   /** Distância da boia, do lance mais fraco ao mais forte. */
   reach: readonly [number, number];
+  /** Onde o boneco fica de pé (u, altura, v). No barco, a partir do meio do casco e virado com ele. */
+  stand: readonly [number, number, number];
 }
 
 export type FarSeaId = Exclude<RegionId, 'costa-rasa'>;
@@ -45,7 +47,7 @@ function spot(u: number, v: number, zoom: number, heading: number, boatAt: reado
   return {
     view: { u, v, zoom },
     boat,
-    fishing: { eye: [boat.u + Math.sin(rotation) * bow, 2.5, boat.v + Math.cos(rotation) * bow], heading, reach: [4.4, 6.4] },
+    fishing: { eye: [boat.u + Math.sin(rotation) * bow, 2.5, boat.v + Math.cos(rotation) * bow], heading, reach: [4.4, 6.4], stand: [0, 0.12, 1.25] },
   };
 }
 

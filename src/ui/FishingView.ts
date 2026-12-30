@@ -2,7 +2,7 @@ import { CAST, QUALITIES } from '../config/fishing';
 import { FISH } from '../data/fish';
 import type { FishingOutcome } from '../app/FishingController';
 import { catchCard } from './catchCard';
-import { isAim, type AnglingState, type EscapeReason, type Phase } from '../gameplay/fishing';
+import { canCharge, isAim, type AnglingState, type EscapeReason, type Phase } from '../gameplay/fishing';
 
 export interface FishingPort {
   cast(): void;
@@ -23,7 +23,7 @@ const REEL: Partial<Record<Phase, string>> = { waiting: 'Fisgar', bite: 'Fisgar!
 const FISH_ICON = '<svg viewBox="0 0 32 20" aria-hidden="true"><path d="M2 10C8 1 19 1 24 10C19 19 8 19 2 10Z" fill="#ff9f43" stroke="#4a3326" stroke-width="2"/><path d="M23 10L30 3V17Z" fill="#ff9f43" stroke="#4a3326" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.8" fill="#4a3326"/></svg>';
 
 /** O minigame por cima da vista em primeira pessoa. Segurar o clique (em qualquer lugar) ou Espaço lança, fisga e sobe a barra. */
-export function mountFishingView(root: HTMLElement, fishing: FishingPort): void {
+export function mountFishingView(root: HTMLElement, fishing: FishingPort, mayCast: () => boolean = () => true): void {
   const panel = document.createElement('section');
   panel.className = 'fishing';
   panel.hidden = true;
@@ -37,7 +37,7 @@ export function mountFishingView(root: HTMLElement, fishing: FishingPort): void 
     </div>
     <button type="button" class="reel"></button>
     <div class="row">
-      <button type="button" class="action" data-again>Lançar de novo</button>
+      <button type="button" class="action" data-again>Pescar mais</button>
       <button type="button" class="action secondary" data-quit>Guardar a vara</button>
     </div>`;
   // Cobre a cena durante a pesca: clicar em qualquer lugar conta, e a câmera não se mexe.
@@ -76,15 +76,9 @@ export function mountFishingView(root: HTMLElement, fishing: FishingPort): void 
   };
   window.addEventListener('keydown', onKey(true));
   window.addEventListener('keyup', onKey(false));
-  // Um gesto só: apertar pega a vara e já dá força, soltar lança. O clique do teclado só pega a vara.
-  q('[data-again]').addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    fishing.cast();
-    hold(true);
-  });
-  q('[data-again]').addEventListener('click', (e) => {
-    if (e.detail === 0) fishing.cast();
+  // Só devolve a vara à mão. A força é outro gesto, depois que a barra aparece.
+  q('[data-again]').addEventListener('click', () => {
+    if (mayCast()) fishing.cast();
   });
   q('[data-quit]').addEventListener('click', () => fishing.stop());
 
@@ -104,16 +98,20 @@ export function mountFishingView(root: HTMLElement, fishing: FishingPort): void 
     panel.dataset.phase = state.phase;
     catcher.hidden = !active;
     root.classList.add('is-fishing');
-    reel.hidden = !active || state.phase === 'travel' || state.phase === 'casting';
+    const ready = isAim(state) && canCharge(state);
+    reel.hidden = !active || state.phase === 'casting' || (isAim(state) && !ready);
     const card = q('.catch-card');
     card.hidden = state.phase !== 'caught';
     q('.meters').hidden = state.phase !== 'reeling';
-    q('.power').hidden = state.phase !== 'aiming';
+    // A marca de onde se soltou fica um instante na tela.
+    const released = state.phase === 'casting' && state.elapsed < 0.6;
+    q('.power').hidden = !ready && !released;
+    q('.power').classList.toggle('released', released);
     q('.row').hidden = state.phase === 'travel';
     q('.row [data-again]').hidden = active;
     if (isAim(state)) {
       setText(reel, state.charging ? 'Solte para lançar' : 'Segure para lançar');
-      setText(status, state.phase === 'travel' ? '' : state.charging ? 'Solte na faixa dourada!' : 'Segure para dar força e solte para lançar.');
+      setText(status, !ready ? '' : state.charging ? 'Solte na faixa dourada!' : 'Segure para dar força e solte para lançar.');
       q('[data-power]').style.left = `${state.power * 100}%`;
       q('.power').classList.toggle('sweet', state.charging && state.power >= CAST.sweet);
       return;

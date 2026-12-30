@@ -251,7 +251,8 @@ const fragmentShader = /* glsl */ `
     color = mix(color, uHaze, far);
 
     // O fundo do lugar tem borda: ela some antes, debaixo de uma água que fica opaca ao longe.
-    float veil = smoothstep(3.8, 7.0, distance(vPlane, uEye.xy)) * uEye.z;
+    // Na descida da câmera, o limite vem de longe para perto.
+    float veil = smoothstep(mix(13.0, 3.8, uEye.z), mix(19.0, 7.0, uEye.z), distance(vPlane, uEye.xy)) * smoothstep(0.0, 0.2, uEye.z);
     gl_FragColor = vec4(color, max(alpha, veil));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

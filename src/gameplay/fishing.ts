@@ -18,9 +18,12 @@ export interface AimState {
 
 export const startAim = (phase: AimState['phase'] = 'aiming'): AimState => ({ phase, elapsed: 0, charging: false, power: 0 });
 
+/** A vara já subiu e um toque dá força. */
+export const canCharge = (state: AimState): boolean => state.phase === 'aiming' && (state.charging || state.elapsed >= CAST.ready);
+
 /** A força sobe até o máximo e volta, enquanto se segura. `thrown` diz que a linha saiu neste passo. */
 export function stepAim(state: AimState, dt: number, { pressed, holding }: FishingInput): { state: AimState; thrown: boolean } {
-  if (state.phase !== 'aiming') return { state: { ...state, elapsed: state.elapsed + dt }, thrown: false };
+  if (!canCharge(state)) return { state: { ...state, elapsed: state.elapsed + dt }, thrown: false };
   if (!state.charging) {
     if (!pressed) return { state: { ...state, elapsed: state.elapsed + dt }, thrown: false };
     // Toque rápido demais para virar força: um lance curto.

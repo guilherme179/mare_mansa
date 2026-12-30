@@ -1,7 +1,9 @@
 /* ---------- pesca ---------- */
 .catcher { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
 /* Quem pesca só vê o mar: o resto da interface espera a vara ser guardada. */
-#hud.is-fishing :is(.top, .toolbar, .camera-controls, .talk) { display: none; }
+#hud :is(.top, .toolbar, .camera-controls) { transition: opacity 0.35s, visibility 0.35s; }
+#hud.is-fishing :is(.top, .toolbar, .camera-controls) { opacity: 0; visibility: hidden; }
+#hud.is-fishing .talk { display: none; }
 /* Em primeira pessoa a água fica livre: frase no alto, medidores ao lado e botões embaixo. */
 .fishing { position: absolute; inset: 0; pointer-events: none; }
 .fishing > * { position: absolute; }
@@ -18,6 +20,10 @@
 .power { left: 50%; bottom: 106px; translate: -50% 0; width: min(320px, calc(100% - 72px)); height: 26px; border: 4px solid var(--rim); border-radius: 99px; background: linear-gradient(90deg, #8fdcee, #7ccf5a 60%, #ffd166); box-shadow: 0 3px 10px rgb(30 45 50 / 30%); }
 .power b { position: absolute; right: 0; top: 0; bottom: 0; border-radius: 0 99px 99px 0; background: repeating-linear-gradient(115deg, #ffb52e 0 8px, #ffd884 8px 16px); }
 .power i { position: absolute; top: 50%; width: 14px; height: 38px; translate: -50% -50%; border: 4px solid var(--ink); border-radius: 99px; background: #fff; }
+/* Tudo da mira nasce junto, quando a vara está pronta. */
+.power:not([hidden]), .fishing[data-phase='aiming'] :is(.reel, .status) { animation: pop 0.28s cubic-bezier(0.3, 1.5, 0.6, 1); }
+.power.released { opacity: 0; transition: opacity 0.3s 0.28s; }
+.power.released.sweet { scale: 1.08; transition: opacity 0.3s 0.28s, scale 0.15s; }
 .power.sweet { box-shadow: 0 0 0 5px rgb(255 209 102 / 70%); }
 .meters { left: calc(50% + min(330px, 27vw)); top: 50%; translate: 0 -50%; display: flex; gap: 12px; height: min(400px, 52vh); touch-action: none; user-select: none; }
 .column { position: relative; width: 62px; border: 4px solid var(--rim); border-radius: 26px; background: linear-gradient(#8fe0e6, #1d6f91); box-shadow: 0 4px 14px rgb(30 45 50 / 35%); }
@@ -115,6 +121,6 @@
   .social { padding: 14px 16px 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fishing[data-phase='bite'] .status, .fishing[data-phase='caught'] .row, .catch-card, .catch-art::before, .catch-art svg.fish-icon, .stars i, .social { animation: none; }
+  .power:not([hidden]), .fishing[data-phase='aiming'] :is(.reel, .status), .fishing[data-phase='bite'] .status, .fishing[data-phase='caught'] .row, .catch-card, .catch-art::before, .catch-art svg.fish-icon, .stars i, .social { animation: none; }
   .curtain, .voyage { transition: none; }
 }

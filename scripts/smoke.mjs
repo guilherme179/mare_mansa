@@ -179,6 +179,7 @@ try {
   };
   // Segura para dar força e solta: a linha sai.
   const throwLine = async () => {
+    await page.locator('.fishing .power').waitFor();
     await page.keyboard.down('Space');
     await page.waitForTimeout(500);
     await page.keyboard.up('Space');

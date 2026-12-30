@@ -60,7 +60,7 @@ export function createVillageScene(): VillageScene {
   const festivalBoat = createFestivalBoat();
   const water = createWater();
   const seaSpots = createSeaSpots(water.setLook);
-  const fishing = createFishingStage(seaSpots.lift);
+  const fishing = createFishingStage(seaSpots.lift, seaSpots.deck);
   const sky = createSky();
   const lots = createLots();
   const decorations = createDecorations();

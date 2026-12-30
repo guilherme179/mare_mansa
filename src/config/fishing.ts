@@ -26,6 +26,8 @@ export const FIGHT: Record<Rarity, FightProfile> = {
 
 /** O lance: segurar dá força, soltar joga a linha. */
 export const CAST = {
+  /** Segundos até a vara estar pronta. Antes disso nenhum toque dá força: quem confirma algo não lança sem querer. */
+  ready: 0.5,
   /** Segundos para a força ir de nada a tudo; depois ela volta, e assim por diante. */
   charge: 0.9,
   /** Segundos de voo da boia, do lance mais fraco ao mais forte. */

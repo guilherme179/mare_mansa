@@ -50,7 +50,7 @@ main.ts ─► app/Game (composição)
 - `gameplay/visits.ts`: o que um amigo vê da vila e os agrados. Durante a visita, `app/Game` desenha o save do amigo no lugar do jogador.
 - `app/FishingController` liga o minigame ao loop, à cena e à interface. `app/FishingScene` cuida do caminho: carta, chegada do barco e mergulho da câmera até os olhos de quem pesca.
 - `render/EyeCamera`: câmera em primeira pessoa. Parte do mesmo enquadramento da isométrica, para a passagem não ter corte, e assume o desenho só enquanto a vara está na mão.
-- `entities/fishing/`: vara, mãos, linha, respingos e peixes. `data/fishPatterns.ts` tem os moldes de peixe, de três a cinco por mar, e o jeito de cada um chegar à isca. Espécie nova precisa entrar em um molde; há teste para isso.
+- `entities/fishing/`: boneco visto de fora, vara, mãos, linha, alvo do lance, respingos e peixes. `data/fishPatterns.ts` tem os moldes de peixe, de três a cinco por mar, e o jeito de cada um chegar à isca. Espécie nova precisa entrar em um molde; há teste para isso.
 - Balanceamento em `config/fishing.ts`.
 - O save tem migração das versões anteriores em `services/migrate.ts`.
 
