@@ -1,3 +1,4 @@
+import { workMs } from '../../gameplay/friendship';
 import type { PlacedBuilding, SaveData } from '../../../shared/save';
 import { QUALITIES } from '../../config/fishing';
 import { BUILDINGS, type BuildingId } from '../../data/buildings';
@@ -119,7 +120,7 @@ export function buildingPanel(lotId: string): Panel {
               title: info.name,
               detail: 'Em obras.',
               side: countdown(placed.readyAt, now),
-              progress: 1 - (placed.readyAt - now) / (info.buildSeconds * 1000),
+              progress: 1 - (placed.readyAt - now) / workMs(save, info.buildSeconds),
             });
           }
           if (placed.buildingId === 'market') return orderCards(context);

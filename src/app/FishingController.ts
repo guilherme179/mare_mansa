@@ -2,7 +2,7 @@ import { CAMERA } from '../config/camera';
 import type { Store } from '../core/Store';
 import type { SaveData } from '../../shared/save';
 import type { BobberEntity } from '../entities/Bobber';
-import { observatoryBoost, pickSpecies, receiveCatch, type Catch, type Random } from '../gameplay/catch';
+import { pickSpecies, receiveCatch, villageBoost, type Catch, type Random } from '../gameplay/catch';
 import { castLine, catchOf, stepFishing, type FishingState } from '../gameplay/fishing';
 import { activeBait, consumeBait } from '../gameplay/shop';
 import { levelFromXp } from '../gameplay/progression';
@@ -48,7 +48,7 @@ export class FishingController {
     const save = this.store.get();
     const level = levelFromXp(save.player.totalXp).level;
     const bait = activeBait(save);
-    this.current = castLine(pickSpecies(level, this.random, (bait?.rareBoost ?? 1) * observatoryBoost(save, Date.now())), this.random, level, {
+    this.current = castLine(pickSpecies(level, this.random, (bait?.rareBoost ?? 1) * villageBoost(save, Date.now())), this.random, level, {
       barBonus: upgradeBonus(save, 'rod') + (bait?.barBonus ?? 0) + tutorialBarBonus(save),
       gainBonus: upgradeBonus(save, 'reel'),
       biteFactor: bait?.biteFactor,

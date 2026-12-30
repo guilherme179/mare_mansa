@@ -3,6 +3,7 @@ import { WAREHOUSE_CAPACITY } from '../config/buildingLevels';
 import { BUILD_XP_MAX, BUILD_XP_PER_COIN, STORAGE } from '../config/production';
 import { BUILDINGS, type BuildingId } from '../data/buildings';
 import { addCoins, addXp } from './economy';
+import { workMs } from './friendship';
 import { levelFromXp } from './progression';
 import { atLevel, buildingLevel } from './renovation';
 
@@ -36,7 +37,7 @@ export function build(
   if (!refusal && (!lots.includes(lotId) || save.buildings.some((b) => b.lotId === lotId))) refusal = 'occupied';
   if (refusal) return { save, refusal };
   const definition = BUILDINGS.find((b) => b.id === buildingId)!;
-  const placed: PlacedBuilding = { buildingId, lotId, readyAt: now + definition.buildSeconds * 1000, job: null };
+  const placed: PlacedBuilding = { buildingId, lotId, readyAt: now + workMs(save, definition.buildSeconds), job: null };
   const paid = addXp(addCoins(save, -definition.cost), Math.min(BUILD_XP_MAX, Math.round(definition.cost * BUILD_XP_PER_COIN)));
   return { save: { ...paid, buildings: [...paid.buildings, placed] }, refusal: null };
 }

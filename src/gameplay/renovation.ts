@@ -2,6 +2,7 @@ import type { PlacedBuilding, SaveData } from '../../shared/save';
 import { MAX_BUILDING_LEVEL, RENOVATIONS, RENOVATION_SECONDS, RENOVATION_XP_PER_COIN, type Tier } from '../config/buildingLevels';
 import type { BuildingId } from '../data/buildings';
 import { addCoins, addXp } from './economy';
+import { workMs } from './friendship';
 import { levelFromXp } from './progression';
 
 export const isRenovating = (building: PlacedBuilding, now: number): boolean => now < (building.upgradedAt ?? 0);
@@ -43,7 +44,7 @@ export function renovate(save: SaveData, lotId: string, now: number): SaveData {
   if (!building || !canRenovate(save, building, now)) return save;
   const { cost, level, seconds } = nextRenovation(building)!;
   const paid = addXp(addCoins(save, -cost), Math.round(cost * RENOVATION_XP_PER_COIN));
-  return { ...paid, buildings: paid.buildings.map((b) => (b === building ? { ...b, level, upgradedAt: now + seconds * 1000 } : b)) };
+  return { ...paid, buildings: paid.buildings.map((b) => (b === building ? { ...b, level, upgradedAt: now + workMs(save, seconds) } : b)) };
 }
 
 /** Reformas concluídas na vila inteira. */

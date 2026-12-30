@@ -9,6 +9,7 @@ import { FISH } from '../data/fish';
 import { RECIPES, type Form } from '../data/recipes';
 import { isBuilt } from './construction';
 import { addCoins, addItem, addXp } from './economy';
+import { perk } from './friendship';
 import { itemKey, parseItem, unitPrice } from './items';
 import { dishUnlocked } from './kitchen';
 import { addToPantry, inPantry, pantryItem } from './pantry';
@@ -53,9 +54,9 @@ export function ensureOrders(save: SaveData, now: number): SaveData {
 const linePrice = (l: OrderLine): number =>
   l.form === PANTRY_FORM ? (pantryItem(l.speciesId)?.price ?? 0) : unitPrice(itemKey(l.speciesId, 'normal', l.form as Form));
 
-export function orderReward(order: Order): { coins: number; xp: number } {
+export function orderReward(save: SaveData, order: Order): { coins: number; xp: number } {
   const value = order.lines.reduce((sum, l) => sum + linePrice(l) * l.quantity, 0);
-  const coins = Math.round(value * ORDERS.bonus);
+  const coins = Math.round(value * ORDERS.bonus * (1 + perk(save, 'cida')));
   return { coins, xp: Math.max(5, Math.round(coins / ORDERS.coinsPerXp)) };
 }
 
@@ -100,7 +101,7 @@ export function deliverOrder(save: SaveData, orderId: number, now: number): { sa
       if (!missing) break;
     }
   }
-  const { coins, xp } = orderReward(order);
+  const { coins, xp } = orderReward(save, order);
   next = { ...next, stats: { ...next.stats, orders: next.stats.orders + 1 } };
   return { save: replaceOrder(addXp(addCoins(next, coins), xp), orderId, now, now), coins, xp };
 }

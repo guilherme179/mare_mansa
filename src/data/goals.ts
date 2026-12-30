@@ -7,6 +7,8 @@ export type Objective =
   | { kind: 'building'; building: BuildingId }
   | { kind: 'renovations'; need: number }
   | { kind: 'areas'; need: number }
+  /** Corações somados de todos os moradores. */
+  | { kind: 'hearts'; need: number }
   | { kind: 'upgrades'; need: number }
   | { kind: 'decorations'; need: number }
   /** Tipos diferentes de enfeite. */
@@ -30,6 +32,7 @@ export const GOALS: readonly Goal[] = [
   { id: 'order-1', text: 'Entregue uma encomenda', objective: { kind: 'stat', stat: 'orders', need: 1 }, coins: 60, xp: 40 },
   { id: 'harvest-4', text: 'Colha 4 itens da horta', objective: { kind: 'stat', stat: 'harvested', need: 4 }, coins: 50, xp: 30 },
   { id: 'kitchen', text: 'Construa a Cozinha', objective: { kind: 'building', building: 'kitchen' }, coins: 80, xp: 40 },
+  { id: 'heart-1', text: 'Ganhe o coração de um morador', objective: { kind: 'hearts', need: 1 }, coins: 60, xp: 40 },
   { id: 'cook-1', text: 'Prepare um prato', objective: { kind: 'stat', stat: 'cooked', need: 1 }, coins: 60, xp: 40 },
   { id: 'cottage', text: 'Construa a Casa de Pescador', objective: { kind: 'building', building: 'cottage' }, coins: 80, xp: 40 },
   { id: 'species-4', text: 'Descubra 4 espécies', objective: { kind: 'species', need: 4 }, coins: 60, xp: 40 },
@@ -44,6 +47,7 @@ export const GOALS: readonly Goal[] = [
   { id: 'fishmonger', text: 'Construa a Peixaria', objective: { kind: 'building', building: 'fishmonger' }, coins: 200, xp: 120 },
   { id: 'cook-10', text: 'Prepare 10 pratos', objective: { kind: 'stat', stat: 'cooked', need: 10 }, coins: 200, xp: 120 },
   { id: 'inn', text: 'Construa a Pousada', objective: { kind: 'building', building: 'inn' }, coins: 300, xp: 180 },
+  { id: 'heart-7', text: 'Some 7 corações de amizade', objective: { kind: 'hearts', need: 7 }, coins: 250, xp: 150 },
   { id: 'produce-10', text: 'Produza 10 itens', objective: { kind: 'stat', stat: 'produced', need: 10 }, coins: 200, xp: 140 },
   { id: 'species-8', text: 'Complete o álbum com 8 espécies', objective: { kind: 'species', need: 8 }, coins: 400, xp: 250 },
   { id: 'upgrade-6', text: 'Compre 6 melhorias', objective: { kind: 'upgrades', need: 6 }, coins: 300, xp: 200 },
@@ -54,6 +58,7 @@ export const GOALS: readonly Goal[] = [
   { id: 'harvest-500', text: 'Colha 500 itens da horta', objective: { kind: 'stat', stat: 'harvested', need: 500 }, coins: 800, xp: 400 },
   { id: 'cook-60', text: 'Prepare 60 pratos', objective: { kind: 'stat', stat: 'cooked', need: 60 }, coins: 1200, xp: 500 },
   { id: 'deco-12', text: 'Tenha 12 tipos de enfeite', objective: { kind: 'decorationKinds', need: 12 }, coins: 1200, xp: 300 },
+  { id: 'heart-20', text: 'Some 20 corações de amizade', objective: { kind: 'hearts', need: 20 }, coins: 2000, xp: 500 },
   { id: 'order-100', text: 'Entregue 100 encomendas', objective: { kind: 'stat', stat: 'orders', need: 100 }, coins: 2000, xp: 600 },
   { id: 'renovate-14', text: 'Conclua 14 reformas', objective: { kind: 'renovations', need: 14 }, coins: 3000, xp: 600 },
   { id: 'renovate-24', text: 'Conclua 24 reformas', objective: { kind: 'renovations', need: 24 }, coins: 10000, xp: 1500 },
@@ -63,6 +68,7 @@ export const GOALS: readonly Goal[] = [
   { id: 'shipyard', text: 'Construa o Estaleiro', objective: { kind: 'building', building: 'shipyard' }, coins: 6000, xp: 800 },
   { id: 'apiary', text: 'Construa o Apiário', objective: { kind: 'building', building: 'apiary' }, coins: 8000, xp: 1000 },
   { id: 'cook-300', text: 'Prepare 300 pratos', objective: { kind: 'stat', stat: 'cooked', need: 300 }, coins: 10000, xp: 1500 },
+  { id: 'heart-35', text: 'Seja o melhor amigo da vila inteira', objective: { kind: 'hearts', need: 35 }, coins: 15000, xp: 2000 },
   { id: 'area-3', text: 'Abra a ilha inteira', objective: { kind: 'areas', need: 3 }, coins: 20000, xp: 2500 },
   { id: 'observatory', text: 'Construa o Observatório', objective: { kind: 'building', building: 'observatory' }, coins: 20000, xp: 2500 },
   { id: 'renovate-36', text: 'Deixe a vila inteira no nível máximo', objective: { kind: 'renovations', need: 36 }, coins: 60000, xp: 6000 },

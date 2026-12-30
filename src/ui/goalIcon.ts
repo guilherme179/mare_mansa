@@ -28,6 +28,7 @@ export function goalIcon(objective: Objective): string {
   if (objective.kind === 'upgrades') return rodIcon('Vara de fibra');
   if (objective.kind === 'decorations') return decorationIcon('flowerbed');
   if (objective.kind === 'decorationKinds') return decorationIcon('fountain');
+  if (objective.kind === 'hearts') return portrait('rosa');
   if (objective.kind === 'areas') return areaIcon('enseada');
   return STATS[objective.stat];
 }

@@ -1,5 +1,7 @@
 import { activeGoals, goalProgress } from '../../gameplay/goals';
 import { goalIcon } from '../goalIcon';
+import { totalHearts } from '../../gameplay/friendship';
+import { friendCards } from './friends';
 import { action, card, reward, type ToolbarPanel } from './common';
 
 export const GOALS_PANEL: ToolbarPanel = {
@@ -25,6 +27,12 @@ export const GOALS_PANEL: ToolbarPanel = {
             });
           })
           .join('') || card({ title: 'Tudo concluído!', detail: 'Mais metas em breve.' }),
+    },
+    {
+      id: 'friends',
+      label: 'Moradores',
+      notice: ({ save }) => `Corações na vila: ${totalHearts(save)}. Converse e leve presentes.`,
+      render: friendCards,
     },
   ],
 };

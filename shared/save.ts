@@ -2,7 +2,7 @@
  * Contrato de persistência compartilhado entre o frontend e a futura API Node.js.
  * Mantenha este arquivo livre de dependências de DOM, Three.js ou Node.
  */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export interface PlayerProgress {
   coins: number;
@@ -98,6 +98,16 @@ export interface Kitchen {
   jobs: { dishId: string; startedAt: number; endsAt: number }[];
 }
 
+/** Amizade com um morador. Os dias são contados no relógio de quem joga. */
+export interface Friend {
+  points: number;
+  /** Dia do último presente e da última conversa que contou. */
+  giftDay: number;
+  chatDay: number;
+  /** O que o jogador já descobriu que a pessoa adora. */
+  tastes: string[];
+}
+
 export type TutorialStatus = 'new' | 'active' | 'done';
 
 export interface SaveData {
@@ -128,6 +138,8 @@ export interface SaveData {
   pantry: Record<string, number>;
   /** área nova -> quando o mato acaba de sair, em ms. Ausente enquanto não foi comprada. */
   areas: Record<string, number>;
+  /** morador -> amizade. Ausente enquanto ninguém conversou. */
+  friends: Record<string, Friend>;
   /** Primeiros passos com o Seu Nico. */
   tutorial: TutorialStatus;
 }

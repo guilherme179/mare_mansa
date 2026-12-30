@@ -4,6 +4,7 @@ import { openAreas } from './areas';
 import { isBuilt } from './construction';
 import { decorationKinds } from './decorating';
 import { addCoins, addXp } from './economy';
+import { totalHearts } from './friendship';
 import { renovationCount } from './renovation';
 
 export const ACTIVE_GOALS = 3;
@@ -25,6 +26,8 @@ export function goalProgress(save: SaveData, goal: Goal, now: number): { have: n
             ? renovationCount(save, now)
             : o.kind === 'areas'
               ? openAreas(save, now).length
+            : o.kind === 'hearts'
+              ? totalHearts(save)
             : o.kind === 'upgrades'
               ? Object.values(save.upgrades).reduce((a, b) => a + b, 0)
               : o.kind === 'decorationKinds'

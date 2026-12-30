@@ -3,16 +3,17 @@ import { TRIP_CATCHES, TRIP_TIME } from '../config/buildingLevels';
 import { EXPEDITION_XP, EXPEDITIONS } from '../config/fishing';
 import { createRandom } from '../core/random';
 import { pickSpecies, receiveCatch, rollWeight, type Catch } from './catch';
+import { perk } from './friendship';
 import { levelFromXp } from './progression';
 import { atLevel, buildingLevel } from './renovation';
 import { upgradeBonus } from './upgrades';
 
-/** Duração e carga já considerando as melhorias do barco e o Estaleiro. */
+/** Duração e carga já considerando as melhorias do barco, o Estaleiro e a ajuda da Lia e do Zeca. */
 export function expeditionPlan(save: SaveData, option: { durationMs: number; catches: number }, now: number): { durationMs: number; catches: number } {
   const shipyard = buildingLevel(save, 'shipyard', now);
   return {
-    durationMs: Math.round(option.durationMs * (1 - upgradeBonus(save, 'engine')) * (shipyard ? atLevel(TRIP_TIME, shipyard) : 1)),
-    catches: Math.round(option.catches * (1 + upgradeBonus(save, 'hold')) * (shipyard ? atLevel(TRIP_CATCHES, shipyard) : 1)),
+    durationMs: Math.round(option.durationMs * (1 - upgradeBonus(save, 'engine')) * (shipyard ? atLevel(TRIP_TIME, shipyard) : 1) * (1 - perk(save, 'zeca'))),
+    catches: Math.round(option.catches * (1 + upgradeBonus(save, 'hold')) * (shipyard ? atLevel(TRIP_CATCHES, shipyard) : 1) * (1 + perk(save, 'lia'))),
   };
 }
 

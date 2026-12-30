@@ -24,6 +24,7 @@ export const INITIAL_SAVE: SaveData = {
   kitchen: { stoves: KITCHEN.freeStoves, jobs: [] },
   pantry: {},
   areas: {},
+  friends: {},
   tutorial: 'new',
 };
 

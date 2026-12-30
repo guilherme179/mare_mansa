@@ -21,8 +21,8 @@ const vite = await createServer({ server: { middlewareMode: true, watch: null, h
 const load = async (...names) => Object.assign({}, ...(await Promise.all(names.map((n) => vite.ssrLoadModule(`/src/${n}.ts`)))));
 const g = await load(
   'config/areas', 'config/buildingLevels', 'config/game', 'config/garden', 'core/random',
-  'data/buildings', 'data/crops', 'data/decorations', 'data/dishes', 'data/fish', 'data/levels', 'data/upgrades',
-  'gameplay/apiary', 'gameplay/areas', 'gameplay/catch', 'gameplay/construction', 'gameplay/decorating', 'gameplay/expedition', 'gameplay/garden', 'gameplay/goals', 'gameplay/income', 'gameplay/items',
+  'data/buildings', 'data/crops', 'data/decorations', 'data/dishes', 'data/fish', 'data/residents', 'data/levels', 'data/upgrades',
+  'gameplay/apiary', 'gameplay/areas', 'gameplay/catch', 'gameplay/construction', 'gameplay/decorating', 'gameplay/expedition', 'gameplay/friendship', 'gameplay/garden', 'gameplay/goals', 'gameplay/income', 'gameplay/items',
   'gameplay/kitchen', 'gameplay/market', 'gameplay/orders', 'gameplay/pantry', 'gameplay/production', 'gameplay/progression', 'gameplay/renovation', 'gameplay/restaurant', 'gameplay/upgrades',
 );
 const level = (s) => g.levelFromXp(s.player.totalXp).level;
@@ -51,6 +51,13 @@ function manage(save, now, minutesLeft, random) {
   s = track('cozinha', s, g.serve(s, now).save);
   s = g.ensureOrders(s, now);
   if (!g.isStorageFull(s, now)) s = track('expedição', s, g.collectExpedition(s, now).save);
+  for (const { id } of g.RESIDENTS) {
+    s = track('amizade', s, g.chat(s, id, now).save);
+    // Sem saber os gostos: dá o que tem de mais agradável e barato.
+    const value = (o) => ({ loved: 0, liked: 1, plain: 2 })[o.taste] * 1000 + (g.unitPrice(o.key) || g.pantryItem(o.key)?.price || 0);
+    const [best] = g.canGift(s, id, now) ? g.giftOptions(s, id).sort((a, b) => value(a) - value(b)) : [];
+    if (best) s = track('amizade', s, g.giveGift(s, id, best.key, now).save);
+  }
   for (const order of [...s.orders]) {
     if (g.canDeliver(s, order, now)) s = track('encomendas', s, g.deliverOrder(s, order.id, now).save);
     // Troca de vez em quando o pedido que não consegue atender.
@@ -111,6 +118,9 @@ const MILESTONES = {
   '1ª área': (s, now) => g.openAreas(s, now).length >= 1,
   '2ª área': (s, now) => g.openAreas(s, now).length >= 2,
   '3ª área': (s, now) => g.openAreas(s, now).length >= 3,
+  '7 corações': (s) => g.totalHearts(s) >= 7,
+  '20 corações': (s) => g.totalHearts(s) >= 20,
+  'todos os corações': (s) => g.totalHearts(s) >= 35,
   prédios: (s) => s.buildings.length === g.BUILDINGS.length,
   'horta e fogões': (s) => !g.nextPlot(s) && !g.nextStove(s),
   melhorias: (s) => g.UPGRADES.every((u) => g.upgradeLevel(s, u.id) === u.tiers.length),
@@ -132,7 +142,7 @@ function play({ sessions, minutes }, seed) {
       for (let now = start; now < end; now += CAST_SECONDS * 1000) {
         s = manage(s, now, (end - now) / 60_000, random);
         if (!g.isStorageFull(s, now) && random() < CATCH_CHANCE) {
-          const species = g.pickSpecies(level(s), random, g.observatoryBoost(s, now));
+          const species = g.pickSpecies(level(s), random, g.villageBoost(s, now));
           const q = random();
           const caught = { speciesId: species.id, quality: q < 0.35 ? 'normal' : q < 0.7 ? 'boa' : 'excelente', weightKg: g.rollWeight(species, random) };
           s = track('pesca', s, g.receiveCatch(s, caught).save);

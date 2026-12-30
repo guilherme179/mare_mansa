@@ -2,10 +2,12 @@ import type { SaveData } from '../../shared/save';
 import { GAME_NAME } from '../config/game';
 import type { GameActions } from '../app/actions';
 import type { Store } from '../core/Store';
+import { MAX_HEARTS } from '../config/friendship';
 import { PLACES, type PlaceId } from '../config/village';
 import { RESIDENTS } from '../data/residents';
 import { AREAS } from '../config/areas';
 import { areaById, freeLots } from '../gameplay/areas';
+import { canGift, heartsOf, linesOf } from '../gameplay/friendship';
 import { canDeliver } from '../gameplay/orders';
 import { activeGoals, goalProgress } from '../gameplay/goals';
 import { cropOf, isRipe } from '../gameplay/garden';
@@ -22,7 +24,7 @@ import { mountGuide } from './Guide';
 import { ICONS } from './icons';
 import { portrait } from './portrait';
 import { unlockCard } from './unlockCard';
-import { areaPanel, buildingName, buildingPanel, PANELS, placePanel, type Panel } from './panels/index';
+import { areaPanel, buildingName, buildingPanel, friendPanel, hearts, PANELS, placePanel, type Panel } from './panels/index';
 
 export interface CameraActions {
   toggleSound(channel: 'music' | 'effects'): boolean;
@@ -93,7 +95,7 @@ export function mountHud(
 
     <div class="toast panel-box" role="status" hidden></div>
 
-    <div class="talk panel-box" role="status" hidden><figure></figure><div><header><strong></strong><small></small></header><p></p><div class="row"></div></div></div>
+    <div class="talk panel-box" role="status" hidden><figure></figure><div><header><strong></strong><small></small></header><div class="bond"></div><p></p><div class="row"></div></div></div>
 
     <div class="level-up panel-box" role="status" hidden><span class="medal" aria-hidden="true"></span><strong></strong><p></p><ul></ul><button type="button" class="action" data-dismiss>Continuar</button></div>
 
@@ -216,24 +218,33 @@ export function mountHud(
   const talk = (residentId: string): void => {
     const resident = RESIDENTS.find((r) => r.id === residentId);
     if (!resident) return;
+    const { heart } = game.chat(residentId);
     const { save, now } = context();
     const box = el<HTMLElement>(root, '.talk');
     const ready = save.orders.some((o) => o.customerId === residentId && canDeliver(save, o, now));
     el(box, 'figure').innerHTML = portrait(residentId);
     el(box, 'strong').textContent = resident.name;
     el(box, 'small').textContent = resident.role;
-    el(box, 'p').textContent = ready
-      ? 'Vi que você já tem o meu pedido!'
-      : resident.lines[lineIndex++ % resident.lines.length]!;
+    const lines = linesOf(save, residentId);
+    el(box, '.bond').innerHTML = hearts(heartsOf(save, residentId));
+    el(box, 'p').textContent = heart
+      ? 'Que bom ter você por perto! Senta aqui, quero contar uma coisa.'
+      : ready
+        ? 'Vi que você já tem o meu pedido!'
+        : (lines[lineIndex++ % lines.length] ?? '');
+    // Durante o tutorial, um assunto por vez.
+    const social = save.tutorial === 'done';
     const button = (name: string, arg: string, label: string): string =>
       `<button type="button" class="action" data-action="${name}" data-arg="${arg}">${label}</button>`;
     el(box, '.row').innerHTML =
       (ready ? button('orders', '', 'Entregar') : '') +
       (residentId === 'nico' ? button('visit', 'tackle', 'Ver a loja') : '') +
-      (residentId === 'bento' ? button('visit', 'restaurant', 'Ver o restaurante') : '');
+      (residentId === 'bento' ? button('visit', 'restaurant', 'Ver o restaurante') : '') +
+      (social && canGift(save, residentId, now) ? button('friend', residentId, 'Dar presente') : '') +
+      (social && heartsOf(save, residentId) ? button('story', residentId, 'História') : '');
     box.hidden = false;
     window.clearTimeout(talkTimer);
-    talkTimer = window.setTimeout(hideTalk, 6000);
+    talkTimer = window.setTimeout(hideTalk, 8000);
   };
 
   /** Quem recebe o jogador de volta conta o que ficou pronto. */
@@ -244,7 +255,7 @@ export function mountHud(
     const box = el<HTMLElement>(root, '.talk');
     el(box, 'figure').innerHTML = portrait('cida');
     el(box, 'strong').textContent = 'Dona Cida';
-    el(box, 'small').textContent = '';
+    el(box, 'small').textContent = el(box, '.bond').textContent = '';
     el(box, 'p').textContent = `Que bom ver você de novo! Olha só: ${sentence(news)}.`;
     el(box, '.row').innerHTML = '';
     box.hidden = false;
@@ -263,6 +274,26 @@ export function mountHud(
     hideTalk();
     openPanel(placePanel(placeId as PlaceId));
     renderDrawer();
+  };
+
+  const openFriend = (residentId: string, at: 'gift' | 'story'): void => {
+    const panel = friendPanel(residentId);
+    if (!panel) return;
+    fishing.stop();
+    hideTalk();
+    openPanel(panel);
+    tab = at;
+    renderDrawer();
+  };
+
+  const give = (residentId: string, key: string): void => {
+    const name = RESIDENTS.find((r) => r.id === residentId)?.name ?? '';
+    const { taste, heart } = game.gift(residentId, key);
+    if (!taste) return;
+    const joy = taste === 'loved' ? 'adorou! É das coisas preferidas' : taste === 'liked' ? 'gostou muito' : 'agradeceu com um sorriso';
+    if (!heart) return toast(`${name} ${joy}.`);
+    toast(heart === MAX_HEARTS ? `${name} ${joy}. Vocês são melhores amigos!` : `${name} ${joy}. Mais um coração!`);
+    openFriend(residentId, 'story');
   };
 
   const openLot = (lotId: string): void => {
@@ -336,6 +367,11 @@ export function mountHud(
       if (coins) toast(`O Bento pagou ${coins} moedas. +${xp} XP`);
     } else if (name === 'visit') {
       visit(arg);
+    } else if (name === 'friend' || name === 'story') {
+      openFriend(arg, name === 'story' ? 'story' : 'gift');
+    } else if (name === 'gift') {
+      const [residentId = '', key = ''] = arg.split('|');
+      give(residentId, key);
     } else if (name === 'orders') {
       hideTalk();
       openPanel(PANELS.find((p) => p.id === 'market')!);

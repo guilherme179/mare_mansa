@@ -4,7 +4,7 @@ import { DECORATING, OLD_SPOTS } from '../config/decorations';
 import { EXPEDITIONS } from '../config/fishing';
 import { INITIAL_SAVE } from '../config/game';
 import { GARDEN, KITCHEN, MAX_PLOTS } from '../config/garden';
-import { SAVE_VERSION, type Expedition, type Kitchen, type Order, type PlacedBuilding, type PlacedDecoration, type Plot, type SaveData, type TutorialStatus } from '../../shared/save';
+import { SAVE_VERSION, type Expedition, type Friend, type Kitchen, type Order, type PlacedBuilding, type PlacedDecoration, type Plot, type SaveData, type TutorialStatus } from '../../shared/save';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isCount = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v) && v >= 0;
@@ -61,6 +61,17 @@ function kitchen(v: unknown): Kitchen {
   };
 }
 
+function friends(v: unknown): Record<string, Friend> {
+  if (!isRecord(v)) return {};
+  return Object.fromEntries(
+    Object.entries(v).flatMap(([id, f]) =>
+      isRecord(f) && [f.points, f.giftDay, f.chatDay].every(isCount)
+        ? [[id, { points: f.points as number, giftDay: f.giftDay as number, chatDay: f.chatDay as number, tastes: strings(f.tastes) }]]
+        : [],
+    ),
+  );
+}
+
 const TUTORIAL_STATUS: readonly unknown[] = ['new', 'active', 'done'] satisfies TutorialStatus[];
 
 /** Converte um save armazenado para a versão atual; null se for irrecuperável. */
@@ -100,7 +111,9 @@ export function migrateSave(raw: unknown): SaveData | null {
     data = { ...data, version: 8, decorations: strings(data.decorations).filter((id) => Object.hasOwn(spots, id)).map((id) => ({ id, ...spots[id] })) };
   }
   // Até a v8 a ilha não tinha áreas novas.
-  if (data.version === 8) data = { ...data, version: SAVE_VERSION, areas: {} };
+  if (data.version === 8) data = { ...data, version: 9, areas: {} };
+  // Até a v9 os moradores não faziam amizade.
+  if (data.version === 9) data = { ...data, version: SAVE_VERSION, friends: {} };
   const { coins, gems, totalXp } = raw.player;
   if (data.version !== SAVE_VERSION || !isCount(coins) || !isCount(totalXp) || !isRecord(data.discovered)) return null;
   return {
@@ -122,6 +135,7 @@ export function migrateSave(raw: unknown): SaveData | null {
     kitchen: kitchen(data.kitchen),
     pantry: isRecord(data.pantry) ? counts(data.pantry) : {},
     areas: isRecord(data.areas) ? counts(data.areas) : {},
+    friends: friends(data.friends),
     tutorial: TUTORIAL_STATUS.includes(data.tutorial) ? (data.tutorial as TutorialStatus) : 'done',
   };
 }

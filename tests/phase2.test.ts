@@ -116,6 +116,6 @@ describe('mercado', () => {
 describe('migração do save', () => {
   it('atualiza um save da versão 1 sem perder o progresso', () => {
     const old = { version: 1, player: { coins: 99, gems: 1, totalXp: 120 }, inventory: {}, buildings: [] };
-    expect(migrateSave(old)).toMatchObject({ version: 9, player: { coins: 99, totalXp: 120 }, expedition: null, discovered: {} });
+    expect(migrateSave(old)).toMatchObject({ version: 10, player: { coins: 99, totalXp: 120 }, expedition: null, discovered: {} });
   });
 });

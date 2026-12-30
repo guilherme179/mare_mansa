@@ -186,7 +186,19 @@ svg { width: 24px; height: 24px; flex: none; }
 .talk { position: absolute; left: 50%; bottom: 112px; translate: -50% 0; z-index: 2; width: min(360px, calc(100% - 24px)); padding: 12px 14px; display: flex; gap: 12px; animation: pop 0.25s ease-out; }
 .talk .portrait { width: 60px; height: 60px; }
 .talk > div { flex: 1; display: grid; align-content: start; gap: 6px; }
-.talk .row { justify-content: flex-start; }
+.talk .row { justify-content: flex-start; flex-wrap: wrap; }
+.talk .bond:empty { display: none; }
+.hearts { display: flex; gap: 3px; }
+.hearts i { display: block; width: 16px; height: 16px; }
+.hearts svg { display: block; width: 100%; height: 100%; fill: #ead3a0; stroke: #cfae70; }
+.hearts .on svg { fill: #e8615c; stroke: #9e2f2f; }
+.hearts.big i { width: 34px; height: 34px; }
+.tastes { display: flex; gap: 6px; margin-top: 4px; }
+.card .tastes i { display: grid; place-items: center; width: 38px; height: 34px; border-radius: 9px; background: var(--paper); font-style: normal; font-weight: 800; }
+.card .tastes svg { width: 32px; height: 30px; }
+.chapter { display: grid; gap: 3px; padding: 12px 14px; border-radius: 12px; background: var(--paper-dark); }
+.chapter small { font-size: 0.7rem; font-weight: 800; color: var(--teal); }
+.drawer .chapter p { margin: 0; padding: 0; color: inherit; font-size: 0.88rem; line-height: 1.45; }
 .talk strong { font-size: 1.05rem; color: var(--teal); margin-right: 8px; }
 .talk small { font-weight: 800; opacity: 0.65; }
 .talk p { font-size: 0.9rem; font-weight: 700; }

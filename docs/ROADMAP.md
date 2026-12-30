@@ -31,7 +31,9 @@ Feito: melhorias de vara, molinete, motor e porão; enfeites; álbum com oito es
 - [x] Enfeites livres: 24 tipos, repetidos, no lugar e no ângulo que o jogador quiser; mudar é grátis e devolver paga o preço inteiro.
 - [x] Terrenos novos: três áreas da ilha, fechadas pela mata, que se abrem com moedas e tempo. Cada uma traz dois terrenos e lugar para mais 20 enfeites.
 - [x] Níveis até 20, com Quiosque, Estaleiro, Apiário (mel), Observatório, três pratos e três enfeites.
-- [ ] Moradores com história, amizade e calendário de festas.
+- [x] Amizade com os sete moradores: conversa e presente diários, gostos a descobrir, cinco capítulos de história e uma ajuda permanente de cada um.
+- [ ] Calendário de festas.
+- [ ] Lembranças exclusivas dos moradores para enfeitar a vila.
 - [ ] Novos mares para pescar.
 - [ ] Balancear a renda passiva jogando: ela ainda rende mais do que a vila tem para vender.
 

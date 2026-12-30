@@ -1,3 +1,4 @@
+import { workMs } from '../../gameplay/friendship';
 import type { PlacedBuilding, SaveData } from '../../../shared/save';
 import { BATCH_SIZES, COOK_TIME, ORDER_SLOTS, RARE_BOOST, RENOVATION_SECONDS, TRIP_CATCHES, TRIP_TIME, WAREHOUSE_CAPACITY } from '../../config/buildingLevels';
 import { BUILDINGS, type BuildingId } from '../../data/buildings';
@@ -68,7 +69,7 @@ export function renovationCards(placed: PlacedBuilding, { save, level, now }: Pa
     card({
       art: SITE_ICON,
       title: `Reformar para o nível ${next.level}`,
-      detail: `${benefit(save, id, next.level)}<br>${LOOKS[id][next.level - 2]}<span class="facts"><b>${coins(next.cost)}</b><b>${ICONS.clock}${formatDuration(next.seconds * 1000)}<span class="sr"> de reforma</span></b></span>${
+      detail: `${benefit(save, id, next.level)}<br>${LOOKS[id][next.level - 2]}<span class="facts"><b>${coins(next.cost)}</b><b>${ICONS.clock}${formatDuration(workMs(save, next.seconds))}<span class="sr"> de reforma</span></b></span>${
         short ? `<b class="missing">Faltam ${short.toLocaleString('pt-BR')} moedas</b>` : ''
       }`,
       side: early ? locked(next.minLevel) : action('renovate', 'Reformar', placed.lotId, 1, !canRenovate(save, placed, now)),

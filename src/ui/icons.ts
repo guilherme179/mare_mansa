@@ -9,6 +9,10 @@ export const COIN =
 export const STAR =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#5cc0b4" stroke="#1c6660" stroke-width="2" stroke-linejoin="round"/></svg>';
 
+/** Coração da amizade; a cor vem da folha de estilo. */
+export const HEART =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C5 15.5 2.5 12 2.5 8.3A4.9 4.9 0 0112 6.6a4.9 4.9 0 019.5 1.7c0 3.7-2.5 7.2-9.5 12.2z" stroke-width="2" stroke-linejoin="round"/></svg>';
+
 export const ICONS = {
   clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>'),

@@ -3,6 +3,7 @@ import { RARE_BOOST } from '../config/buildingLevels';
 import { FIGHT, FIRST_CATCH_XP, type Quality } from '../config/fishing';
 import { FISH, type FishSpecies } from '../data/fish';
 import { addItem, addXp } from './economy';
+import { perk } from './friendship';
 import { itemKey } from './items';
 import { atLevel, buildingLevel } from './renovation';
 
@@ -32,6 +33,9 @@ export function observatoryBoost(save: SaveData, now: number): number {
   const level = buildingLevel(save, 'observatory', now);
   return level ? atLevel(RARE_BOOST, level) : 1;
 }
+
+/** Tudo o que ajuda os raros a aparecer, fora a isca: Observatório e Seu Nico. */
+export const villageBoost = (save: SaveData, now: number): number => observatoryBoost(save, now) * (1 + perk(save, 'nico'));
 
 export function rollWeight(species: FishSpecies, random: Random): number {
   const [min, max] = species.weight;

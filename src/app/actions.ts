@@ -5,6 +5,7 @@ import { collectHoney } from '../gameplay/apiary';
 import { availableLots, clearArea } from '../gameplay/areas';
 import { build, isStorageFull } from '../gameplay/construction';
 import { collectExpedition, startExpedition } from '../gameplay/expedition';
+import { chat, giveGift } from '../gameplay/friendship';
 import { claimGoal } from '../gameplay/goals';
 import { buyPlot, harvest, plant } from '../gameplay/garden';
 import { buyStove, cook, serve } from '../gameplay/kitchen';
@@ -52,6 +53,8 @@ export function createActions(store: Store<SaveData>, now: () => number = Date.n
       store.update((save) => buyUpgrade(save, id));
     },
     claimGoal: (id: string) => apply(claimGoal(store.get(), id, now())),
+    chat: (id: string) => apply(chat(store.get(), id, now())),
+    gift: (id: string, key: string) => apply(giveGift(store.get(), id, key, now())),
     buyBait(id: string) {
       store.update((save) => buyBait(save, id));
     },

@@ -37,7 +37,7 @@ export function orderCards({ save, now }: PanelContext): string {
         const have = Math.min(stockFor(save, line), line.quantity);
         return `<span class="wanted">${art}<span>${line.quantity}× ${name} <b class="${have >= line.quantity ? 'ok' : 'missing'}">${have}/${line.quantity}</b></span></span>`;
       });
-      const { coins, xp } = orderReward(order);
+      const { coins, xp } = orderReward(save, order);
       return card({
         art: portrait(order.customerId),
         title: customer,

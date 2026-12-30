@@ -2,6 +2,7 @@ import type { Plot, SaveData } from '../../shared/save';
 import { GARDEN } from '../config/garden';
 import { CROPS, type CropDefinition } from '../data/crops';
 import { addCoins, addXp } from './economy';
+import { perk } from './friendship';
 import { addToPantry } from './pantry';
 import { levelFromXp } from './progression';
 
@@ -21,6 +22,9 @@ export function growth(plot: Plot, now: number): number {
 
 export const gardenOpen = (save: SaveData): boolean => levelFromXp(save.player.totalXp).level >= GARDEN.minLevel;
 
+/** Tempo até a colheita, em ms, com a ajuda da Rosa. */
+export const growMs = (save: SaveData, crop: CropDefinition): number => Math.round(crop.growSeconds * (1 - perk(save, 'rosa'))) * 1000;
+
 /** Planta nos primeiros canteiros vazios, até onde as moedas derem. */
 export function plant(save: SaveData, cropId: string, quantity: number, now: number): { save: SaveData; planted: number } {
   const crop = CROPS.find((c) => c.id === cropId);
@@ -29,7 +33,7 @@ export function plant(save: SaveData, cropId: string, quantity: number, now: num
   if (!(count > 0)) return { save, planted: 0 };
   let left = count;
   const garden = save.garden.map((plot) =>
-    isEmpty(plot) && left-- > 0 ? { cropId: crop.id, plantedAt: now, readyAt: now + crop.growSeconds * 1000 } : plot,
+    isEmpty(plot) && left-- > 0 ? { cropId: crop.id, plantedAt: now, readyAt: now + growMs(save, crop) } : plot,
   );
   return { save: { ...addCoins(save, -crop.cost * count), garden }, planted: count };
 }

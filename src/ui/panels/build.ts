@@ -1,3 +1,4 @@
+import { workMs } from '../../gameplay/friendship';
 import { BUILDINGS } from '../../data/buildings';
 import { DECORATIONS } from '../../data/decorations';
 import { UPGRADES, type UpgradeDefinition } from '../../data/upgrades';
@@ -31,7 +32,7 @@ function buildings(context: PanelContext): string {
     return card({
       art: buildingIcon(b.id),
       title: b.name,
-      detail: `${b.description}<span class="facts"><b>${coins(b.cost)}</b><b>${ICONS.clock}${formatDuration(b.buildSeconds * 1000)}<span class="sr"> minutos de obra</span></b></span>${
+      detail: `${b.description}<span class="facts"><b>${coins(b.cost)}</b><b>${ICONS.clock}${formatDuration(workMs(save, b.buildSeconds))}<span class="sr"> minutos de obra</span></b></span>${
         short ? `<b class="missing">Faltam ${short.toLocaleString('pt-BR')} moedas</b>` : ''
       }`,
       side: tooEarly ? locked(b.minLevel) : action('place', 'Construir', b.id, 1, !!canBuild(save, b.id)),

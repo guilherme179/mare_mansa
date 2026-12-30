@@ -6,6 +6,7 @@ import { DISHES, FISH_GROUPS, type DishDefinition, type IngredientId } from '../
 import { RECIPES } from '../data/recipes';
 import { isBuilt } from './construction';
 import { addCoins, addItem, addXp } from './economy';
+import { perk } from './friendship';
 import { parseItem, unitPrice } from './items';
 import { addToPantry, inPantry } from './pantry';
 import { levelFromXp } from './progression';
@@ -40,9 +41,9 @@ export function missingMaker(save: SaveData, dish: DishDefinition, now: number):
 export const dishUnlocked = (save: SaveData, dish: DishDefinition, now: number): boolean =>
   levelFromXp(save.player.totalXp).level >= dish.minLevel && !missingMaker(save, dish, now);
 
-/** Tempo de preparo, em ms, com a Cozinha no nível de agora. */
+/** Tempo de preparo, em ms, com a Cozinha no nível de agora e a ajuda do Bento. */
 export const cookMs = (save: SaveData, dish: DishDefinition, now: number): number =>
-  Math.round(dish.cookSeconds * atLevel(COOK_TIME, buildingLevel(save, 'kitchen', now))) * 1000;
+  Math.round(dish.cookSeconds * atLevel(COOK_TIME, buildingLevel(save, 'kitchen', now)) * (1 - perk(save, 'bento'))) * 1000;
 
 export function cook(save: SaveData, dishId: string, now: number): SaveData {
   const dish = DISHES.find((d) => d.id === dishId);

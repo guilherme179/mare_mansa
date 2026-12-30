@@ -9,6 +9,7 @@ import { MARKET_PANEL } from './market';
 export { areaPanel } from './areas';
 export { buildingName, buildingPanel } from './building';
 export type { Panel, PanelContext } from './common';
+export { friendPanel, hearts } from './friends';
 export { placePanel } from './places';
 
 export const PANELS: readonly ToolbarPanel[] = [BUILD_PANEL, BAG_PANEL, GARDEN_PANEL, MARKET_PANEL, FISHING_PANEL, GOALS_PANEL];

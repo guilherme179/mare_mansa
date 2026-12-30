@@ -85,3 +85,11 @@ A ilha já nasce do tamanho final, com três áreas cobertas de mata. Assim o re
 As áreas (30, 80 e 180 mil moedas, nos níveis 11, 13 e 16), as quatro construções novas e as reformas delas dão destino às moedas que sobravam. No simulador, juntando dinheiro para cada área, a terceira abre no dia 26 (2 visitas de 45 min) ou no dia 37 (3 de 10 min); com 2 visitas de 5 min, a segunda abre no dia 35. No dia 60 sobram de 9 a 45 mil moedas, contra até 1,4 milhão antes.
 
 Os níveis 16 a 20 pedem mais experiência a cada passo, e a experiência de uma obra tem teto: sem ele, o Observatório daria sozinho 15 mil XP. Os níveis 1 a 15 não mudaram.
+
+## 17. Amizade diária sem cobrança
+
+Cada morador aceita um presente e uma conversa por dia. É um motivo pequeno para voltar amanhã, e quem falta não perde nada: não há sequência de dias, contagem regressiva nem coração que esvazia.
+
+Os gostos não aparecem em lista: o morador solta dicas na conversa até o jogador acertar. As histórias falam de desacelerar e de uma vila que volta a ter gente, que é o tom do jogo.
+
+As ajudas são pequenas (de 5% a 20%) e começam no terceiro coração. No simulador, que dá presente a todos todos os dias e já conhece os gostos, a amizade completa leva de 28 a 30 dias em qualquer ritmo de jogo e rende cerca de 120 XP por dia. Uma pessoa deve levar mais.

@@ -798,6 +798,41 @@ try {
     await shot('28-vila-viva');
   });
 
+  await step('amizade: conversar, presentear e ler a história', async () => {
+    const drawer = page.locator('#drawer');
+    await page.evaluate(() => window.__mare.store.update((s) => ({ ...s, inventory: { ...s.inventory, 'corvina:normal': 2 }, friends: { cida: { points: 3, giftDay: 0, chatDay: 0, tastes: [] } } })));
+    await page.getByRole('button', { name: /^Metas/ }).click();
+    await drawer.getByRole('tab', { name: 'Moradores' }).click();
+    await shot('55-moradores');
+    await drawer.locator('.card', { hasText: 'Dona Cida' }).getByRole('button', { name: 'Visitar' }).click();
+    await shot('56-presente');
+    const before = (await state()).player.coins;
+    await drawer.locator('.card', { hasText: 'Corvina' }).getByRole('button', { name: 'Dar' }).click();
+    assert.match(await drawer.textContent(), /A banca da esquina/);
+    assert.equal((await state()).player.coins, before + 60);
+    await shot('57-historia');
+    await drawer.getByRole('tab', { name: 'Presente' }).click();
+    assert.match(await drawer.textContent(), /O presente de hoje já foi/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settle();
+    await shot('58-amizade-celular');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.keyboard.press('Escape');
+    // A conversa mostra os corações e leva ao presente.
+    await page.getByRole('button', { name: 'Centralizar a vila' }).click();
+    await settle();
+    const talk = page.locator('.talk');
+    for (let i = 0; i < 4 && (await talk.isHidden()); i++) {
+      const lia = await page.evaluate(() => window.__mare.renderer.toScreen(window.__mare.village.residents.pickables.find((p) => p.userData.residentId === 'lia')));
+      await page.mouse.click(lia.x, lia.y);
+    }
+    await page.waitForTimeout(400);
+    await shot('59-conversa');
+    await talk.getByRole('button', { name: 'Dar presente' }).click();
+    assert.equal(await drawer.locator('h2').textContent(), 'Lia');
+    await page.keyboard.press('Escape');
+  });
+
   await step('renda passiva: erguer, recolher e receber o inquilino', async () => {
     await page.getByRole('button', { name: 'Centralizar a vila' }).click();
     const before = (await state()).player.coins;

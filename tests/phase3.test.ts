@@ -80,7 +80,7 @@ describe('encomendas', () => {
     const order = market.orders[0]!;
     const inventory = Object.fromEntries(order.lines.map((l) => [`${l.speciesId}:normal`, l.quantity]));
     const result = deliverOrder({ ...market, inventory }, order.id, LATER);
-    expect(result.coins).toBe(orderReward(order).coins);
+    expect(result.coins).toBe(orderReward(INITIAL_SAVE, order).coins);
     expect(result.save.inventory).toEqual({});
     expect(result.save.orders.map((o) => o.id)).not.toContain(order.id);
     expect(result.save.orders).toHaveLength(ORDER_SLOTS[0]);
@@ -97,7 +97,7 @@ describe('encomendas', () => {
 describe('proteção do save', () => {
   it('migra a versão 2', () => {
     const old = { version: 2, player: { coins: 7, gems: 0, totalXp: 9 }, inventory: { 'tainha:boa': 1 }, discovered: {}, expedition: null, buildings: [] };
-    expect(migrateSave(old)).toMatchObject({ version: 9, inventory: { 'tainha:boa': 1 }, orders: [], orderSerial: 1 });
+    expect(migrateSave(old)).toMatchObject({ version: 10, inventory: { 'tainha:boa': 1 }, orders: [], orderSerial: 1 });
   });
 
   it('guarda cópia do que não consegue ler', async () => {

@@ -56,7 +56,7 @@ describe('progressão', () => {
       version: 3, player: { coins: 9, gems: 0, totalXp: 9 }, inventory: {}, discovered: {}, buildings: [], orders: [], orderSerial: 4,
       expedition: { durationId: 'media', startedAt: 1, endsAt: 2, seed: 3, level: 1 },
     };
-    expect(migrateSave(old)).toMatchObject({ version: 9, orderSerial: 4, expedition: { catches: 9 }, decorations: [], stats: { caught: 0 } });
+    expect(migrateSave(old)).toMatchObject({ version: 10, orderSerial: 4, expedition: { catches: 9 }, decorations: [], stats: { caught: 0 } });
   });
 });
 
