@@ -1,4 +1,4 @@
-import { SphereGeometry } from 'three';
+import { BufferGeometry, Float32BufferAttribute, SphereGeometry } from 'three';
 import { PALETTE } from '../config/palette';
 import type { PartOptions, ShapeBuilder, Vec3 } from '../render/ShapeBuilder';
 
@@ -46,6 +46,15 @@ const LAMP = 0xffd877;
 /** Bolinha com poucas faces, para o que é pequeno e se repete. */
 export function ball(b: ShapeBuilder, radius: number, color: number, o: PartOptions = {}): void {
   b.add(new SphereGeometry(radius, ...(radius < 0.12 ? [6, 4] : [8, 5])), color, o);
+}
+
+/** Faces planas soltas; cada polígono tem os cantos no sentido anti-horário de quem olha. */
+export function facets(b: ShapeBuilder, color: number, polygons: readonly (readonly Vec3[])[], o: PartOptions = {}): void {
+  const g = new BufferGeometry();
+  const corners = polygons.flatMap((p) => p.slice(2).flatMap((_, i) => [p[0]!, p[i + 1]!, p[i + 2]!]));
+  g.setAttribute('position', new Float32BufferAttribute(corners.flat(), 3));
+  g.computeVertexNormals();
+  b.add(g, color, o);
 }
 
 /** Andar de cima: as mesmas tábuas das paredes, sem a base de pedra. */

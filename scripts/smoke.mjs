@@ -656,6 +656,8 @@ try {
     // Tocar na placa abre a ficha da área.
     const sign = await onScreen(-23.2, -8.4, 0.9);
     await page.mouse.click(sign.x, sign.y);
+    // Um morador na frente atende o primeiro toque; o segundo o atravessa.
+    if (await drawer.isHidden()) await page.mouse.click(sign.x, sign.y);
     assert.match(await drawer.textContent(), /Enseada dos Coqueiros/);
     await drawer.getByRole('button', { name: 'Abrir' }).click();
     assert.equal((await state()).player.coins, 30000);

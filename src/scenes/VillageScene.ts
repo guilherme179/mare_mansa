@@ -88,7 +88,13 @@ export function createVillageScene(): VillageScene {
     places,
     residents,
     garden,
-    wilds,
+    wilds: {
+      ...wilds,
+      sync(views) {
+        wilds.sync(views);
+        vegetation.setAreas(views);
+      },
+    },
     setOpenAreas(ids) {
       terrain.setOpenAreas(ids);
       lots.setOpenAreas(ids);

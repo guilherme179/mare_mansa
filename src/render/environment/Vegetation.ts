@@ -1,9 +1,12 @@
 import { Color, ConeGeometry, CylinderGeometry, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { areaAt, AREAS, type AreaId } from '../../config/areas';
 import { PALETTE } from '../../config/palette';
+import { SCENERY } from '../../config/scenery';
 import { LAYOUT, TERRAIN } from '../../config/world';
 import { createRandom } from '../../core/random';
 import type { Entity } from '../../entities/Entity';
+import type { AreaView } from '../../entities/Wilds';
 import { distanceToPaths, gardenDistance, shoreDistance, terrainHeight } from '../../world/terrain';
 import { ShapeBuilder, vertexMaterial } from '../ShapeBuilder';
 
@@ -42,6 +45,9 @@ function pose({ at, scale, turn, phase }: Plant, time: number, amount: number): 
   const tilt = new Euler(Math.cos(time * 1.1 + phase) * amount * 0.6, turn, Math.sin(time * 1.3 + phase) * amount);
   return new Matrix4().compose(at, new Quaternion().setFromEuler(tilt), new Vector3().setScalar(scale));
 }
+
+/** Chão de grama livre na vila, em unidades quadradas: dá a densidade para as áreas novas. */
+const GRASSY_LAND = 450;
 
 /** Material próprio: alternar o mesmo entre malhas comuns e instanciadas custa caro ao Three.js. */
 const groveMaterial = vertexMaterial.clone();
@@ -100,38 +106,47 @@ interface ScatterOptions {
   colors: readonly number[];
 }
 
+/** Lugar para a grama: longe da água, dos caminhos, da horta e das construções. */
+const grassGrows = (u: number, v: number, minShore: number): boolean =>
+  shoreDistance(u, v) >= minShore && distanceToPaths(u, v) >= 0.9 && gardenDistance(u, v) >= 0.15
+  && !LAYOUT.clearings.some(([cu, cv, r]) => Math.hypot(u - cu, v - cv) < r);
+
 /** Espalha uma forma pequena pela grama usando instancing. */
-function scatter(geometry: BufferGeometry, { count, seed, minShore, colors }: ScatterOptions): InstancedMesh {
+function scatter(geometry: BufferGeometry, { count, seed, minShore, colors }: ScatterOptions, area?: AreaId): InstancedMesh {
   const random = createRandom(seed);
-  const mesh = new InstancedMesh(geometry, new MeshStandardMaterial({ roughness: 0.9 }), count);
-  const matrix = new Matrix4();
+  const land = area ? AREAS.find((a) => a.id === area)!.land : TERRAIN.island;
+  // Na vila o sorteio insiste até a conta; nas áreas, cada tentativa vale um pedaço de chão, na mesma densidade.
+  const tries = area ? Math.round((count / GRASSY_LAND) * 4 * land.radiusU * land.radiusV) : count * 30;
+  const matrices: Matrix4[] = [];
+  const tints: Color[] = [];
   const up = new Vector3(0, 1, 0);
-  const color = new Color();
-  let placed = 0;
-  for (let attempt = 0; attempt < count * 30 && placed < count; attempt++) {
-    const { island } = TERRAIN;
-    const u = island.u + (random() * 2 - 1) * island.radiusU;
-    const v = island.v + (random() * 2 - 1) * island.radiusV;
-    if (shoreDistance(u, v) < minShore || distanceToPaths(u, v) < 0.9 || gardenDistance(u, v) < 0.15) continue;
-    if (LAYOUT.clearings.some(([cu, cv, r]) => Math.hypot(u - cu, v - cv) < r)) continue;
+  for (let attempt = 0; attempt < tries && matrices.length < count; attempt++) {
+    const u = land.u + (random() * 2 - 1) * land.radiusU;
+    const v = land.v + (random() * 2 - 1) * land.radiusV;
+    if (!grassGrows(u, v, minShore)) continue;
+    if (area && (areaAt(u, v) !== area || SCENERY[area].blocks.some(([bu, bv, r]) => Math.hypot(u - bu, v - bv) < r))) continue;
     const s = 0.6 + random() * 0.8;
-    matrix.compose(
+    matrices.push(new Matrix4().compose(
       new Vector3(u, terrainHeight(u, v), v),
       new Quaternion().setFromAxisAngle(up, random() * Math.PI * 2),
       new Vector3(s, s, s),
-    );
-    mesh.setMatrixAt(placed, matrix);
-    mesh.setColorAt(placed, color.setHex(colors[Math.floor(random() * colors.length)]!));
-    placed++;
+    ));
+    tints.push(new Color(colors[Math.floor(random() * colors.length)]!));
   }
-  mesh.count = placed;
+  const mesh = new InstancedMesh(geometry, new MeshStandardMaterial({ roughness: 0.9 }), matrices.length);
+  matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
+  tints.forEach((c, i) => mesh.setColorAt(i, c));
   mesh.receiveShadow = true;
+  // Com todas no lugar: a conta não muda quando a grama rareia.
+  mesh.computeBoundingSphere();
   return mesh;
 }
 
 export interface VegetationEntity extends Entity {
   /** Fração da grama e das flores que aparece, de 0 a 1. */
   setGrassDensity(density: number): void;
+  /** A grama das áreas novas volta conforme o mato sai. */
+  setAreas(views: readonly AreaView[]): void;
   /** Tira a grama de baixo dos enfeites, em círculos [u, v, raio]. */
   clearGrass(circles: readonly (readonly [number, number, number])[]): void;
 }
@@ -148,29 +163,59 @@ export function createVegetation(): VegetationEntity {
     .add(new SphereGeometry(0.075, 7, 4), PALETTE.white, { at: [0, 0.14, 0], scale: [1, 0.6, 1] })
     .add(new CylinderGeometry(0.012, 0.012, 0.14, 3, 1, true), PALETTE.white, { at: [0, 0.07, 0] })
     .build('flower');
+  // Nas áreas, a flor tem metade dos triângulos: são muitas a mais na tela.
+  const smallFlower = new ShapeBuilder()
+    .add(new SphereGeometry(0.078, 5, 3), PALETTE.white, { at: [0, 0.14, 0], scale: [1, 0.6, 1] })
+    .add(new CylinderGeometry(0.012, 0.012, 0.14, 3, 1, true), PALETTE.white, { at: [0, 0.07, 0] })
+    .build('small-flower');
+  const tufts = { ...LAYOUT.tufts, minShore: 2.6, colors: [PALETTE.grass, PALETTE.grassDark, PALETTE.leafLight] };
+  const flowers = { ...LAYOUT.flowers, minShore: 2.8, colors: [PALETTE.white, PALETTE.yellow, PALETTE.pink] };
+  /** `grown`: fração que já nasceu, de 0 a 1. */
+  const patch = (mesh: InstancedMesh, area?: AreaId) => ({ mesh, area, full: mesh.count, original: mesh.instanceMatrix.array.slice(), grown: area ? 0 : 1 });
   const grass = [
-    scatter(tuft.geometry, { ...LAYOUT.tufts, minShore: 2.6, colors: [PALETTE.grass, PALETTE.grassDark, PALETTE.leafLight] }),
-    scatter(flower.geometry, { ...LAYOUT.flowers, minShore: 2.8, colors: [PALETTE.white, PALETTE.yellow, PALETTE.pink] }),
+    patch(scatter(tuft.geometry, tufts)),
+    patch(scatter(flower.geometry, flowers)),
+    ...AREAS.flatMap(({ id }, i) => [
+      patch(scatter(tuft.geometry, { ...tufts, seed: 40 + i }, id), id),
+      patch(scatter(smallFlower.geometry, { ...flowers, seed: 50 + i }, id), id),
+    ]),
   ];
-  const full = grass.map((mesh) => mesh.count);
-  const original = grass.map((mesh) => mesh.instanceMatrix.array.slice());
+  for (const { mesh, area } of grass) mesh.name = area ? `grass-${area}` : 'grass';
+  let density = 1;
+  // A ordem do sorteio espalha pela ilha inteira: cortar o fim da lista rareia por igual.
+  const thin = (): void => {
+    for (const { mesh, full, grown } of grass) {
+      mesh.count = Math.round(full * density * grown);
+      mesh.visible = mesh.count > 0;
+    }
+  };
+  thin();
   const trees = plants();
   const group = new Group();
-  group.add(...trees.map((t) => t.object), ...grass);
+  group.add(...trees.map((t) => t.object), ...grass.map((g) => g.mesh));
   return {
     object: group,
-    // A ordem do sorteio espalha pela ilha inteira: cortar o fim da lista rareia por igual.
-    setGrassDensity: (density) => grass.forEach((mesh, i) => (mesh.count = Math.round(full[i]! * density))),
+    setGrassDensity(value) {
+      density = value;
+      thin();
+    },
+    setAreas(views) {
+      for (const patch of grass) {
+        const view = views.find((v) => v.id === patch.area);
+        if (view) patch.grown = view.open ? 1 : view.cleared;
+      }
+      thin();
+    },
     clearGrass(circles) {
-      grass.forEach((mesh, i) => {
+      for (const { mesh, full, original } of grass) {
         const matrices = mesh.instanceMatrix.array;
-        matrices.set(original[i]!);
-        for (let at = 0; at < full[i]! * 16; at += 16) {
+        matrices.set(original);
+        for (let at = 0; at < full * 16; at += 16) {
           // Encolhida até sumir: tirar da lista mudaria o sorteio das outras.
           if (circles.some(([u, v, r]) => Math.hypot(matrices[at + 12]! - u, matrices[at + 14]! - v) < r + 0.12)) matrices.fill(0, at, at + 12);
         }
         mesh.instanceMatrix.needsUpdate = true;
-      });
+      }
     },
     update: (dt, time) => trees.forEach((t) => t.update?.(dt, time)),
   };

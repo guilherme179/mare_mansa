@@ -52,13 +52,14 @@ A vila usa um plano `(u, v)`: `u` para a direita da tela, `v` em direção à c�
 - Câmera ortográfica; alvo limitado por `CAMERA.bounds`; movimento amortecido.
 - `ShapeBuilder` funde as peças de um modelo em uma malha com cores por vértice. As caixas têm cantos chanfrados com normais de face, que parecem curvos com 44 triângulos (`render/geometry.ts`). Peças no mesmo plano não devem se sobrepor além dos chanfros.
 - Grama, flores, árvores e os braços e pernas dos moradores usam `InstancedMesh`.
+- A mata de cada área é uma malha só (`entities/Wilds`), sem as faces que a câmera nunca vê. A limpeza encolhe as plantas aos poucos, a partir da trilha, reescrevendo só os vértices delas. O cenário fixo e onde enfeite não cabe ficam em `config/scenery.ts`.
 - A sombra é redesenhada em intervalos, não a cada quadro, e acompanha a câmera: usa a menor das regiões de `RENDER.shadowReach` que cobre a tela, e anda de pixel em pixel do mapa para a borda não tremer.
 - Qualidade: três níveis em `config/render.ts` (resolução, sombra, grama). `services/deviceQuality.ts` dá o palpite inicial e `render/quality.ts` desce um nível se a lentidão persistir. Nunca sobe durante a visita; o nível medido é lembrado por alguns dias, fora do save.
 - Terreno: `world/terrain.ts` é a única fonte de altura, usada pela malha, pela água, pelo posicionamento e pelos testes.
 - Água: shader próprio, com malha fina só perto da ilha. O terreno é assado em textura para cor por profundidade e espuma. As ondas vêm de `config/waves.ts`, que gera o GLSL e também move barco e boias.
 - Uma entidade implementa `{ object, update?(dt, time) }`.
 
-Medido na vila inicial em qualidade alta (1440×900, Intel Iris Xe, Edge headless): 110 draw calls e 242 mil triângulos no quadro que redesenha a sombra, 60 fps. O maior custo é preencher pixels, não geometria.
+Medido na vila inicial em qualidade alta (1440×900, Intel Iris Xe, Edge headless): 118 draw calls e 320 mil triângulos no quadro que redesenha a sombra, 56 a 60 fps. Com a ilha inteira na tela e as três áreas abertas, 144 draw calls e 373 mil triângulos. O maior custo é preencher pixels, não geometria.
 
 ## Como adicionar
 

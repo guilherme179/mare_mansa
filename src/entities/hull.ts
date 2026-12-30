@@ -17,13 +17,16 @@ export const gunwale = (s: HullShape, t: number): { x: number; y: number; z: num
   z: (t - 0.5) * s.length,
 });
 
+/** Ponto do casco: altura relativa `r` (0 = quilha, 1 = borda) em um dos lados. */
+export function hullPoint(s: HullShape, t: number, r: number, side: number): [number, number, number] {
+  const g = gunwale(s, t);
+  const a = (r * Math.PI) / 2;
+  return [side * g.x * Math.sin(a) ** 0.7, g.y - s.depth * Math.cos(a) * (1 - 0.6 * Math.max(0, t - 0.75) * 4), g.z];
+}
+
 /** Faixa do casco entre duas alturas relativas (0 = quilha, 1 = borda). */
 export function hullBand(s: HullShape, from: number, to: number, sections = 24, rings = 5): BufferGeometry {
-  const point = (t: number, r: number, side: number): [number, number, number] => {
-    const g = gunwale(s, t);
-    const a = (r * Math.PI) / 2;
-    return [side * g.x * Math.sin(a) ** 0.7, g.y - s.depth * Math.cos(a) * (1 - 0.6 * Math.max(0, t - 0.75) * 4), g.z];
-  };
+  const point = (t: number, r: number, side: number): [number, number, number] => hullPoint(s, t, r, side);
   const vertices: number[] = [];
   const quad = (a: number[], b: number[], c: number[], d: number[], flip: boolean): void => {
     vertices.push(...(flip ? [...a, ...c, ...b, ...b, ...c, ...d] : [...a, ...b, ...c, ...b, ...d, ...c]));

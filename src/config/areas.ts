@@ -30,7 +30,7 @@ export const AREAS = [
     id: 'bosque', name: 'Bosque das Abelhas', description: 'Uma árvore gigante, um laguinho e flores que as abelhas adoram.',
     cost: 80000, minLevel: 13, clearSeconds: 4 * 3600,
     land: { u: 1, v: -37, radiusU: 15, radiusV: 10.5, phase: 2.2 },
-    border: { axis: 'v', at: -28.6 }, sign: { u: 2.9, v: -28.2, rotation: 0.2 }, view: { u: 1, v: -34, zoom: 0.95 },
+    border: { axis: 'v', at: -28.6 }, sign: { u: 4, v: -28.4, rotation: 0.1 }, view: { u: 1, v: -34, zoom: 0.95 },
   },
   {
     id: 'mirante', name: 'Morro do Mirante', description: 'O ponto mais alto da ilha. De lá se vê o mar inteiro.',
