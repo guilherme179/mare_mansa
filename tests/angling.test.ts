@@ -208,6 +208,34 @@ describe('peixes na água', () => {
     expect((Math.sin(hero.rotation.y) * du + Math.cos(hero.rotation.y) * dv) / Math.hypot(du, dv)).toBeGreaterThan(0.95);
   });
 
+  it.each(FISH_PATTERNS.map((p) => [p.id, p] as const))('%s fica preso pela boca: a boia acompanha o focinho, nunca o rabo', (_id, pattern) => {
+    const species = FISH.find((f) => f.id === pattern.species[0])!;
+    const spot = spotOf(species.region);
+    const stage = createFishingStage(() => 0);
+    const eye = new EyeCamera();
+    eye.resize(1280, 800);
+    eye.enter(spot, true);
+    eye.update(STEP, { position: new Vector3(30, 40, 30), target: new Vector3(), height: 20 });
+    stage.setPlace(species.region, 0x2288aa);
+    const hero = stage.object.getObjectByName('hero-fish')!;
+    const float = stage.object.getObjectByName('bobber')!;
+    const [nose, tail] = [new Vector3(), new Vector3()];
+    let state: FishingState = { ...castLine(species, 1, createRandom(5), 5, undefined, 0), biteDelay: 4, barSize: 0.9, gainBoost: 0.4 };
+    let [time, hooked] = [0, 0];
+    for (let t = 0; t < 14 && state.phase !== 'escaped'; t += STEP) {
+      const was = state.phase;
+      state = stepFishing(state, STEP, { pressed: was === 'bite' && state.elapsed > 0.4, holding: state.fishPos > state.barPos + state.barSize / 2 }, createRandom(Math.round(t * 60)));
+      stage.play(state, eye, STEP, (time += STEP));
+      if (!['bite', 'reeling', 'caught'].includes(state.phase) || (state.phase === 'bite' && state.elapsed < 0.25)) continue;
+      hooked++;
+      nose.set(0, 0, 0.5).multiplyScalar(hero.scale.z).applyEuler(hero.rotation).add(hero.position);
+      tail.set(0, 0, -0.5).multiplyScalar(hero.scale.z).applyEuler(hero.rotation).add(hero.position);
+      expect(nose.distanceTo(float.position), `${state.phase} em ${state.elapsed.toFixed(2)}`).toBeLessThan(0.36);
+      expect(nose.distanceTo(float.position)).toBeLessThan(tail.distanceTo(float.position));
+    }
+    expect(hooked).toBeGreaterThan(200);
+  });
+
   it('o boneco fica à vista até a câmera entrar nos olhos dele, e só então a vara sobe', () => {
     const stage = createFishingStage(() => 0);
     const eye = new EyeCamera();

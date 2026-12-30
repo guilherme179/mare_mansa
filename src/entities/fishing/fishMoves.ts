@@ -69,8 +69,9 @@ export function approach(style: Approach, untilBite: number, length: number, sid
 
 /** Na briga, a barra manda: o peixe corre de um lado para o outro conforme sobe e desce na coluna, e vem chegando. */
 export function fight(fishPos: number, progress: number, distance: number): { distance: number; side: number } {
-  const near = MathUtils.lerp(1, 0.68, MathUtils.clamp(progress, 0, 1));
-  return { distance: Math.max(3.4, distance * near), side: (fishPos - 0.5) * 3 * near };
+  // Nunca tão perto que o botão da tela esconda a boca com a boia.
+  const near = MathUtils.lerp(1, 0.74, MathUtils.clamp(progress, 0, 1));
+  return { distance: Math.max(4.3, distance * near), side: (fishPos - 0.5) * 3 * near };
 }
 
 /** Quanto a boia afunda: um tranco de verdade só na mordida, e um tremor nas beliscadas. */

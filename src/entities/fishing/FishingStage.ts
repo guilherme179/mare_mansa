@@ -40,6 +40,7 @@ const HANDS_AT = 0.9;
 const REWIND = 0.45;
 /** A menos disto da câmera, o boneco some: já se vê pelos olhos dele. */
 const INSIDE = 3.3;
+const UP = new Vector3(0, 1, 0);
 const [PLAIN, GOLD] = [new Color(0xffffff), new Color(0xffc93d)];
 
 /** Faixa do alvo. O contorno escuro o separa da água clara do recife. */
@@ -75,7 +76,7 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
     .sphere(0.034, PALETTE.yellow, { at: [0, 0.32, 0] })
     .build('bobber');
   float.receiveShadow = false;
-  const line = new Line(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(LINE_POINTS * 3), 3)), new LineBasicMaterial({ color: PALETTE.white, transparent: true, opacity: 0.85 }));
+  const line = new Line(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array((LINE_POINTS + 1) * 3), 3)), new LineBasicMaterial({ color: PALETTE.white, transparent: true, opacity: 0.85 }));
   line.name = 'line';
   line.frustumCulled = false;
   line.renderOrder = 4;
@@ -118,6 +119,11 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
   let appeared = 0;
   let grown = 1;
   const drift = new Vector3();
+  /** Onde o anzol está preso, a partir da mordida: o peixe inteiro pende deste ponto. */
+  const hook = new Vector3();
+  /** Lado para o qual o peixe corre na briga: -1 ou 1, para ele estar sempre mais de perfil que de frente. */
+  let run = 0;
+  let lastSide = 0;
   const [tip, target, leftTip, from, mouth, held, dir] = Array.from({ length: 7 }, () => new Vector3()) as [Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3];
   const level = (u: number, v: number, time: number): number => waveHeight(u, v, time) + lift(u, v, time);
 
@@ -138,6 +144,14 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
     mesh.swim.bend.value = MathUtils.lerp(0.055, 0.11, effort);
     mesh.swim.level.value = surface;
     mesh.swim.fade.value = fade;
+  };
+
+  /** Do meio do corpo até a boca. */
+  const toMouth = (fish: Swimmer, out: Vector3): Vector3 => out.set(0, 0, 0.5 * fish.mesh.scale.z).applyEuler(fish.mesh.rotation);
+  /** Prende a boca no anzol, com o corpo já virado para onde deve estar. */
+  const hang = (fish: Swimmer): void => {
+    fish.at.copy(hook).sub(toMouth(fish, mouth));
+    fish.mesh.position.copy(fish.at);
   };
 
   const swimMates = (state: AnglingState, dt: number, time: number, schooling: boolean): void => {
@@ -183,6 +197,11 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
       company(pattern);
       distance = MathUtils.lerp(...spot.reach, state.power);
       side = Math.sin(state.biteDelay * 91) > 0 ? 1 : -1;
+    } else if (state.phase === 'bite') {
+      hook.copy(hero.at).add(toMouth(hero, mouth));
+      // Quem veio da direita está virado para a esquerda.
+      run = -side;
+      lastSide = 0;
     }
     from.copy(hero.at);
     drift.copy(float.position);
@@ -207,13 +226,15 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
     fisher.pose(MathUtils.smoothstep(eye.blend, 0.05, 0.6), time);
   };
 
-  const string = (sag: number): void => {
+  /** Da ponta da vara até a boia, e dela até `end`: a boca, quando há peixe. */
+  const string = (sag: number, end: Vector3): void => {
     const position = line.geometry.getAttribute('position') as BufferAttribute;
     for (let i = 0; i < LINE_POINTS; i++) {
       const t = i / (LINE_POINTS - 1);
       dir.lerpVectors(tip, target, t);
       position.setXYZ(i, dir.x, dir.y - Math.sin(t * Math.PI) * sag, dir.z);
     }
+    position.setXYZ(LINE_POINTS, end.x, end.y, end.z);
     position.needsUpdate = true;
   };
 
@@ -335,29 +356,38 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
         if (since === dt) splash.burst(bu, water, bv, 0.7);
         if ((untilSplash -= dt) <= 0) {
           untilSplash = 0.22;
-          splash.burst(bu, water, bv, 0.25);
+          splash.burst(hero.at.x, water, hero.at.z, 0.25);
         }
-        const [u, v] = ahead(spot, distance + 0.1, Math.sin(time * 9) * 0.12 + side * hero.pattern!.length * GRAND * 0.3);
-        hero.at.set(MathUtils.damp(hero.at.x, u, 14, dt), water - 0.42 + Math.sin(time * 13) * 0.06, MathUtils.damp(hero.at.z, v, 14, dt));
+        // A boca fica logo abaixo da boia, que afunda com ela; o corpo se debate em volta.
+        const pull = 1 - Math.exp(-14 * dt);
+        hook.lerp(dir.set(bu, water - 0.36 + Math.sin(time * 26) * 0.05, bv), pull);
         draw(hero, water, dt, 1);
         hero.mesh.rotation.y += Math.sin(time * 19) * 0.22;
-        hero.mesh.rotation.x = 0.3;
+        hero.mesh.rotation.x = 0.1;
+        hang(hero);
       } else if (state.phase === 'reeling') {
         const pull = fight(state.fishPos, state.progress, distance);
         const [u, v] = ahead(spot, pull.distance, pull.side);
-        const [pu, pv] = [hero.at.x, hero.at.z];
-        hero.at.x = MathUtils.damp(hero.at.x, u, 7, dt);
-        hero.at.z = MathUtils.damp(hero.at.z, v, 7, dt);
-        const surface = level(hero.at.x, hero.at.z, time);
+        const [pu, pv] = [hook.x, hook.z];
+        hook.x = MathUtils.damp(hook.x, u, 7, dt);
+        hook.z = MathUtils.damp(hook.z, v, 7, dt);
+        const surface = level(hook.x, hook.z, time);
         const leap = Math.max(0, Math.sin(time * 2.3 + side)) ** 6;
-        hero.at.y = surface - 0.2 + leap * 0.16;
-        // Puxa para longe, e a cada corrida vira para o lado em que vai.
-        const [du, dv] = ahead({ ...spot, eye: [0, 0, 0] }, 1);
-        face(hero, (hero.at.x - pu) / dt + du * 0.8, (hero.at.z - pv) / dt + dv * 0.8, dt, 8);
-        const speed = Math.hypot(hero.at.x - pu, hero.at.z - pv) / Math.max(dt, 1e-3);
+        hook.y = MathUtils.damp(hook.y, surface - 0.1 + leap * 0.2, 10, dt);
+        // A linha puxa pela boca: a cabeça vem para quem pesca, e o corpo fica de lado conforme a corrida.
+        const drifting = (pull.side - lastSide) / Math.max(dt, 1e-3);
+        lastSide = pull.side;
+        if (Math.abs(drifting) > 0.35) run = Math.sign(drifting);
+        const [ou, ov] = ahead({ ...spot, eye: [0, 0, 0] }, -0.36, run);
+        face(hero, ou, ov, dt, 9);
+        const speed = Math.hypot(hook.x - pu, hook.z - pv) / Math.max(dt, 1e-3);
         draw(hero, surface, dt, 0.7 + Math.min(0.3, speed * 0.1));
+        hero.mesh.rotation.y += Math.sin(time * 12) * 0.1;
+        hero.mesh.rotation.x = -0.16;
+        hang(hero);
         if ((untilSplash -= dt) <= 0) {
           untilSplash = 0.5 - Math.min(0.28, speed * 0.12);
+          // A espuma é do corpo se debatendo; a boca fica à vista.
           splash.burst(hero.at.x, surface, hero.at.z, 0.3 + Math.min(0.5, speed * 0.2));
         }
         const yaw = Math.atan2(pull.side, pull.distance);
@@ -373,21 +403,21 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
         // Tamanho de foto: os pequenos chegam perto, os gigantes cabem na tela.
         const tall = Math.max(...hero.pattern!.body.map(([, up, down]) => up + down));
         const size = Math.min(MathUtils.clamp(length, 0.85, upright ? 0.95 : 1.4), 0.5 / tall);
-        held.set(0, upright ? 0.46 : 0.4, -2.1);
+        held.set(upright ? -0.16 : -0.24, upright ? 0.4 : 0.36, -2.1);
         group.worldToLocal(eye.camera.localToWorld(held));
         const ease = MathUtils.smootherstep(k, 0, 1);
         hero.at.lerpVectors(from, held, ease);
         hero.at.y += Math.sin(k * Math.PI) * 0.55;
-        const heading = spot.heading + Math.PI / 2 + Math.sin(time * 1.7) * 0.3 + (1 - k) * 5;
+        // De frente para a vara: a linha sai da boca sem passar por cima da cabeça.
+        const heading = spot.heading - Math.PI / 2 + Math.sin(time * 1.7) * 0.3 + (1 - k) * 5;
         hero.heading = heading;
         draw(hero, level(hero.at.x, hero.at.z, time), dt, k < 1 ? 1 : 0.35 + 0.35 * Math.max(0, Math.sin(time * 2.1)));
         grown = MathUtils.lerp(length, size, ease);
         hero.mesh.scale.setScalar(grown);
         hero.mesh.rotation.x = -0.38 * ease + Math.sin(time * 2.4) * 0.04;
-        Object.assign(pose, { pitch: 1.15, bend: 0.5 });
+        Object.assign(pose, { pitch: 1.15, bend: 0.5, yaw: upright ? 0.12 : 0.05 });
         glance.pitch = 0.06 * ease;
         sag = 0;
-        float.visible = false;
       } else if (state.phase === 'escaped') {
         const fade = 1 - MathUtils.smoothstep(since, 0.35, 1.2);
         if (since === dt && hero.mesh.visible) splash.burst(hero.at.x, level(hero.at.x, hero.at.z, time), hero.at.z, state.reason === 'lost' ? 0.9 : 0.4);
@@ -427,9 +457,14 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
         float.position.y += Math.sin(t * Math.PI) * (0.7 + state.power * 1.1);
         if (k <= 0) float.position.y -= 0.25;
       } else if (state.phase === 'reeling') {
-        const [du, dv] = [spot.eye[0] - hero.at.x, spot.eye[2] - hero.at.z];
-        const near = (hero.pattern!.length * GRAND * 0.5 + 0.25) / Math.hypot(du, dv);
-        float.position.set(hero.at.x + du * near, hero.at.y + 0.2 + dipOf(state, 0, time) * 0.5, hero.at.z + dv * near);
+        // Encostada nos lábios, do lado de quem puxa.
+        const [du, dv] = [spot.eye[0] - hook.x, spot.eye[2] - hook.z];
+        const near = 0.13 / Math.hypot(du, dv);
+        float.position.set(hook.x + du * near, hook.y + 0.13 + dipOf(state, 0, time) * 0.3, hook.z + dv * near);
+      } else if (state.phase === 'caught') {
+        // Pendurada na linha, um palmo acima da boca.
+        hook.copy(hero.at).add(toMouth(hero, mouth));
+        float.position.copy(tip).sub(hook).setLength(0.24).add(hook);
       } else if (state.phase === 'escaped') {
         float.position.x = MathUtils.damp(float.position.x, bu, 2, dt);
         float.position.z = MathUtils.damp(float.position.z, bv, 2, dt);
@@ -440,16 +475,15 @@ export function createFishingStage(lift: (u: number, v: number, time: number) =>
         float.position.set(bu, water + 0.03 + dipOf(state, nibble, time) + plunge, bv);
       }
       // Pendurada perto dos olhos ela pareceria enorme: cresce no voo, para ser vista de longe.
-      float.scale.setScalar(isAim(state) ? (after === 'escaped' ? MathUtils.lerp(1, 0.45, rewind) : 0.45 * rewind) : state.phase === 'casting' ? MathUtils.lerp(0.45, 1, Math.min(1, state.elapsed / state.flight)) : 1);
-      float.rotation.set(Math.sin(time * 1.9) * 0.1, 0, state.phase === 'reeling' ? 0.5 : Math.sin(time * 1.4) * 0.12);
+      float.scale.setScalar(isAim(state) ? (after === 'escaped' ? MathUtils.lerp(1, 0.45, rewind) : 0.45 * rewind) : state.phase === 'casting' ? MathUtils.lerp(0.45, 1, Math.min(1, state.elapsed / state.flight)) : state.phase === 'caught' ? MathUtils.lerp(1, 0.4, Math.min(1, since / LEAP_SECONDS)) : 1);
+      const hooked = state.phase === 'reeling' || state.phase === 'caught';
+      // Esticada, a boia aponta para a vara.
+      if (hooked) float.quaternion.setFromUnitVectors(UP, dir.copy(tip).sub(float.position).normalize());
+      else float.rotation.set(Math.sin(time * 1.9) * 0.1, 0, Math.sin(time * 1.4) * 0.12);
       if (state.phase === 'waiting' && since === dt) splash.burst(bu, water, bv, 0.35 + state.power * 0.35);
 
-      if (state.phase === 'caught') {
-        const reach = hero.mesh.scale.z * 0.5;
-        mouth.set(0, 0, 1).applyEuler(hero.mesh.rotation).multiplyScalar(reach);
-        target.copy(hero.at).add(mouth);
-      } else target.set(float.position.x, float.position.y + 0.32 * float.scale.y, float.position.z);
-      string(isAim(state) ? 0 : sag);
+      target.set(0, 0.32 * float.scale.y, 0).applyQuaternion(float.quaternion).add(float.position);
+      string(isAim(state) ? 0 : sag, hooked || state.phase === 'bite' ? hook : float.position);
     },
   };
 }
