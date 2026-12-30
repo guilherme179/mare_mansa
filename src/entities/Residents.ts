@@ -13,7 +13,9 @@ import {
 } from 'three';
 import { PALETTE } from '../config/palette';
 import type { AreaId } from '../config/areas';
-import { AREA_EDGES, EDGES, HOMES, NODES, type NodeId } from '../config/village';
+import { AREA_EDGES, EDGES, HOMES, walk, type NodeId } from '../config/village';
+import type { Point } from '../world/curves';
+import { ROADS_PACE } from '../config/roads';
 import { createRandom } from '../core/random';
 import { RESIDENTS, type Resident } from '../data/residents';
 import { ShapeBuilder, vertexMaterial } from '../render/ShapeBuilder';
@@ -79,6 +81,16 @@ function createLimbs(people: { root: Group; legs: Object3D[]; arms: Object3D[] }
   };
 }
 
+/** Lugar e direção a uma fração `t` da curva. */
+function along(points: readonly Point[], t: number): { u: number; v: number; heading: number } {
+  const at = Math.min(points.length - 1.001, Math.max(0, t * (points.length - 1)));
+  const i = Math.floor(at);
+  const [[au, av], [bu, bv]] = [points[i]!, points[i + 1]!];
+  return { u: MathUtils.lerp(au, bu, at - i), v: MathUtils.lerp(av, bv, at - i), heading: Math.atan2(bu - au, bv - av) };
+}
+
+const lengthOf = (points: readonly Point[]): number => points.slice(1).reduce((sum, [u, v], i) => sum + Math.hypot(u - points[i]![0], v - points[i]![1]), 0);
+
 export interface ResidentsEntity extends Entity {
   /** Moradores com pedido pronto para entregar ganham um aviso sobre a cabeça. */
   setAlerts(ids: readonly string[]): void;
@@ -86,6 +98,8 @@ export interface ResidentsEntity extends Entity {
   setBuilt(buildingIds: readonly string[]): void;
   /** Áreas abertas: os moradores passam a passear por elas. */
   setOpenAreas(ids: readonly AreaId[]): void;
+  /** Em piso melhor, todos andam um pouco mais depressa. */
+  setRoads(level: number): void;
   /** Para o morador e o vira para a câmera; false se ele já estava conversando. */
   greet(id: string): boolean;
   /** Deixa o morador parado em um ponto, virado para a câmera; null o libera para andar. */
@@ -97,6 +111,7 @@ export function createResidents(): ResidentsEntity {
   const random = createRandom(99);
   const group = new Group();
   const hidden = new MeshBasicMaterial({ visible: false });
+  let pace = WALK_SPEED;
   let edges = EDGES;
   const neighbours = (node: NodeId): NodeId[] =>
     edges.flatMap(([a, b]) => (a === node ? [b] : b === node ? [a] : []));
@@ -146,6 +161,9 @@ export function createResidents(): ResidentsEntity {
         p.t = 0;
       }
     },
+    setRoads(level) {
+      pace = WALK_SPEED * (1 + ROADS_PACE * (level - 1));
+    },
     greet(id) {
       const person = people.find((p) => p.id === id);
       if (!person || person.greeting) return false;
@@ -165,15 +183,13 @@ export function createResidents(): ResidentsEntity {
     },
     update: (dt, time) => {
       for (const p of people) {
-        const [au, av] = NODES[p.from];
-        const [bu, bv] = NODES[p.to];
         let walking = false;
         if (p.wait > 0) {
           p.wait -= dt;
           if (p.wait <= 0) p.greeting = false;
         } else {
           walking = true;
-          p.t += (WALK_SPEED * dt) / Math.hypot(bu - au, bv - av);
+          p.t += (pace * dt) / lengthOf(walk(p.from, p.to));
           if (p.t >= 1) {
             const options = neighbours(p.to).filter((n) => n !== p.from);
             const next = options.length ? options[Math.floor(random() * options.length)]! : p.from;
@@ -183,13 +199,10 @@ export function createResidents(): ResidentsEntity {
             if (random() < 0.35) p.wait = 1 + random() * 4;
           }
         }
-        const [fu, fv] = NODES[p.from];
-        const [tu, tv] = NODES[p.to];
-        const u = MathUtils.lerp(fu, tu, p.t);
-        const v = MathUtils.lerp(fv, tv, p.t);
+        const { u, v, heading: ahead } = along(walk(p.from, p.to), p.t);
         const swing = walking ? Math.sin(time * 9 + p.phase) * 0.6 : 0;
         p.root.position.set(u, terrainHeight(u, v) + Math.abs(swing) * 0.05, v);
-        const heading = p.greeting ? 0 : Math.atan2(tu - fu, tv - fv);
+        const heading = p.greeting ? 0 : ahead;
         const turn = Math.atan2(Math.sin(heading - p.root.rotation.y), Math.cos(heading - p.root.rotation.y));
         p.root.rotation.y += turn * Math.min(1, dt * 8);
         p.legs.forEach((leg, i) => (leg.rotation.x = i ? -swing : swing));

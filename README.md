@@ -1,7 +1,7 @@
 # Maré Mansa
 
 Jogo cozy de navegador sobre construir uma vila de pescadores, em 3D estilizado e câmera isométrica.
-Estado atual: **Fase 5, contas e visitas** do [roadmap](docs/ROADMAP.md): pesca em cinco mares com 30 espécies, expedição, horta e cozinha, doze construções com reformas, encomendas, melhorias de equipamento, enfeites livres, três áreas novas para abrir na ilha, amizade com os moradores, nove festas ao longo do ano, metas e 20 níveis. O progresso fica salvo no navegador ou, com uma conta opcional, no servidor, onde os amigos podem visitar a sua vila.
+Estado atual: **Fase 5, contas e visitas** do [roadmap](docs/ROADMAP.md): pesca em cinco mares com 30 espécies, expedição, horta e cozinha, doze construções com reformas, encomendas, melhorias de equipamento, enfeites livres, estradas que melhoram, três áreas novas para abrir na ilha, amizade com os moradores, nove festas ao longo do ano, metas e 20 níveis. O progresso fica salvo no navegador ou, com uma conta opcional, no servidor, onde os amigos podem visitar a sua vila.
 
 Para experimentar a produção sem horas de pesca, abra `http://localhost:5173/?teste` (só no `npm run dev`): uma vila rica, com save separado do seu.
 

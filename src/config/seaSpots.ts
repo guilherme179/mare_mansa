@@ -37,10 +37,10 @@ function spot(u: number, v: number, zoom: number, boatAt: readonly [number, numb
  * Ficam afastados o bastante para, no zoom mínimo, nenhum enxergar a ilha nem outro mar.
  */
 export const SEA_SPOTS: Record<FarSeaId, SeaSpot> = {
-  recife: spot(-150, 20, 1.3),
-  'aguas-profundas': spot(-150, 170, 1.25),
-  'mar-aberto': spot(150, 170, 1.15),
-  'ilha-tropical': spot(150, 20, 1.2, [2.75, 1.3]),
+  recife: spot(-200, 20, 1.3),
+  'aguas-profundas': spot(-200, 210, 1.25),
+  'mar-aberto': spot(200, 210, 1.15),
+  'ilha-tropical': spot(200, 20, 1.2, [2.75, 1.3]),
 };
 
 /** Ponta do cais da vila. */

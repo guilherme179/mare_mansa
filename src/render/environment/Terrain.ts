@@ -3,17 +3,20 @@ import { PALETTE } from '../../config/palette';
 import type { AreaId } from '../../config/areas';
 import { LAYOUT, TERRAIN } from '../../config/world';
 import type { Entity } from '../../entities/Entity';
-import { distanceToPaths, shoreDistance, terrainHeight } from '../../world/terrain';
+import { shoreDistance, terrainHeight } from '../../world/terrain';
+import { createRoadMap, type Region } from './roadMap';
+import { drawRoads } from './roadShader';
 
-/** A malha pode ser mais larga que a pintura: o relevo é suave, os caminhos não. */
-const SIZE = { width: 104, depth: 64, centerU: 0, centerV: -21, step: 0.5, paintStep: 0.25 };
+const LAND: Region = { width: 126, depth: 76, centerU: 0, centerV: -22, step: 0.25 };
+/** A malha pode ser mais larga que a pintura: o relevo é suave. */
+const MESH_STEP = 0.5;
+/** Quadras planas viram dois triângulos: o miolo da ilha é quase todo assim. */
+const BLOCK = 6;
 
-type Paths = readonly (readonly (readonly [number, number])[])[];
-
-/** Areia, grama e caminhos pintados em uma textura vista de cima. `paint` acrescenta as trilhas das áreas abertas. */
-function createGround(): { texture: DataTexture; paint(open: readonly AreaId[]): void } {
-  const columns = Math.round(SIZE.width / SIZE.paintStep);
-  const rows = Math.round(SIZE.depth / SIZE.paintStep);
+/** Areia e grama pintadas em uma textura vista de cima. */
+function createGround(): DataTexture {
+  const columns = Math.round(LAND.width / LAND.step);
+  const rows = Math.round(LAND.depth / LAND.step);
   const pixels = new Uint8Array(columns * rows * 4);
   const color = new Color();
   const other = new Color();
@@ -21,87 +24,78 @@ function createGround(): { texture: DataTexture; paint(open: readonly AreaId[]):
     const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
     color.lerp(other.setHex(hex), t * t * (3 - 2 * t));
   };
-
   // A textura começa embaixo, no lado da câmera.
-  const at = (i: number): [number, number] => [
-    SIZE.centerU - SIZE.width / 2 + ((i % columns) + 0.5) * SIZE.paintStep,
-    SIZE.centerV + SIZE.depth / 2 - (Math.floor(i / columns) + 0.5) * SIZE.paintStep,
-  ];
-  const patchAt = (u: number, v: number): number => Math.sin(u * 0.9 + Math.sin(v * 0.7) * 2) * Math.sin(v * 1.1 + Math.sin(u * 0.5));
-  const paintPath = (u: number, v: number, paths: Paths): void => blend(PALETTE.path, -0.85, -0.45, -distanceToPaths(u, v, paths) + patchAt(u, v) * 0.12);
-  const write = (i: number): void => {
-    const hex = color.getHex();
-    pixels.set([hex >> 16, (hex >> 8) & 255, hex & 255, 255], i * 4);
-  };
-
   for (let i = 0; i < columns * rows; i++) {
-    const [u, v] = at(i);
+    const u = LAND.centerU - LAND.width / 2 + ((i % columns) + 0.5) * LAND.step;
+    const v = LAND.centerV + LAND.depth / 2 - (Math.floor(i / columns) + 0.5) * LAND.step;
     const d = shoreDistance(u, v);
-    const patch = patchAt(u, v);
+    const patch = Math.sin(u * 0.55 + Math.sin(v * 0.4) * 2) * Math.sin(v * 0.7 + Math.sin(u * 0.32));
     color.setHex(PALETTE.seabed);
     blend(PALETTE.wetSand, -2.2, -0.5, d);
     blend(PALETTE.sand, 0.05, 0.7, d);
     blend(PALETTE.grass, 1.9, 2.5, d + patch * 0.45);
-    if (d > 2.5) blend(PALETTE.grassDark, 0.1, 0.8, patch);
-    paintPath(u, v, LAYOUT.paths);
-    write(i);
+    // As manchas escuras somem aos poucos perto da areia.
+    blend(PALETTE.grassDark, 0.1, 0.8, patch * Math.min(1, Math.max(0, (d - 2.4) / 1.6)));
+    const hex = color.getHex();
+    pixels.set([hex >> 16, (hex >> 8) & 255, hex & 255, 255], i * 4);
   }
-  const closed = pixels.slice();
-
-  /** Só os pontos perto das trilhas novas: refazer o chão inteiro travaria a tela. */
-  const paintTrails = (paths: Paths): void => {
-    const ends = paths.flat();
-    const [us, vs] = [ends.map((p) => p[0]), ends.map((p) => p[1])];
-    const column = (u: number): number => Math.round((u - SIZE.centerU + SIZE.width / 2) / SIZE.paintStep);
-    const row = (v: number): number => Math.round((SIZE.centerV + SIZE.depth / 2 - v) / SIZE.paintStep);
-    for (let y = row(Math.max(...vs) + 1); y <= row(Math.min(...vs) - 1); y++) {
-      for (let x = column(Math.min(...us) - 1); x <= column(Math.max(...us) + 1); x++) {
-        const i = y * columns + x;
-        const [r, g, b] = pixels.subarray(i * 4, i * 4 + 3);
-        color.setHex((r! << 16) | (g! << 8) | b!);
-        paintPath(...at(i), paths);
-        write(i);
-      }
-    }
-  };
   const texture = new DataTexture(pixels, columns, rows);
   texture.colorSpace = SRGBColorSpace;
   texture.minFilter = texture.magFilter = LinearFilter;
   texture.needsUpdate = true;
-  return {
-    texture,
-    paint(open) {
-      pixels.set(closed);
-      for (const id of open) paintTrails(LAYOUT.areaPaths[id]);
-      texture.needsUpdate = true;
-    },
-  };
+  return texture;
 }
 
-export interface TerrainEntity extends Entity {
-  setOpenAreas(ids: readonly AreaId[]): void;
-}
-
-export function createTerrain(): TerrainEntity {
-  const geometry = new PlaneGeometry(SIZE.width, SIZE.depth, SIZE.width / SIZE.step, SIZE.depth / SIZE.step);
+function createLand(): PlaneGeometry {
+  const [columns, rows] = [LAND.width / MESH_STEP, LAND.depth / MESH_STEP];
+  const geometry = new PlaneGeometry(LAND.width, LAND.depth, columns, rows);
   geometry.rotateX(-Math.PI / 2);
-  geometry.translate(SIZE.centerU, 0, SIZE.centerV);
+  geometry.translate(LAND.centerU, 0, LAND.centerV);
   const position = geometry.getAttribute('position');
   for (let i = 0; i < position.count; i++) position.setY(i, terrainHeight(position.getX(i), position.getZ(i)));
 
-  // Descarta o que fica abaixo do limite visível para economizar triângulos.
-  const index = geometry.index!;
+  const at = (x: number, y: number): number => y * (columns + 1) + x;
   const kept: number[] = [];
-  for (let i = 0; i < index.count; i += 3) {
-    const tri = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
-    if (tri.some((k) => position.getY(k) > TERRAIN.minHeight + 0.01)) kept.push(...tri);
+  /** Dois triângulos de um retângulo da malha; fora os que ficam abaixo do limite visível. */
+  const quad = (x: number, y: number, size: [number, number]): void => {
+    const [a, b, c, d] = [at(x, y), at(x, y + size[1]), at(x + size[0], y + size[1]), at(x + size[0], y)];
+    for (const tri of [[a, b, d], [b, c, d]]) if (tri.some((k) => position.getY(k) > TERRAIN.minHeight + 0.01)) kept.push(...tri);
+  };
+  for (let y = 0; y < rows; y += BLOCK) {
+    for (let x = 0; x < columns; x += BLOCK) {
+      const size: [number, number] = [Math.min(BLOCK, columns - x), Math.min(BLOCK, rows - y)];
+      const level = position.getY(at(x, y));
+      let flat = true;
+      for (let j = 0; flat && j <= size[1]; j++) for (let i = 0; i <= size[0]; i++) if (Math.abs(position.getY(at(x + i, y + j)) - level) > 1e-4) flat = false;
+      if (flat) quad(x, y, size);
+      else for (let j = 0; j < size[1]; j++) for (let i = 0; i < size[0]; i++) quad(x + i, y + j, [1, 1]);
+    }
   }
   geometry.setIndex(kept);
   geometry.computeVertexNormals();
+  return geometry;
+}
 
-  const ground = createGround();
-  const mesh = new Mesh(geometry, new MeshStandardMaterial({ map: ground.texture, roughness: 0.95 }));
+export interface TerrainEntity extends Entity {
+  /** Desenha as trilhas das áreas abertas. */
+  setOpenAreas(ids: readonly AreaId[]): void;
+  /** Piso das ruas, de 1 a 4. */
+  setRoads(level: number): void;
+}
+
+export function createTerrain(): TerrainEntity {
+  const roads = createRoadMap(LAND, LAYOUT.paths);
+  const level = { value: 1 };
+  const material = new MeshStandardMaterial({ map: createGround(), roughness: 0.95 });
+  drawRoads(material, roads.texture, level);
+  const mesh = new Mesh(createLand(), material);
   mesh.name = 'terrain';
   mesh.receiveShadow = true;
-  return { object: mesh, setOpenAreas: ground.paint };
+  return {
+    object: mesh,
+    setOpenAreas: (ids) => roads.draw(ids.flatMap((id) => LAYOUT.areaPaths[id])),
+    setRoads(value) {
+      level.value = value;
+    },
+  };
 }

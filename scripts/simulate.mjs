@@ -23,7 +23,7 @@ const g = await load(
   'config/areas', 'config/buildingLevels', 'config/game', 'config/garden', 'config/seas', 'core/random',
   'data/buildings', 'data/crops', 'data/decorations', 'data/dishes', 'data/fish', 'data/residents', 'data/festivals', 'data/levels', 'data/upgrades',
   'gameplay/apiary', 'gameplay/areas', 'gameplay/calendar', 'gameplay/catch', 'gameplay/construction', 'gameplay/decorating', 'gameplay/expedition', 'gameplay/festivals', 'gameplay/friendship', 'gameplay/garden', 'gameplay/goals', 'gameplay/income', 'gameplay/items',
-  'gameplay/kitchen', 'gameplay/line', 'gameplay/market', 'gameplay/orders', 'gameplay/pantry', 'gameplay/production', 'gameplay/progression', 'gameplay/renovation', 'gameplay/restaurant', 'gameplay/seas', 'gameplay/upgrades',
+  'gameplay/kitchen', 'gameplay/line', 'gameplay/market', 'gameplay/orders', 'gameplay/pantry', 'gameplay/production', 'gameplay/progression', 'gameplay/renovation', 'gameplay/restaurant', 'gameplay/roads', 'gameplay/seas', 'gameplay/upgrades',
 );
 const level = (s) => g.levelFromXp(s.player.totalXp).level;
 
@@ -108,6 +108,7 @@ function manage(save, now, minutesLeft, random) {
   // Sempre a reforma mais barata, mas quem já pode abrir uma área junta dinheiro para ela.
   const saving = g.AREAS.some((a) => g.areaRefusal(s, a.id) === 'coins');
   const cost = (b) => g.nextRenovation(b)?.cost ?? Infinity;
+  if (!saving) s = g.improveRoads(s, now).save;
   if (!saving) for (const b of [...s.buildings].sort((x, y) => cost(x) - cost(y))) s = g.renovate(s, b.lotId, now);
   for (const u of g.UPGRADES) s = g.buyUpgrade(s, u.id);
   for (const d of g.SHOP_DECORATIONS) {
@@ -129,6 +130,9 @@ const MILESTONES = {
   '1ª área': (s, now) => g.openAreas(s, now).length >= 1,
   '2ª área': (s, now) => g.openAreas(s, now).length >= 2,
   '3ª área': (s, now) => g.openAreas(s, now).length >= 3,
+  cascalho: (s, now) => g.roadLevel(s, now) >= 2,
+  paralelepípedo: (s, now) => g.roadLevel(s, now) >= 3,
+  calçadão: (s, now) => g.roadLevel(s, now) >= 4,
   '7 corações': (s) => g.totalHearts(s) >= 7,
   '20 corações': (s) => g.totalHearts(s) >= 20,
   'todos os corações': (s) => g.totalHearts(s) >= 35,

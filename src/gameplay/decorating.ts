@@ -68,16 +68,23 @@ function hits([u, v, r]: Circle, b: Block): boolean {
   return Math.hypot(x, Math.max(0, forward - b.front, -b.back - forward)) < r;
 }
 
+const touches = (feet: readonly Circle[], others: readonly Circle[]): boolean => feet.some(([u, v, r]) => others.some(([ou, ov, or]) => Math.hypot(u - ou, v - ov) < r + or - DECORATING.overlap));
+
 /** Por que a peça não cabe ali; null se cabe. `ignore` é a própria peça, quando ela muda de lugar; `open`, as áreas novas já abertas. */
 export function spotRefusal(placed: readonly PlacedDecoration[], id: string, spot: Spot, ignore: number | null = null, open: readonly AreaId[] = []): SpotRefusal | null {
   const feet = feetOf(id, spot);
+  const refusal = feetRefusal(feet, open);
+  if (refusal) return refusal;
+  return touches(feet, placed.flatMap((p, i) => (i === ignore ? [] : feetOf(p.id, p)))) ? 'decoration' : null;
+}
+
+/** O mesmo, só para o chão: água, mata, rua e o que já faz parte da ilha. */
+export function feetRefusal(feet: readonly Circle[], open: readonly AreaId[]): SpotRefusal | null {
   if (feet.some(([u, v, r]) => shoreDistance(u, v) < DECORATING.shore + r * 0.7)) return 'water';
   if (feet.some(([u, v]) => { const area = areaAt(u, v); return area && !open.includes(area); })) return 'wild';
   if (feet.some(([u, v, r]) => distanceToPaths(u, v) < DECORATING.path + r)) return 'path';
   if (feet.some((f) => gardenDistance(f[0], f[1]) < f[2] + 0.1 || BLOCKS.some((b) => hits(f, b)))) return 'blocked';
-  const touches = (others: readonly Circle[]): boolean => feet.some(([u, v, r]) => others.some(([ou, ov, or]) => Math.hypot(u - ou, v - ov) < r + or - DECORATING.overlap));
-  if (touches(CIRCLES)) return 'blocked';
-  return touches(placed.flatMap((p, i) => (i === ignore ? [] : feetOf(p.id, p)))) ? 'decoration' : null;
+  return touches(feet, CIRCLES) ? 'blocked' : null;
 }
 
 const toGrid = (n: number): number => Math.round(n / DECORATING.snap) / Math.round(1 / DECORATING.snap);

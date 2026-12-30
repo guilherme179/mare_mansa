@@ -16,6 +16,7 @@ import { ICONS } from '../icons';
 import { boatPartIcon, type BoatPart } from '../thumbs/boat';
 import { decorationIcon } from '../thumbs/decorations';
 import { areaCards } from './areas';
+import { roadsCard } from './roads';
 import { action, buy, card, coins, countdown, locked, type PanelContext, type ToolbarPanel } from './common';
 
 function buildings(context: PanelContext): string {
@@ -101,7 +102,7 @@ export const BUILD_PANEL: ToolbarPanel = {
   icon: 'build',
   tabs: [
     { id: 'buildings', label: 'Prédios', notice: () => 'Escolha o que erguer e depois o terreno.', render: buildings },
-    { id: 'areas', label: 'Terrenos', notice: () => 'A ilha é maior do que parece. O mato sai mesmo com o jogo fechado.', render: areaCards },
+    { id: 'areas', label: 'Terrenos', notice: () => 'A ilha é maior do que parece. As obras seguem mesmo com o jogo fechado.', render: (context) => roadsCard(context) + areaCards(context) },
     { id: 'upgrades', label: 'Melhorias', notice: () => 'Peças para o barco. Varas e iscas ficam na Loja de Pesca.', render: upgrades },
     { id: 'decorations', label: 'Enfeites', notice: ({ save, now }) => save.decorations.length ? `Para mudar um enfeite de lugar, toque nele na vila. Você tem ${save.decorations.length} de ${decorationLimit(save, now)}.` : 'Escolha um enfeite e onde ele vai ficar.', render: decorations },
   ],

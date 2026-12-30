@@ -7,6 +7,7 @@ import { MAX_HEARTS } from '../config/friendship';
 import { PLACES, type PlaceId } from '../config/village';
 import { RESIDENTS } from '../data/residents';
 import { AREAS } from '../config/areas';
+import { ROADS } from '../config/roads';
 import { areaById, freeLots } from '../gameplay/areas';
 import { canGift, heartsOf, linesOf } from '../gameplay/friendship';
 import { canDeliver } from '../gameplay/orders';
@@ -343,6 +344,8 @@ export function mountHud(
       setPlacing(arg);
     } else if (name === 'clear-area') {
       if (!game.clearArea(arg).refusal) toast('O Tonho já pegou a foice e foi abrir o caminho!');
+    } else if (name === 'improve-roads') {
+      if (!game.improveRoads().refusal) toast('O Tonho juntou a turma e começou a obra nas estradas!');
     } else if (name === 'see-area') {
       open = null;
       renderDrawer();
@@ -512,6 +515,7 @@ export function mountHud(
       if (b.job) track(`job:${b.lotId}`, b.job.endsAt, `${name}: produção pronta!`);
     }
     for (const { id, name } of AREAS) track(`area:${id}`, save.areas[id] ?? 0, `${name}: o caminho está aberto!`);
+    track(`roads:${save.roads.level}`, save.roads.upgradedAt, `Estradas novas: ${ROADS[save.roads.level - 1]!.name}!`);
     for (const plot of save.garden) {
       const crop = cropOf(plot);
       if (crop) track(`crop:${crop.id}:${plot.readyAt}`, plot.readyAt, `${crop.name}: hora de colher!`);

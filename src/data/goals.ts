@@ -7,6 +7,8 @@ export type Objective =
   | { kind: 'building'; building: BuildingId }
   | { kind: 'renovations'; need: number }
   | { kind: 'areas'; need: number }
+  /** Piso das estradas. */
+  | { kind: 'roads'; need: number }
   /** Mares abertos além da costa rasa. */
   | { kind: 'seas'; need: number }
   /** Corações somados de todos os moradores. */
@@ -50,6 +52,7 @@ export const GOALS: readonly Goal[] = [
   { id: 'cook-10', text: 'Prepare 10 pratos', objective: { kind: 'stat', stat: 'cooked', need: 10 }, coins: 200, xp: 120 },
   { id: 'inn', text: 'Construa a Pousada', objective: { kind: 'building', building: 'inn' }, coins: 300, xp: 180 },
   { id: 'heart-7', text: 'Some 7 corações de amizade', objective: { kind: 'hearts', need: 7 }, coins: 250, xp: 150 },
+  { id: 'roads-2', text: 'Troque o piso das estradas por cascalho', objective: { kind: 'roads', need: 2 }, coins: 400, xp: 120 },
   { id: 'produce-10', text: 'Produza 10 itens', objective: { kind: 'stat', stat: 'produced', need: 10 }, coins: 200, xp: 140 },
   { id: 'species-8', text: 'Descubra 8 espécies', objective: { kind: 'species', need: 8 }, coins: 400, xp: 250 },
   { id: 'sea-1', text: 'Compre a carta de um novo mar', objective: { kind: 'seas', need: 1 }, coins: 500, xp: 200 },
@@ -68,6 +71,7 @@ export const GOALS: readonly Goal[] = [
   { id: 'renovate-24', text: 'Conclua 24 reformas', objective: { kind: 'renovations', need: 24 }, coins: 10000, xp: 1500 },
   { id: 'deco-24', text: 'Tenha 24 tipos de enfeite', objective: { kind: 'decorationKinds', need: 24 }, coins: 12000, xp: 1500 },
   { id: 'area-1', text: 'Abra uma área nova da ilha', objective: { kind: 'areas', need: 1 }, coins: 5000, xp: 600 },
+  { id: 'roads-3', text: 'Calce as estradas com paralelepípedo', objective: { kind: 'roads', need: 3 }, coins: 4000, xp: 500 },
   { id: 'kiosk', text: 'Construa o Quiosque da Praia', objective: { kind: 'building', building: 'kiosk' }, coins: 4000, xp: 600 },
   { id: 'shipyard', text: 'Construa o Estaleiro', objective: { kind: 'building', building: 'shipyard' }, coins: 6000, xp: 800 },
   { id: 'apiary', text: 'Construa o Apiário', objective: { kind: 'building', building: 'apiary' }, coins: 8000, xp: 1000 },
@@ -75,6 +79,7 @@ export const GOALS: readonly Goal[] = [
   { id: 'cook-300', text: 'Prepare 300 pratos', objective: { kind: 'stat', stat: 'cooked', need: 300 }, coins: 10000, xp: 1500 },
   { id: 'heart-35', text: 'Seja o melhor amigo da vila inteira', objective: { kind: 'hearts', need: 35 }, coins: 15000, xp: 2000 },
   { id: 'area-3', text: 'Abra a ilha inteira', objective: { kind: 'areas', need: 3 }, coins: 20000, xp: 2500 },
+  { id: 'roads-4', text: 'Faça o calçadão da ilha', objective: { kind: 'roads', need: 4 }, coins: 18000, xp: 2000 },
   { id: 'observatory', text: 'Construa o Observatório', objective: { kind: 'building', building: 'observatory' }, coins: 20000, xp: 2500 },
   { id: 'species-30', text: 'Complete o álbum de peixes', objective: { kind: 'species', need: 30 }, coins: 30000, xp: 4000 },
   { id: 'renovate-36', text: 'Deixe a vila inteira no nível máximo', objective: { kind: 'renovations', need: 36 }, coins: 60000, xp: 6000 },

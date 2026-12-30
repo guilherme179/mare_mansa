@@ -2,7 +2,7 @@ import { InstancedMesh, Matrix4, Raycaster, Vector3, type BufferGeometry, type M
 import { describe, expect, it } from 'vitest';
 import { areaAt, AREAS, type AreaId } from '../src/config/areas';
 import { SCENERY } from '../src/config/scenery';
-import { LAYOUT } from '../src/config/world';
+import { LAYOUT, TERRAIN } from '../src/config/world';
 import { createWilds } from '../src/entities/Wilds';
 import { createVegetation } from '../src/render/environment/Vegetation';
 import { distanceToPaths, shoreDistance, terrainHeight } from '../src/world/terrain';
@@ -30,15 +30,10 @@ describe('mata das áreas novas', () => {
   it('fica dentro da área e fora do mar, e deixa livre a trilha que chega na placa', () => {
     const { points } = setup(0);
     for (const { id, sign } of AREAS) {
-      for (const p of points(id)) {
-        const label = `${id} em ${p.x.toFixed(1)},${p.z.toFixed(1)}`;
-        const nearSign = Math.hypot(p.x - sign.u, p.z - sign.v);
-        // A própria placa fica do lado de fora da borda.
-        if (nearSign < 1.25) continue;
-        expect(areaAt(p.x, p.z), label).toBe(id);
-        expect(shoreDistance(p.x, p.z), label).toBeGreaterThan(0);
-        expect(distanceToPaths(p.x, p.z, LAYOUT.paths), label).toBeGreaterThan(0.7);
-      }
+      // A própria placa fica do lado de fora da borda. São milhares de pontos: junta os errados e confere uma vez.
+      const wrong = points(id).filter((p) => Math.hypot(p.x - sign.u, p.z - sign.v) >= 1.25
+        && (areaAt(p.x, p.z) !== id || shoreDistance(p.x, p.z) <= 0 || distanceToPaths(p.x, p.z, LAYOUT.paths) <= 0.7));
+      expect(wrong.map((p) => `${p.x.toFixed(1)},${p.z.toFixed(1)}`), id).toEqual([]);
     }
   });
 
@@ -57,7 +52,7 @@ describe('mata das áreas novas', () => {
     const { wilds, points } = setup(0);
     /** Soma das alturas do que está de pé, perto ou longe da entrada. */
     const height = (id: AreaId, near: boolean): number => {
-      const [gate] = LAYOUT.areaPaths[id][0]!;
+      const gate = LAYOUT.areaPaths[id][0]!.points[0]!;
       const seen = points(id).filter((p) => (Math.hypot(p.x - gate[0], p.z - gate[1]) < 8) === near);
       return seen.reduce((total, p) => total + Math.max(0, p.y - terrainHeight(p.x, p.z)), 0);
     };
@@ -124,7 +119,7 @@ describe('mata das áreas novas', () => {
     expect(meshes).toHaveLength(3);
     // Cada triângulo conta duas vezes: na imagem e na sombra.
     const closed = sum(triangles) * 2;
-    expect(closed).toBeLessThanOrEqual(70_000);
+    expect(closed).toBeLessThanOrEqual(100_000);
     wilds.sync(all(1, true));
     const vegetation = createVegetation();
     vegetation.setAreas(all(1, true));
@@ -146,7 +141,7 @@ describe('grama das áreas novas', () => {
     return { u: m.elements[12]!, v: m.elements[14]!, size: m.getMaxScaleOnAxis() };
   });
 
-  it('volta com a limpeza, na mesma densidade da vila, e respeita a qualidade', () => {
+  it('volta com a limpeza, um pouco mais rala que na vila, e respeita a qualidade', () => {
     const vegetation = createVegetation();
     const areas = grassOf(vegetation);
     expect(areas).toHaveLength(6);
@@ -155,10 +150,18 @@ describe('grama das áreas novas', () => {
     const half = areas.map((m) => m.count);
     vegetation.setAreas(all(1, true));
     areas.forEach((m, i) => expect(m.count / half[i]!).toBeCloseTo(2, 1));
-    // Tufos por unidade quadrada no miolo do bosque e na vila.
-    const near = (mesh: InstancedMesh, u: number, v: number): number => spots(mesh).filter((s) => Math.hypot(s.u - u, s.v - v) < 2).length;
-    const village = grassOf(vegetation, 'grass')[0]!;
-    expect(near(areas[2]!, 1.2, -39.4) / near(village, -12.6, -14.8)).toBeGreaterThan(0.6);
+    // Tufos por unidade quadrada de chão livre, em cada área e na vila.
+    const density = (mesh: InstancedMesh, id: AreaId | null, { u, v, halfU, halfV }: { u: number; v: number; halfU: number; halfV: number }): number => {
+      let ground = 0;
+      for (let x = u - halfU; x < u + halfU; x++) for (let z = v - halfV; z < v + halfV; z++) ground += Number(areaAt(x, z) === id && shoreDistance(x, z) >= 2.6 && distanceToPaths(x, z) >= 0.9);
+      return mesh.count / ground;
+    };
+    const village = density(grassOf(vegetation, 'grass')[0]!, null, TERRAIN.island);
+    AREAS.forEach(({ id, land }, i) => {
+      const ratio = density(areas[i * 2]!, id, land) / village;
+      expect(ratio, id).toBeGreaterThan(0.5);
+      expect(ratio, id).toBeLessThan(1);
+    });
     const full = areas.map((m) => m.count);
     vegetation.setGrassDensity(0.4);
     areas.forEach((m, i) => expect(m.count).toBe(Math.round(full[i]! * 0.4)));

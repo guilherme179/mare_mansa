@@ -7,7 +7,7 @@ import { LAYOUT, TERRAIN } from '../../config/world';
 import { createRandom } from '../../core/random';
 import type { Entity } from '../../entities/Entity';
 import type { AreaView } from '../../entities/Wilds';
-import { distanceToPaths, gardenDistance, shoreDistance, terrainHeight } from '../../world/terrain';
+import { gardenDistance, nearRoad, shoreDistance, terrainHeight } from '../../world/terrain';
 import { ShapeBuilder, vertexMaterial } from '../ShapeBuilder';
 
 function roundTree(leaf: number): ShapeBuilder {
@@ -45,9 +45,6 @@ function pose({ at, scale, turn, phase }: Plant, time: number, amount: number): 
   const tilt = new Euler(Math.cos(time * 1.1 + phase) * amount * 0.6, turn, Math.sin(time * 1.3 + phase) * amount);
   return new Matrix4().compose(at, new Quaternion().setFromEuler(tilt), new Vector3().setScalar(scale));
 }
-
-/** Chão de grama livre na vila, em unidades quadradas: dá a densidade para as áreas novas. */
-const GRASSY_LAND = 450;
 
 /** Material próprio: alternar o mesmo entre malhas comuns e instanciadas custa caro ao Three.js. */
 const groveMaterial = vertexMaterial.clone();
@@ -106,25 +103,33 @@ interface ScatterOptions {
   colors: readonly number[];
 }
 
-/** Lugar para a grama: longe da água, dos caminhos, da horta e das construções. */
+/** Moitas e clareiras: a grama cresce em manchas, não por igual. */
+const tuftPatch = (u: number, v: number): number => Math.sin(u * 0.62 + Math.sin(v * 0.5) * 1.7) * Math.sin(v * 0.83 + Math.sin(u * 0.37) * 1.3);
+
+/** Lugar para a grama: longe da água, dos caminhos, da horta e das construções. As contas mais baratas vêm antes. */
 const grassGrows = (u: number, v: number, minShore: number): boolean =>
-  shoreDistance(u, v) >= minShore && distanceToPaths(u, v) >= 0.9 && gardenDistance(u, v) >= 0.15
+  tuftPatch(u, v) > -0.25 && !nearRoad(u, v, 0.25) && shoreDistance(u, v) >= minShore && gardenDistance(u, v) >= 0.15
   && !LAYOUT.clearings.some(([cu, cv, r]) => Math.hypot(u - cu, v - cv) < r);
 
-/** Espalha uma forma pequena pela grama usando instancing. */
-function scatter(geometry: BufferGeometry, { count, seed, minShore, colors }: ScatterOptions, area?: AreaId): InstancedMesh {
+/** Nas áreas novas a grama é um pouco mais rala: são muito maiores que o miolo da vila. */
+const AREA_GRASS = 0.7;
+
+/** Espalha uma forma pequena pela grama usando instancing. `rate`: sorteios por unidade quadrada, medidos na vila. */
+function scatter(geometry: BufferGeometry, { count, seed, minShore, colors }: ScatterOptions, area?: AreaId, rate = 0): { mesh: InstancedMesh; rate: number } {
   const random = createRandom(seed);
   const land = area ? AREAS.find((a) => a.id === area)!.land : TERRAIN.island;
-  // Na vila o sorteio insiste até a conta; nas áreas, cada tentativa vale um pedaço de chão, na mesma densidade.
-  const tries = area ? Math.round((count / GRASSY_LAND) * 4 * land.radiusU * land.radiusV) : count * 30;
+  // Na vila o sorteio insiste até a conta; nas áreas, cada tentativa vale um pedaço de chão.
+  const ground = 4 * land.halfU * land.halfV;
+  const tries = area ? Math.round(rate * AREA_GRASS * ground) : count * 40;
+  let attempt = 0;
   const matrices: Matrix4[] = [];
   const tints: Color[] = [];
   const up = new Vector3(0, 1, 0);
-  for (let attempt = 0; attempt < tries && matrices.length < count; attempt++) {
-    const u = land.u + (random() * 2 - 1) * land.radiusU;
-    const v = land.v + (random() * 2 - 1) * land.radiusV;
-    if (!grassGrows(u, v, minShore)) continue;
-    if (area && (areaAt(u, v) !== area || SCENERY[area].blocks.some(([bu, bv, r]) => Math.hypot(u - bu, v - bv) < r))) continue;
+  for (; attempt < tries && (area || matrices.length < count); attempt++) {
+    const u = land.u + (random() * 2 - 1) * land.halfU;
+    const v = land.v + (random() * 2 - 1) * land.halfV;
+    if (areaAt(u, v) !== (area ?? null) || !grassGrows(u, v, minShore)) continue;
+    if (area && SCENERY[area].blocks.some(([bu, bv, r]) => Math.hypot(u - bu, v - bv) < r)) continue;
     const s = 0.6 + random() * 0.8;
     matrices.push(new Matrix4().compose(
       new Vector3(u, terrainHeight(u, v), v),
@@ -139,7 +144,7 @@ function scatter(geometry: BufferGeometry, { count, seed, minShore, colors }: Sc
   mesh.receiveShadow = true;
   // Com todas no lugar: a conta não muda quando a grama rareia.
   mesh.computeBoundingSphere();
-  return mesh;
+  return { mesh, rate: attempt / ground };
 }
 
 export interface VegetationEntity extends Entity {
@@ -153,7 +158,7 @@ export interface VegetationEntity extends Entity {
 
 export function createVegetation(): VegetationEntity {
   // Peças minúsculas: poucas faces e sem tampas, que ninguém vê.
-  const blade = (radius: number, height: number): BufferGeometry => new ConeGeometry(radius, height, 4, 1, true);
+  const blade = (radius: number, height: number): BufferGeometry => new ConeGeometry(radius, height, 3, 1, true);
   const tuft = new ShapeBuilder()
     .add(blade(0.045, 0.28), PALETTE.white, { at: [0, 0.12, 0] })
     .add(blade(0.04, 0.22), PALETTE.white, { at: [0.08, 0.09, 0.02], rot: [0, 0, -0.35] })
@@ -172,12 +177,13 @@ export function createVegetation(): VegetationEntity {
   const flowers = { ...LAYOUT.flowers, minShore: 2.8, colors: [PALETTE.white, PALETTE.yellow, PALETTE.pink] };
   /** `grown`: fração que já nasceu, de 0 a 1. */
   const patch = (mesh: InstancedMesh, area?: AreaId) => ({ mesh, area, full: mesh.count, original: mesh.instanceMatrix.array.slice(), grown: area ? 0 : 1 });
+  const [lawn, meadow] = [scatter(tuft.geometry, tufts), scatter(flower.geometry, flowers)];
   const grass = [
-    patch(scatter(tuft.geometry, tufts)),
-    patch(scatter(flower.geometry, flowers)),
+    patch(lawn.mesh),
+    patch(meadow.mesh),
     ...AREAS.flatMap(({ id }, i) => [
-      patch(scatter(tuft.geometry, { ...tufts, seed: 40 + i }, id), id),
-      patch(scatter(smallFlower.geometry, { ...flowers, seed: 50 + i }, id), id),
+      patch(scatter(tuft.geometry, { ...tufts, seed: 40 + i }, id, lawn.rate).mesh, id),
+      patch(scatter(smallFlower.geometry, { ...flowers, seed: 50 + i }, id, meadow.rate).mesh, id),
     ]),
   ];
   for (const { mesh, area } of grass) mesh.name = area ? `grass-${area}` : 'grass';

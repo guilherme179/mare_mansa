@@ -31,6 +31,7 @@ export function createActions(store: Store<SaveData>, dispatch: Dispatch = creat
     collectExpedition: act('collectExpedition'),
     build: act('build'),
     clearArea: act('clearArea'),
+    improveRoads: act('improveRoads'),
     collectHoney: act('collectHoney'),
     renovate: act('renovate'),
     produce: act('produce'),

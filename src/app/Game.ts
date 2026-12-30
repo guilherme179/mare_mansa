@@ -7,6 +7,7 @@ import { QUALITY } from '../config/render';
 import { now as clock } from '../core/clock';
 import { Store } from '../core/Store';
 import { AREAS } from '../config/areas';
+import { roadLevel } from '../gameplay/roads';
 import { areaById, clearing, freeLots, isAreaOpen, openAreas } from '../gameplay/areas';
 import { feetOf } from '../gameplay/decorating';
 import { remainingMs } from '../gameplay/expedition';
@@ -95,6 +96,7 @@ export async function startGame(
   let firstSync = true;
   let decorated: SaveData['decorations'] = [];
   let opened = '';
+  let paved = 0;
   /** Vila de um amigo na tela; a do jogador continua guardada e correndo. */
   let visiting: SaveData | null = null;
   const sync = (): void => {
@@ -112,10 +114,15 @@ export async function startGame(
     village.lots.sync(lotViews(save, now));
     village.garden.sync(plotViews(save, now));
     const { decorations } = save;
-    if (decorations !== decorated) {
-      village.decorations.sync(decorations);
-      village.clearGrass(decorations.flatMap((d) => feetOf(d.id, d)));
-      decorated = decorations;
+    const paving = roadLevel(save, now);
+    if (decorations !== decorated || paving !== paved) {
+      const feet = decorations.flatMap((d) => feetOf(d.id, d));
+      if (decorations !== decorated) {
+        village.decorations.sync(decorations);
+        village.clearGrass(feet);
+      }
+      village.setRoads(paving, feet);
+      [decorated, paved] = [decorations, paving];
     }
     village.residents.setBuilt(save.buildings.filter((b) => now >= b.readyAt).map((b) => b.buildingId));
     village.residents.setAlerts(

@@ -171,7 +171,7 @@ describe('save e painel das festas', () => {
   it('atualiza a v10 sem perder a viagem do barco e limpa o que veio quebrado', () => {
     const { festivals: _f, seas: _s, sea: _a, ...rest } = TEST_SAVE;
     const old = { ...rest, version: 10, expedition: { durationId: 'media', startedAt: 1, endsAt: 2, seed: 3, level: 1, catches: 9 } };
-    expect(migrateSave(JSON.parse(JSON.stringify(old)))).toMatchObject({ version: 12, festivals: {}, seas: [], sea: 'costa-rasa', expedition: { region: 'costa-rasa', catches: 9 } });
+    expect(migrateSave(JSON.parse(JSON.stringify(old)))).toMatchObject({ version: 13, festivals: {}, seas: [], sea: 'costa-rasa', expedition: { region: 'costa-rasa', catches: 9 } });
     const entry = { edition: 2027, lines: [{ speciesId: 'tainha', form: 'fresco', quantity: 2 }], done: [true, true], gifts: 1 };
     const raw = JSON.parse(JSON.stringify({ ...TEST_SAVE, festivals: { junina: entry, natal: { edition: 'x' } }, seas: ['recife', 'lua'], sea: 'lua' }));
     expect(migrateSave(raw)).toMatchObject({ festivals: { junina: { ...entry, done: [true] } }, seas: ['recife'], sea: 'costa-rasa' });

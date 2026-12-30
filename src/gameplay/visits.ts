@@ -27,6 +27,7 @@ export const visibleVillage = (save: SaveData): SaveData => ({
   decorations: save.decorations,
   garden: save.garden,
   areas: save.areas,
+  roads: save.roads,
   expedition: save.expedition,
   tutorial: 'done',
 });

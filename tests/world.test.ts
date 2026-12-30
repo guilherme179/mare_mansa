@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OLD_SPOTS } from '../src/config/decorations';
-import { AREA_EDGES, EDGES as VILLAGE_EDGES, NODES, PLACES } from '../src/config/village';
+import { AREA_EDGES, EDGES as VILLAGE_EDGES, NODES, PLACES, walk } from '../src/config/village';
 import { LAYOUT } from '../src/config/world';
 import { gardenDistance, terrainHeight } from '../src/world/terrain';
 import { waveHeight } from '../src/world/waves';
@@ -59,7 +58,6 @@ describe('terreno e ondas', () => {
       }
     }
     const free: (readonly [number, number, number])[] = [
-      ...Object.values(OLD_SPOTS).map((d) => [d.u, d.v, 0.6] as const),
       ...[...LAYOUT.roundTrees, ...LAYOUT.pines, ...LAYOUT.bushes, ...LAYOUT.rocks].map(([u, v]) => [u, v, 0.6] as const),
       ...[...LAYOUT.crates, ...LAYOUT.barrels, ...LAYOUT.lanterns].map(([u, v]) => [u, v, 0.3] as const),
       [dock.u + dock.width / 2, dock.startV, 0.5],
@@ -69,9 +67,8 @@ describe('terreno e ondas', () => {
 
   it('não deixa morador atravessar a horta', () => {
     for (const [from, to] of EDGES) {
-      const [[au, av], [bu, bv]] = [NODES[from], NODES[to]];
-      for (let t = 0; t <= 1; t += 0.05) {
-        expect(gardenDistance(au + (bu - au) * t, av + (bv - av) * t), `${from} a ${to}`).toBeGreaterThan(0.4);
+      for (const [u, v] of walk(from, to)) {
+        expect(gardenDistance(u, v), `${from} a ${to}`).toBeGreaterThan(0.4);
       }
     }
   });
@@ -79,9 +76,7 @@ describe('terreno e ondas', () => {
   it('não deixa morador atravessar construção, terreno nem árvore', () => {
     const houses = [...LAYOUT.lots, ...Object.values(PLACES), LAYOUT.stall, LAYOUT.cabin];
     for (const [from, to] of EDGES) {
-      const [[au, av], [bu, bv]] = [NODES[from], NODES[to]];
-      for (let t = 0; t <= 1; t += 0.05) {
-        const [u, v] = [au + (bu - au) * t, av + (bv - av) * t];
+      for (const [u, v] of walk(from, to)) {
         for (const h of houses) {
           const [du, dv, cos, sin] = [u - h.u, v - h.v, Math.cos(h.rotation), Math.sin(h.rotation)];
           // Folga até as paredes: 3,5 de largura por 2,6 de fundo, com a frente um pouco adiantada.
@@ -90,7 +85,6 @@ describe('terreno e ondas', () => {
           expect(Math.hypot(x, z), `${from} a ${to}, perto de ${h.u},${h.v}`).toBeGreaterThan(0.3);
         }
         for (const [tu, tv] of [...LAYOUT.roundTrees, ...LAYOUT.pines, ...LAYOUT.bushes]) expect(Math.hypot(u - tu, v - tv), `${from} a ${to}`).toBeGreaterThan(0.7);
-        for (const d of Object.values(OLD_SPOTS)) expect(Math.hypot(u - d.u, v - d.v), `${from} a ${to}`).toBeGreaterThan(0.5);
       }
     }
   });

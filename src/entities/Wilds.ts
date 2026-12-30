@@ -34,11 +34,11 @@ const REACH: Record<PlantKind, number> = { tree: 1.45, paleTree: 1.45, goldTree:
 
 const FOREST = {
   /** Distância entre árvores e, no mato baixo, até a árvore e a moita mais próximas. */
-  tallGap: 2,
-  lowGap: 1.15,
+  tallGap: 3.4,
+  lowGap: 1.8,
   /** Até onde da beira o mato baixo cresce cheio; mais para dentro a copa já esconde tudo. */
   fringe: 2.4,
-  inner: 0.22,
+  inner: 0.1,
   /** Fração da limpeza que uma planta leva para encolher. */
   shrink: 0.07,
   /** Mudança mínima de `cleared` que vale refazer a malha. */
@@ -98,7 +98,7 @@ function forest(area: AreaDefinition & { id: AreaId }, model: (id: WildModel) =>
 
   /** As contas mais baratas primeiro: a maioria dos sorteios cai em lugar ocupado. */
   const fits = (u: number, v: number, reach: number, shore: number, gap: number): boolean =>
-    areaAt(u, v) === id && toBorder(u, v) > reach
+    areaAt(u - reach, v) === id && areaAt(u + reach, v) === id && toBorder(u, v) > reach
     && placed.every((p) => Math.hypot(u - p.u, v - p.v) > gap)
     && Math.hypot(u - sign.u, v - sign.v) > reach + 0.9
     && SCENERY[id].blocks.every(([bu, bv, r]) => Math.hypot(u - bu, v - bv) > r + reach * 0.55)
@@ -107,24 +107,24 @@ function forest(area: AreaDefinition & { id: AreaId }, model: (id: WildModel) =>
 
   const scatter = (kinds: typeof tall, tries: number, isLow: boolean): void => {
     for (let i = 0; i < tries; i++) {
-      const [u, v] = [land.u + (random() * 2 - 1) * (land.radiusU + 1), land.v + (random() * 2 - 1) * (land.radiusV + 1)];
+      const [u, v] = [land.u + (random() * 2 - 1) * land.halfU, land.v + (random() * 2 - 1) * land.halfV];
       const kind = pick(kinds, random);
-      const size = isLow ? 0.8 + random() * 0.45 : 0.82 + random() * 0.36;
+      const size = isLow ? 0.95 + random() * 0.5 : 1.25 + random() * 0.45;
       const reach = REACH[kind] * size;
       // Coqueiro e samambaia vão até a areia; o resto fica na terra.
-      const shore = kind === 'palm' ? reach + 0.1 : Math.max(reach + 0.35, isLow ? 1.7 : 2.1);
+      const shore = kind === 'palm' ? reach * 1.1 + 0.5 : Math.max(reach + 0.35, isLow ? 1.7 : 2.1);
       if (!fits(u, v, reach, shore, isLow ? FOREST.lowGap : FOREST.tallGap)) continue;
       const edge = Math.min(toBorder(u, v), shoreDistance(u, v) - 1.4);
       if (isLow && edge > FOREST.fringe && random() > FOREST.inner) continue;
       placed.push({ u, v, kind, size, low: isLow });
     }
   };
-  scatter(tall, 2600, false);
-  scatter(low, 1500, true);
+  scatter(tall, 5000, false);
+  scatter(low, 3000, true);
 
   // A limpeza entra pela trilha e se abre para os lados.
   const trails = LAYOUT.areaPaths[id];
-  const [gate] = trails[0]!;
+  const gate = trails[0]!.points[0]!;
   const far = placed.map((p) => Math.hypot(p.u - gate[0], p.v - gate[1]) + distanceToPaths(p.u, p.v, trails) * 0.6);
   const farthest = Math.max(...far);
   return placed.flatMap(({ u, v, kind, size, low: isLow }, i): Piece[] => {

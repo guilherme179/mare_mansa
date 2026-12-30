@@ -124,7 +124,7 @@ describe('despensa e pedidos', () => {
     const save = { ...withKitchen, orders: [order], pantry: { [line.speciesId]: line.quantity } };
     expect(stockFor(save, line)).toBe(line.quantity);
     const result = deliverOrder(save, order.id, T0);
-    expect(result.coins).toBe(orderReward(TEST_SAVE, order).coins);
+    expect(result.coins).toBe(orderReward(TEST_SAVE, order, T0).coins);
     expect(result.save.pantry).toEqual({});
   });
 
@@ -147,7 +147,7 @@ describe('save com horta', () => {
   it('migra o save anterior sem perder nada', () => {
     const { garden: _g, kitchen: _k, pantry: _p, ...old } = TEST_SAVE;
     const save = migrateSave({ ...old, version: 6, stats: { caught: 5 } })!;
-    expect(save).toMatchObject({ version: 12, player: TEST_SAVE.player, inventory: TEST_SAVE.inventory, pantry: {}, kitchen: { stoves: 2, jobs: [] } });
+    expect(save).toMatchObject({ version: 13, player: TEST_SAVE.player, inventory: TEST_SAVE.inventory, pantry: {}, kitchen: { stoves: 2, jobs: [] } });
     expect(save.garden).toHaveLength(GARDEN.freePlots);
     expect(save.stats).toMatchObject({ caught: 5, harvested: 0, cooked: 0 });
   });

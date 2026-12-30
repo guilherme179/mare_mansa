@@ -117,3 +117,17 @@ O save fica em uma coluna `json`, não `jsonb`: a comparação usa um resumo do 
 Pedir e-mail exigiria um serviço de envio e guardaria um dado pessoal só para o caso raro da senha esquecida. A conta tem nome da vila, senha e um código de recuperação. Quem perde os dois não recupera a conta, e a tela avisa isso.
 
 A amizade vale assim que alguém digita o código do outro: passar o código já é o convite. Não há mensagens de texto entre jogadores, então não há o que moderar.
+
+## 22. Uma ilha larga, com ruas de verdade
+
+A primeira ilha era uma cruz: o miolo redondo com três braços. Os prédios ficavam colados e as trilhas eram riscos retos entre eles. A nova é uma terra só, larga, com quase o dobro da distância entre construções. São três fileiras, cada uma com a sua rua na frente, um anel em volta da vila e uma avenida do cais ao bosque. As áreas novas viraram faixas dos lados e do fundo, então abrir uma delas alarga a vila em vez de criar um lugar à parte.
+
+Cada terreno tem um pátio de terra e uma entrada até a rua, inclusive os vazios: dá para ver onde se constrói sem ler nada.
+
+Os terrenos mantiveram os nomes, então nenhuma construção mudou de dono ou de vizinho. Os enfeites acompanham o que tinham por perto; o que não couber volta para a loja pelo preço inteiro.
+
+## 23. Estradas que melhoram de uma vez
+
+O piso vale para a ilha inteira, em vez de trecho por trecho: são três decisões grandes, com um antes e depois visível, e não dezenas de compras miúdas. Cascalho, paralelepípedo e calçadão custam 2,5 mil, 35 mil e 200 mil moedas, nos níveis 6, 12 e 16. As encomendas passam a pagar 5%, 10% e 15% a mais, e os moradores andam mais depressa.
+
+A experiência é de 1% do preço, como nas reformas. No simulador, a terceira área abre no dia 30 (2 visitas de 45 min) ou no dia 35 (3 de 10 min), quase como antes, e o paralelepípedo chega entre o dia 27 e o dia 37. Em 45 dias ninguém chegou ao calçadão: é a meta mais longa das três.

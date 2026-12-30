@@ -19,14 +19,14 @@ import { createRandom } from '../../core/random';
 import { terrainHeight } from '../../world/terrain';
 import type { Entity } from '../../entities/Entity';
 
-const MAP_SIZE = 384;
+const MAP_SIZE = 480;
 const SPOT_MAP_SIZE = 224;
 const SURFACE = {
   from: { u: -30, v: -32 },
   to: { u: 30, v: 18 },
   step: 0.8,
   /** Costa das áreas novas, sem barco nem cais: malha mais larga até aqui. */
-  outer: { from: { u: -54, v: -54 }, to: { u: 54, v: 18 }, step: 1.6 },
+  outer: { from: { u: -66, v: -62 }, to: { u: 66, v: 18 }, step: 2 },
   /** Distância das linhas da malha para fora da área fina. */
   border: [1.5, 3.5, 6, 9, 12, 15, 18, 22, 28, 40, 80],
 };

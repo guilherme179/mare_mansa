@@ -22,6 +22,7 @@ import { sellFromPantry } from './pantry';
 import { collectJob, startJob } from './production';
 import { renovate } from './renovation';
 import { sellToRestaurant } from './restaurant';
+import { improveRoads } from './roads';
 import { buyChart, chooseSea } from './seas';
 import { buyBait, selectBait } from './shop';
 import { finishTutorial, startTutorial } from './tutorial';
@@ -69,6 +70,7 @@ export const RULES = {
   finishTutorial: plain<[]>([], (s) => finishTutorial(s)),
   gift: rule<[string, string], ReturnType<typeof giveGift>>([text, text], (s, now, id, key) => giveGift(s, id, key, now)),
   harvest: rule<[number | undefined], ReturnType<typeof harvest>>([maybeCount], (s, now, index) => harvest(s, now, index)),
+  improveRoads: rule<[], ReturnType<typeof improveRoads>>([], (s, now) => improveRoads(s, now)),
   land: rule<[Quality], ReturnType<typeof land>>([quality], (s, now, q) => land(s, q, now)),
   moveDecoration: rule<[number, Spot], ReturnType<typeof moveDecoration>>([count, spot], (s, now, index, at) => moveDecoration(s, index, at, now)),
   placeDecoration: rule<[string, Spot], ReturnType<typeof placeDecoration>>([text, spot], (s, now, id, at) => placeDecoration(s, id, at, now)),

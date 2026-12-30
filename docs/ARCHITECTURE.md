@@ -32,7 +32,8 @@ main.ts ─► app/Game (composição)
 - `gameplay/upgrades.ts`, `goals.ts` e `unlocks.ts`: melhorias, enfeites, metas e o que cada nível libera, a partir dos catálogos em `data/`.
 - A interface dos painéis fica em `ui/panels/`, um arquivo por botão da barra.
 - `audio/Sound.ts`: a música é sintetizada com Web Audio; mar, gaivotas e efeitos são gravações CC0 em `public/sounds`. `app/soundEvents.ts` liga mudanças do save e da pesca aos efeitos.
-- `config/village.ts`: estabelecimentos fixos e a malha de caminhos, que desenha a terra batida e guia os moradores (`entities/Residents`).
+- `config/village.ts`: a planta da vila. Pontos (`NODES`) ligados por ruas viram curvas suaves (`world/curves.ts`), usadas no desenho do chão, nas folgas e no passeio dos moradores (`walk`). `config/world.ts` acrescenta sozinho a entrada até cada porta e o pátio de cada terreno.
+- `gameplay/roads.ts`: piso das estradas, um só para a ilha inteira, do 1 ao 4. O save guarda o nível de destino e o fim da obra, como nas reformas. Preços e efeitos em `config/roads.ts`. Save na versão 13, que também mudou a ilha: `services/resettle.ts` leva cada enfeite para perto do vizinho que ele tinha.
 - `gameplay/shop.ts` (iscas) e `restaurant.ts` (peixe do dia).
 - `gameplay/garden.ts`, `kitchen.ts` e `pantry.ts`: canteiros, fogões e despensa. Os horários de plantio e preparo ficam no save, então tudo cresce com o jogo fechado. `app/plotViews.ts` traduz a horta para a cena. 
 - `gameplay/renovation.ts`: níveis das construções. O save guarda o nível de destino e o fim da reforma; `levelOf` devolve o nível em uso, então ninguém precisa abrir o jogo para concluir a obra. Preços e efeitos ficam em `config/buildingLevels.ts`. Os dois campos são opcionais, por isso a versão do save não mudou.
@@ -64,10 +65,11 @@ A vila usa um plano `(u, v)`: `u` para a direita da tela, `v` em direção à c�
 - A sombra é redesenhada em intervalos, não a cada quadro, e acompanha a câmera: usa a menor das regiões de `RENDER.shadowReach` que cobre a tela, e anda de pixel em pixel do mapa para a borda não tremer.
 - Qualidade: três níveis em `config/render.ts` (resolução, sombra, grama). `services/deviceQuality.ts` dá o palpite inicial e `render/quality.ts` desce um nível se a lentidão persistir. Nunca sobe durante a visita; o nível medido é lembrado por alguns dias, fora do save.
 - Terreno: `world/terrain.ts` é a única fonte de altura, usada pela malha, pela água, pelo posicionamento e pelos testes.
+- Ruas: `render/environment/roadMap.ts` guarda em uma textura a distância até a beira e até o meio de cada rua, e `roadShader.ts` desenha o piso a partir dela, dentro do material do chão. Por isso a beira fica nítida em qualquer zoom e trocar o piso é só mudar um número. Postes e floreiras (`entities/StreetFurniture`) dão lugar aos enfeites do jogador.
 - Água: shader próprio, com malha fina só perto da ilha. O terreno é assado em textura para cor por profundidade e espuma. As ondas vêm de `config/waves.ts`, que gera o GLSL e também move barco e boias.
 - Uma entidade implementa `{ object, update?(dt, time) }`.
 
-Medido na vila inicial em qualidade alta (1440×900, Intel Iris Xe, Edge headless): 118 draw calls e 320 mil triângulos no quadro que redesenha a sombra, 56 a 60 fps. Com a ilha inteira na tela e as três áreas abertas, 144 draw calls e 373 mil triângulos. Nos mares distantes, a ilha inteira some e a cena fica em 18 a 22 draw calls e até 65 mil triângulos. O maior custo é preencher pixels, não geometria.
+Medido na vila inicial em qualidade alta (1440×900, Intel Iris Xe, Edge headless): cerca de 107 draw calls e 400 mil triângulos no quadro que redesenha a sombra, 60 fps. Com a ilha inteira na tela e as três áreas abertas, em qualidade média, 144 draw calls e 384 mil triângulos. Nos mares distantes, a ilha inteira some e a cena fica em 18 a 22 draw calls e até 65 mil triângulos. O maior custo é preencher pixels, não geometria.
 
 ## Como adicionar
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SaveData } from '../shared/save';
 import { TEST_SAVE } from '../src/app/testSave';
-import { DECORATING, OLD_SPOTS } from '../src/config/decorations';
+import { DECORATING } from '../src/config/decorations';
 import { EDGES, NODES, PLACES } from '../src/config/village';
 import { LAYOUT } from '../src/config/world';
 import { DECORATIONS } from '../src/data/decorations';
@@ -107,9 +107,11 @@ describe('comprar, mudar e devolver', () => {
 });
 
 describe('save dos enfeites', () => {
-  it('põe os enfeites antigos onde eles estavam', () => {
+  it('traz os enfeites antigos para um lugar livre da ilha nova', () => {
     const old = { ...JSON.parse(JSON.stringify(TEST_SAVE)), version: 7, decorations: ['bench', 'statue', 'sumiu', 'toString'] };
-    expect(migrateSave(old)!.decorations).toEqual([{ id: 'bench', ...OLD_SPOTS.bench }, { id: 'statue', ...OLD_SPOTS.statue }]);
+    const { decorations } = migrateSave(old)!;
+    expect(decorations.map((d) => d.id)).toEqual(['bench', 'statue']);
+    decorations.forEach((d, i) => expect(spotRefusal(decorations, d.id, d, i)).toBeNull());
   });
 
   it('guarda a versão nova e descarta peças quebradas', () => {

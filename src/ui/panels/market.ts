@@ -40,7 +40,7 @@ export function orderCards({ save, now }: PanelContext): string {
         const have = Math.min(stockFor(save, line), line.quantity);
         return wantedLine(art, name, have, line.quantity);
       });
-      const { coins, xp } = orderReward(save, order);
+      const { coins, xp } = orderReward(save, order, now);
       return card({
         art: portrait(order.customerId),
         title: customer,

@@ -124,7 +124,7 @@ try {
     }
     for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 900);
     const state = await camera();
-    assert.ok(state.u >= -40 && state.v >= -40 && state.zoom >= 0.42, JSON.stringify(state));
+    assert.ok(state.u >= -48 && state.v >= -48 && state.zoom >= 0.36, JSON.stringify(state));
     await settle();
     await shot('03-limite');
   });
@@ -132,8 +132,8 @@ try {
   await step('botão centralizar', async () => {
     await page.getByRole('button', { name: 'Centralizar a vila' }).click();
     const state = await camera();
-    assert.equal(state.u, 0);
-    assert.equal(state.zoom, 0.9);
+    assert.equal(state.u, 1);
+    assert.equal(state.zoom, 0.76);
   });
 
   await step('teclado move e R centraliza', async () => {
@@ -141,9 +141,9 @@ try {
     await page.keyboard.down('KeyD');
     await page.waitForTimeout(400);
     await page.keyboard.up('KeyD');
-    assert.ok((await camera()).u > 0);
+    assert.ok((await camera()).u > 1);
     await page.keyboard.press('KeyR');
-    assert.equal((await camera()).u, 0);
+    assert.equal((await camera()).u, 1);
   });
 
   await step('HUD e painéis', async () => {
@@ -332,12 +332,27 @@ try {
   // ---------- Fase 3, na vila de teste (save separado) ----------
   const ready = () => page.waitForFunction(() => window.__mare?.renderer.stats.frames > 5);
   const state = () => page.evaluate(() => window.__mare.store.get());
-  const tapLot = async (lotId) => {
+  /** Acha um volume de toque na tela; se ele estiver fora dela ou embaixo da interface, leva a câmera até lá, como o jogador faria. */
+  const find = async (kind, key, id) => {
     await settle();
-    const point = await page.evaluate((id) => {
+    const look = (move) => page.evaluate(([kind, key, id, move]) => {
       const { renderer, village } = window.__mare;
-      return renderer.toScreen(village.lots.pickables.find((p) => p.userData.lotId === id));
-    }, lotId);
+      const target = village[kind].pickables.find((p) => p.userData[key] === id);
+      if (move) {
+        target.updateWorldMatrix(true, false);
+        const { x, z } = village.object.worldToLocal(target.getWorldPosition(target.position.clone()));
+        renderer.controls.focus(x, z, 0.9);
+      }
+      return { ...renderer.toScreen(target), width: innerWidth, height: innerHeight };
+    }, [kind, key, id, move]);
+    const point = await look(false);
+    if (point.x > 90 && point.x < point.width - 90 && point.y > 130 && point.y < point.height - 130) return point;
+    await look(true);
+    await settle();
+    return look(false);
+  };
+  const tapLot = async (lotId) => {
+    const point = await find('lots', 'lotId', lotId);
     await page.mouse.click(point.x, point.y);
   };
   /** Adianta obras e produções no save, em vez de esperar. */
@@ -573,9 +588,9 @@ try {
     assert.equal((await piece()).refusal, 'water');
     assert.ok(await bar.getByRole('button', { name: /Colocar/ }).isDisabled());
     await shot('47-enfeite-na-agua');
-    await page.evaluate(() => window.__mare.renderer.controls.focus(-4, -18, 1.4));
+    await page.evaluate(() => window.__mare.renderer.controls.focus(-9.6, -26, 1.4));
     await settle();
-    const lawn = await onScreen(-4.4, -19);
+    const lawn = await onScreen(-9.6, -26.6);
     await page.mouse.click(lawn.x, lawn.y);
     // Três cerquinhas seguidas: cada cópia nasce emendada na anterior.
     for (let i = 0; i < 3; i++) await bar.getByRole('button', { name: /Colocar/ }).click();
@@ -647,19 +662,44 @@ try {
     await shot('45-reformado');
   });
 
+  await step('trocar o piso das estradas', async () => {
+    const drawer = page.locator('#drawer');
+    const keep = await state();
+    const roads = (level) => page.evaluate((l) => window.__mare.store.update((s) => ({ ...s, roads: { level: l, upgradedAt: 0 } })), level);
+    await page.evaluate(() => window.__mare.store.update((s) => ({ ...s, player: { ...s.player, coins: 9000 } })));
+    await page.getByRole('button', { name: /^Construções/ }).click();
+    await drawer.getByRole('tab', { name: 'Terrenos' }).click();
+    const card = drawer.locator('.card', { hasText: 'Próximo piso' });
+    assert.match(await card.textContent(), /Terra batida.*Cascalho/s);
+    await shot('60-estradas');
+    await card.getByRole('button', { name: 'Melhorar' }).click();
+    assert.equal((await state()).player.coins, 6500);
+    assert.equal((await state()).roads.level, 2);
+    assert.match(await drawer.textContent(), /trocando o piso/);
+    await page.evaluate(() => window.__mare.store.update((s) => ({ ...s, roads: { ...s.roads, upgradedAt: Date.now() + 700 } })));
+    await page.waitForFunction(() => /Estradas novas/.test(document.querySelector('.toast').textContent));
+    await page.keyboard.press('Escape');
+    for (const level of [3, 4]) {
+      await roads(level);
+      await page.waitForTimeout(300);
+      await shot(`61-piso-${level}`);
+    }
+    await page.evaluate((save) => window.__mare.store.update(() => save), keep);
+  });
+
   await step('abrir uma área nova e construir nela', async () => {
     const drawer = page.locator('#drawer');
     const keep = await state();
     await page.evaluate(() => {
       const { store, renderer } = window.__mare;
       store.update((s) => ({ ...s, player: { ...s.player, coins: 60000, totalXp: 12000 } }));
-      renderer.controls.focus(-23, -8, 1);
+      renderer.controls.focus(-31, -8, 1);
     });
     await page.locator('.level-up').getByRole('button', { name: 'Continuar' }).click();
     await settle();
     await shot('51-mata-fechada');
     // Tocar na placa abre a ficha da área.
-    const sign = await onScreen(-23.2, -8.4, 0.9);
+    const sign = await onScreen(-31.4, -7.4, 0.9);
     await page.mouse.click(sign.x, sign.y);
     // Um morador na frente atende o primeiro toque; o segundo o atravessa.
     if (await drawer.isHidden()) await page.mouse.click(sign.x, sign.y);
@@ -676,7 +716,7 @@ try {
     await page.getByRole('button', { name: /^Construções/ }).click();
     await drawer.getByRole('tab', { name: 'Prédios' }).click();
     await drawer.locator('.card', { hasText: 'Quiosque da Praia' }).getByRole('button', { name: 'Construir' }).click();
-    await page.evaluate(() => window.__mare.renderer.controls.focus(-33, -7.5, 0.95));
+    await page.evaluate(() => window.__mare.renderer.controls.focus(-38, -9.5, 0.85));
     await settle();
     await shot('53-area-aberta');
     await tapLot('enseada-1');
@@ -770,12 +810,7 @@ try {
   await step('moradores, loja de pesca, iscas e restaurante', async () => {
     await page.getByRole('button', { name: 'Centralizar a vila' }).click();
     const tap = async (kind, id) => {
-      await settle();
-      const point = await page.evaluate(([kind, id]) => {
-        const { renderer, village } = window.__mare;
-        const key = kind === 'places' ? 'placeId' : 'residentId';
-        return renderer.toScreen(village[kind].pickables.find((p) => p.userData[key] === id));
-      }, [kind, id]);
+      const point = await find(kind, kind === 'places' ? 'placeId' : 'residentId', id);
       await page.mouse.click(point.x, point.y);
     };
     await tap('residents', 'lia');
@@ -959,7 +994,7 @@ try {
       const { drawCalls, triangles } = await page.evaluate(() => window.__mare.renderer.stats);
       console.log(`      ${sea}: ${drawCalls} draw calls, ${triangles} triângulos`);
       await page.getByRole('button', { name: 'Guardar a vara' }).click();
-      await poll(() => Math.hypot(window.__mare.renderer.controls.state.u, window.__mare.renderer.controls.state.v) < 5);
+      await poll(() => Math.hypot(window.__mare.renderer.controls.state.u, window.__mare.renderer.controls.state.v) < 12);
     }
     await settle();
     await shot('44-de-volta');

@@ -26,8 +26,8 @@ export const QUALITY_CHECK = {
 
 export const RENDER = {
   /** Metade do lado da região sombreada, que acompanha a câmera: a menor que cobre a tela. */
-  shadowReach: [18, 26, 38, 56],
-  shadowFar: 120,
+  shadowReach: [18, 26, 38, 54, 68],
+  shadowFar: 150,
   maxDeltaSeconds: 0.05,
   exposure: 1.0,
 } as const;

@@ -35,6 +35,7 @@ Feito: melhorias de vara, molinete, motor e porão; enfeites; álbum com oito es
 - [x] Calendário com nove festas por ano: o Barco da Festa atraca, pede seis entregas e deixa um enfeite que não se compra.
 - [x] Lembranças dos sete moradores, uma para cada amizade completa.
 - [x] Quatro mares novos com 22 espécies, carta náutica e peixe da temporada.
+- [x] Ilha redesenhada: uma terra larga, construções espaçadas, ruas em curva e estradas com quatro pisos.
 - [ ] Balancear a renda passiva jogando: ela ainda rende mais do que a vila tem para vender.
 
 ## Fase 5 — Persistência

@@ -18,6 +18,7 @@ import { createProps } from '../entities/Props';
 import { createSeaSpots, type SeaSpotsEntity } from '../entities/SeaSpots';
 import { createSeagulls } from '../entities/Seagulls';
 import { createStall } from '../entities/Stall';
+import { createStreetFurniture, type StreetFurnitureEntity } from '../entities/StreetFurniture';
 import { createTerrain } from '../render/environment/Terrain';
 import { createVegetation, type VegetationEntity } from '../render/environment/Vegetation';
 import { createWater } from '../render/environment/Water';
@@ -45,6 +46,8 @@ export interface VillageScene extends Entity {
   wilds: WildsEntity;
   /** Trilhas, terrenos e passeios das áreas já abertas. */
   setOpenAreas(ids: readonly AreaId[]): void;
+  /** Piso das estradas, de 1 a 4, e o chão ocupado por enfeites. */
+  setRoads: StreetFurnitureEntity['sync'];
   setGrassDensity: VegetationEntity['setGrassDensity'];
   clearGrass: VegetationEntity['clearGrass'];
 }
@@ -63,11 +66,13 @@ export function createVillageScene(): VillageScene {
   const vegetation = createVegetation();
   const terrain = createTerrain();
   const wilds = createWilds();
+  const furniture = createStreetFurniture();
   const entities: Entity[] = [
     terrain,
     water,
     vegetation,
     wilds,
+    furniture,
     placed(createCabin(), LAYOUT.cabin),
     placed(createStall(), LAYOUT.stall),
     createDock(),
@@ -121,6 +126,11 @@ export function createVillageScene(): VillageScene {
       terrain.setOpenAreas(ids);
       lots.setOpenAreas(ids);
       residents.setOpenAreas(ids);
+    },
+    setRoads(level, taken) {
+      terrain.setRoads(level);
+      residents.setRoads(level);
+      furniture.sync(level, taken);
     },
     setGrassDensity: vegetation.setGrassDensity,
     clearGrass: vegetation.clearGrass,

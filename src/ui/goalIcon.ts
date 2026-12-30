@@ -3,6 +3,7 @@ import { buildingIcon, SITE_ICON } from './buildingIcon';
 import { fishIcon } from './fishIcon';
 import { portrait } from './portrait';
 import { areaIcon } from './thumbs/areas';
+import { roadsIcon } from './thumbs/roads';
 import { expeditionIcon } from './thumbs/boat';
 import { cropIcon } from './thumbs/crops';
 import { decorationIcon } from './thumbs/decorations';
@@ -30,6 +31,7 @@ export function goalIcon(objective: Objective): string {
   if (objective.kind === 'decorations') return decorationIcon('flowerbed');
   if (objective.kind === 'decorationKinds') return decorationIcon('fountain');
   if (objective.kind === 'hearts') return portrait('rosa');
+  if (objective.kind === 'roads') return roadsIcon(objective.need);
   if (objective.kind === 'areas') return areaIcon('enseada');
   if (objective.kind === 'seas') return seaIcon('recife');
   return STATS[objective.stat];

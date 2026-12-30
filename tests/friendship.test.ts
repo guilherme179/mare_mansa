@@ -109,7 +109,7 @@ describe('amizade', () => {
     const order = { id: 1, customerId: 'cida', lines: [{ speciesId: 'garoupa', form: 'fresco', quantity: 3 }], availableAt: 0 };
     const trip = EXPEDITIONS.at(-1)!;
     const [plain, helped] = [none, best].map((s) => ({
-      paid: orderReward(s, order).coins,
+      paid: orderReward(s, order, NOON).coins,
       cook: cookMs(s, DISHES[5]!, NOON),
       grow: growMs(s, CROPS[3]!),
       rare: villageBoost(s, NOON),

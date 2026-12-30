@@ -4,8 +4,10 @@ import { DECORATING, OLD_SPOTS } from '../config/decorations';
 import { EXPEDITIONS } from '../config/fishing';
 import { INITIAL_SAVE } from '../config/game';
 import { GARDEN, KITCHEN, MAX_PLOTS } from '../config/garden';
+import { ROADS } from '../config/roads';
 import { SEAS } from '../config/seas';
 import { SAVE_VERSION, type Expedition, type FestivalEntry, type FishingLine, type Friend, type Kitchen, type Order, type OrderLine, type PlacedBuilding, type PlacedDecoration, type Plot, type SaveData, type TutorialStatus } from '../../shared/save';
+import { resettle } from './resettle';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isCount = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v) && v >= 0;
@@ -84,6 +86,12 @@ function festivals(v: unknown): Record<string, FestivalEntry> {
   );
 }
 
+function roads(v: unknown): SaveData['roads'] {
+  const { level, upgradedAt } = isRecord(v) ? v : {};
+  if (!Number.isInteger(level) || (level as number) < 2 || (level as number) > ROADS.length) return { level: 1, upgradedAt: 0 };
+  return { level: level as number, upgradedAt: isCount(upgradedAt) ? (upgradedAt as number) : 0 };
+}
+
 const TUTORIAL_STATUS: readonly unknown[] = ['new', 'active', 'done'] satisfies TutorialStatus[];
 
 /** Converte um save armazenado para a versão atual; null se for irrecuperável. */
@@ -132,13 +140,22 @@ export function migrateSave(raw: unknown): SaveData | null {
     data = { ...data, version: 11, festivals: {}, seas: [], sea: 'costa-rasa', expedition: isRecord(trip) ? { ...trip, region: 'costa-rasa' } : null };
   }
   // Até a v11 o sorteio da pesca não ficava no save.
-  if (data.version === 11) data = { ...data, version: SAVE_VERSION, seed: 0, casts: 0, line: null };
+  if (data.version === 11) data = { ...data, version: 12, seed: 0, casts: 0, line: null };
+  // Até a v12 a ilha era menor e as estradas não melhoravam.
+  let refund = 0;
+  if (data.version === 12) {
+    const { areas } = data;
+    const open = AREAS.map((a) => a.id).filter((id) => isRecord(areas) && isCount(areas[id]));
+    const moved = resettle(Array.isArray(data.decorations) ? data.decorations.filter(isDecoration) : [], open);
+    refund = moved.coins;
+    data = { ...data, version: SAVE_VERSION, roads: null, decorations: moved.decorations };
+  }
   const seas = strings(data.seas).filter((id) => SEAS.some((s) => s.id === id));
   const { coins, gems, totalXp } = raw.player;
   if (data.version !== SAVE_VERSION || !isCount(coins) || !isCount(totalXp) || !isRecord(data.discovered)) return null;
   return {
     version: SAVE_VERSION,
-    player: { coins: coins as number, gems: isCount(gems) ? (gems as number) : 0, totalXp: totalXp as number },
+    player: { coins: (coins as number) + refund, gems: isCount(gems) ? (gems as number) : 0, totalXp: totalXp as number },
     inventory: counts(raw.inventory),
     discovered: counts(data.discovered),
     expedition: isExpedition(data.expedition) ? data.expedition : null,
@@ -155,6 +172,7 @@ export function migrateSave(raw: unknown): SaveData | null {
     kitchen: kitchen(data.kitchen),
     pantry: isRecord(data.pantry) ? counts(data.pantry) : {},
     areas: isRecord(data.areas) ? counts(data.areas) : {},
+    roads: roads(data.roads),
     friends: friends(data.friends),
     festivals: festivals(data.festivals),
     seas,
