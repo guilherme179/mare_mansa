@@ -6,6 +6,7 @@ import { expeditionIcon, RETURN_ICON } from '../thumbs/boat';
 import { SEAS } from '../../config/seas';
 import { FISH } from '../../data/fish';
 import { currentSea, isSeaOpen, seaRefusal, seasonFish } from '../../gameplay/seas';
+import { SCENES } from '../thumbs/scenes';
 import { seaIcon } from '../thumbs/seas';
 import { baitCards } from './places';
 import { action, card, coins, countdown, locked, type PanelContext, type ToolbarPanel } from './common';
@@ -73,7 +74,7 @@ const seas = ({ save, level }: PanelContext): string =>
 export const FISHING_PANEL: ToolbarPanel = {
   id: 'fishing',
   label: 'Pescar',
-  icon: 'fishing',
+  art: SCENES.cast,
   badge: ({ save, now }) => Number(!!save.expedition && save.expedition.endsAt <= now),
   tabs: [
     {

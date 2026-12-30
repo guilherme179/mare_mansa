@@ -1,4 +1,4 @@
-import { FIGHT, QUALITIES } from '../../config/fishing';
+import { QUALITIES } from '../../config/fishing';
 import { SEAS } from '../../config/seas';
 import { FISH } from '../../data/fish';
 import { HONEY } from '../../data/honey';
@@ -11,14 +11,17 @@ import { pantryIcon } from '../pantryIcon';
 import { SCENES } from '../thumbs/scenes';
 import { card, stock, type PanelContext, type ToolbarPanel } from './common';
 
+const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
+
 const inventory = ({ save }: PanelContext): string =>
   stock(save)
     .map((i) =>
       card({
         art: fishIcon(i.species.id),
+        tile: true,
+        count: i.quantity,
         title: itemName(i),
-        detail: `Peixe ${i.species.rarity}, qualidade ${QUALITIES[i.quality].label.toLowerCase()}`,
-        side: `<b>×${i.quantity}</b>`,
+        detail: `<span class="sr">Qualidade </span>${QUALITIES[i.quality].label}`,
       }),
     )
     .join('') || card({ art: SCENES.basket, title: 'Vazio', detail: 'Vá pescar!' });
@@ -30,9 +33,10 @@ const pantry = ({ save }: PanelContext): string =>
       if (!item) return '';
       return card({
         art: pantryIcon(id),
+        tile: true,
+        count: quantity,
         title: item.name,
-        detail: `${isDish(item) ? 'Prato pronto' : id === HONEY.id ? 'Do Apiário' : 'Colheita da horta'}, vale ${item.price} moedas`,
-        side: `<b>×${quantity}</b>`,
+        detail: `${isDish(item) ? 'Prato pronto' : id === HONEY.id ? 'Do Apiário' : 'Da horta'}<br>Vale ${item.price} moedas`,
       });
     })
     .join('') || card({ art: SCENES.basket, title: 'Despensa vazia', detail: 'Colha na horta ou prepare um prato.' });
@@ -45,15 +49,16 @@ const album = ({ save, level }: PanelContext): string =>
       return record === undefined
         ? card({
             art: fishIcon(f.id, true),
+            tile: true,
             title: '???',
-            detail: `Peixe ${f.rarity}, ${isSeaOpen(save, id) || f.minLevel > level ? `aparece a partir do nível ${f.minLevel}` : 'espera por você neste mar'}`,
+            detail: `${capital(f.rarity)}<br>${isSeaOpen(save, id) || f.minLevel > level ? `Do nível ${f.minLevel} em diante` : 'Espera por você aqui'}`,
             muted: true,
           })
         : card({
             art: fishIcon(f.id),
+            tile: true,
             title: f.name,
-            detail: `Peixe ${f.rarity} que vale ${f.basePrice} moedas<br>Seu recorde: ${record.toLocaleString('pt-BR')} kg`,
-            side: `<small>+${FIGHT[f.rarity].xp} XP</small>`,
+            detail: `${capital(f.rarity)}<br>Vale ${f.basePrice} moedas<br>Recorde: ${record.toLocaleString('pt-BR')} kg`,
           });
     }).join('')}`;
   }).join('');
@@ -61,7 +66,7 @@ const album = ({ save, level }: PanelContext): string =>
 export const BAG_PANEL: ToolbarPanel = {
   id: 'inventory',
   label: 'Inventário',
-  icon: 'inventory',
+  art: SCENES.basket,
   tabs: [
     {
       id: 'stock',

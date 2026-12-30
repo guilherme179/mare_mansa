@@ -86,7 +86,7 @@ const sales = (context: PanelContext): string =>
 export const MARKET_PANEL: ToolbarPanel = {
   id: 'market',
   label: 'Mercado',
-  icon: 'market',
+  art: buildingIcon('market'),
   initialTab: ({ save, now }) => (isBuilt(save, 'market', now) ? 'orders' : 'sell'),
   badge: ({ save, now }) => (isBuilt(save, 'market', now) ? save.orders.filter((o) => canDeliver(save, o, now)).length : 0),
   tabs: [

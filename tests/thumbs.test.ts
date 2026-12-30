@@ -31,7 +31,7 @@ const EXTRAS = (Object.keys(EXTRA_BUILDINGS) as (keyof typeof EXTRA_BUILDINGS)[]
 const ICONS = [
   ...PLOTS,
   ...KITCHEN,
-  LINE_ICONS.garden,
+  LINE_ICONS.options,
   LINE_ICONS.rotate,
   LINE_ICONS.move,
   LINE_ICONS.check,

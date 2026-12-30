@@ -99,11 +99,17 @@ const definition = (save: SaveData, lotId: string) => BUILDINGS.find((b) => b.id
 
 export const buildingName = (save: SaveData, lotId: string): string => definition(save, lotId)?.name ?? 'Construção';
 
+export const buildingArt = (save: SaveData, lotId: string): string => {
+  const id = definition(save, lotId)?.id;
+  return id ? buildingIcon(id) : '';
+};
+
 /** Painel aberto ao clicar em uma construção. */
 export function buildingPanel(lotId: string): Panel {
   return {
     id: `lot:${lotId}`,
     label: 'Construção',
+    art: '',
     tabs: [
       {
         id: 'main',

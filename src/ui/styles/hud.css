@@ -1,0 +1,143 @@
+/* ---------- topo ---------- */
+.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: max(16px, env(safe-area-inset-top)) 20px 0; }
+.level { display: flex; align-items: center; }
+.badge { position: relative; z-index: 1; display: grid; place-items: center; flex: none; width: 58px; height: 58px; padding-top: 3px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #3fb0a5, var(--teal) 62%); color: #fff; font-weight: 800; font-size: 1.5rem; border: 5px solid var(--gold); box-shadow: 0 3px 0 var(--gold-dark), 0 8px 16px rgb(30 45 50 / 24%); }
+.xp { position: relative; width: 190px; margin-left: -16px; }
+.bar { height: 32px; border: 4px solid var(--rim); border-radius: 99px; background: var(--cream-dark); overflow: hidden; box-shadow: var(--lift); }
+.bar i { display: block; height: 100%; border-radius: 0 99px 99px 0; background: linear-gradient(#ffdc7d, #f3ae42); transition: width 0.4s; }
+.xp small { position: absolute; inset: 0 8px 0 20px; display: grid; place-items: center; font-size: 0.82rem; font-weight: 800; }
+.coins { display: flex; align-items: center; gap: 8px; height: 42px; padding: 2px 20px 0 0; border-radius: 99px; font-weight: 700; font-size: 1.3rem; }
+.coins svg { width: 46px; height: 46px; margin: -4px 0 0 -14px; filter: drop-shadow(0 3px 0 rgb(90 55 30 / 28%)); }
+#hud .next-goal { margin-right: auto; display: flex; align-items: center; gap: 10px; max-width: 390px; padding: 4px 22px 4px 10px; border-radius: 99px; text-align: left; }
+.next-goal figure svg { display: block; width: 46px; height: 46px; }
+.next-goal figure svg.fish-icon { height: 33px; }
+.next-goal > div { display: grid; line-height: 1.25; }
+.next-goal small { font-size: 0.82rem; font-weight: 800; color: var(--teal); }
+.next-goal span { font-size: 0.9rem; font-weight: 700; }
+.next-goal.done { background: #ffefb8; border-color: #ffd873; }
+
+/* ---------- barra de baixo: botões redondos, sem moldura em volta ---------- */
+.toolbar { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; gap: 8px; }
+.toolbar button { position: relative; display: grid; justify-items: center; gap: 1px; width: 82px; }
+.disc { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; border: 4px solid var(--rim); background: radial-gradient(circle at 38% 28%, #fff3d2, #f3d595); box-shadow: var(--lift); transition: translate 0.14s, background 0.14s; }
+.disc svg { width: 50px; height: 50px; }
+.toolbar button > span { font: 700 0.95rem/1.15 var(--display); color: #fff; text-shadow: 0 0 3px var(--ink), 1.5px 0 1px var(--ink), -1.5px 0 1px var(--ink), 0 1.5px 1px var(--ink), 0 -1.5px 1px var(--ink), 0 3px 4px rgb(40 25 15 / 45%); }
+.toolbar button:hover .disc { translate: 0 -4px; }
+.toolbar button:active .disc { translate: 0 2px; }
+.toolbar button[aria-expanded='true'] .disc { translate: 0 -6px; border-color: var(--gold); background: radial-gradient(circle at 38% 28%, #fffaf0, #ffe39a); }
+.toolbar button:focus-visible { outline: none; }
+.toolbar button:focus-visible .disc { outline: 3px solid var(--teal); outline-offset: 2px; }
+.dot { background: #d9534a; border: 2px solid var(--rim); }
+.toolbar .dot { position: absolute; top: -4px; right: 4px; min-width: 26px; height: 26px; padding: 1px 6px 0; border-radius: 13px; color: #fff; font: 800 0.88rem/21px var(--display); }
+
+/* ---------- cantos: amigos, ajustes e câmera ---------- */
+.camera-controls { position: absolute; left: 20px; top: 50%; translate: 0 -50%; display: grid; gap: 12px; justify-items: center; }
+.camera-controls > button { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; }
+.camera-controls > button[aria-expanded='true'] { background: var(--teal); color: #fff; }
+.camera-controls .dot { position: absolute; top: -3px; right: -3px; width: 15px; height: 15px; border-radius: 50%; }
+.zoom { display: grid; border-radius: 99px; padding: 3px 0; }
+.zoom button { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; }
+.zoom button:hover { background: var(--cream); }
+.options { position: absolute; left: 62px; top: 46px; width: 190px; padding: 8px 6px; border-radius: 22px; animation: pop 0.18s ease-out; }
+.options button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 10px; border-radius: 16px; font-weight: 700; text-align: left; }
+.options button:hover { background: var(--cream); }
+.options button svg { width: 22px; height: 22px; }
+/* Chave de liga e desliga. */
+.options button::after { content: ''; margin-left: auto; width: 40px; height: 24px; border-radius: 12px; background: radial-gradient(circle 9px at 12px 50%, #fff 94%, transparent) #cdb58a; }
+.options button[aria-pressed='true']::after { background: radial-gradient(circle 9px at 28px 50%, #fff 94%, transparent) var(--teal); }
+
+/* ---------- avisos e conversas ---------- */
+.toast { position: absolute; z-index: 3; left: 50%; top: 96px; translate: -50% 0; padding: 9px 24px 7px; border-radius: 26px; font-weight: 600; font-size: 1.05rem; width: max-content; max-width: min(560px, calc(100% - 24px)); text-align: center; }
+.placing { position: absolute; left: 50%; bottom: 128px; translate: -50% 0; display: flex; align-items: center; gap: 16px; padding: 12px 14px 12px 22px; border-radius: 99px; font-weight: 700; width: max-content; max-width: calc(100% - 24px); }
+.talk, .guide { position: absolute; left: 50%; bottom: 132px; translate: -50% 0; width: min(420px, calc(100% - 24px)); padding: 16px 20px; display: flex; gap: 16px; animation: pop 0.25s ease-out; }
+.talk { z-index: 2; }
+.guide { z-index: 1; width: min(480px, calc(100% - 24px)); }
+.talk .portrait, .guide .portrait { width: 76px; height: 76px; }
+.talk > div, .guide > div { flex: 1; display: grid; align-content: start; gap: 6px; }
+.talk .row, .guide .row { justify-content: flex-start; flex-wrap: wrap; margin-top: 4px; }
+.talk .bond:empty, .talk .row:empty { display: none; }
+.talk strong, .guide strong { font-size: 1.25rem; color: var(--teal); margin-right: 8px; }
+.talk small, .guide small { font-size: 0.85rem; font-weight: 700; color: var(--ink-soft); }
+.talk p, .guide p { font-size: 1rem; font-weight: 600; line-height: 1.4; }
+.guide header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.guide .skip { padding: 4px 0; font-size: 0.85rem; font-weight: 700; text-decoration: underline; color: var(--ink-soft); }
+/* Uma coisa por vez: o guia sai de cena durante a pesca, a escolha do terreno e as conversas. */
+#hud:has(.fishing:not([hidden]), .placing:not([hidden]), .decorating:not([hidden]), .talk:not([hidden])) .guide { display: none; }
+.guide-target { position: relative; }
+/* Só transform e opacity: não repinta a tela a cada quadro. */
+.guide-target::after { content: ''; position: absolute; inset: -5px; border: 4px solid #f5a623; border-radius: 26px; pointer-events: none; will-change: transform; animation: beckon 0.8s ease-in-out infinite alternate; }
+/* Na barra, o destaque é redondo como o botão. */
+.toolbar .guide-target::after { inset: -6px auto auto 50%; width: 80px; height: 80px; margin-left: -40px; border-radius: 50%; }
+@keyframes beckon { to { transform: scale(1.07); opacity: 0.55; } }
+.hearts { display: flex; gap: 3px; }
+.hearts i { display: block; width: 19px; height: 19px; }
+.hearts svg { display: block; width: 100%; height: 100%; fill: #f0dfba; stroke: #d3b67b; }
+.hearts .on svg { fill: #e8615c; stroke: #9e2f2f; }
+.hearts.big i { width: 42px; height: 42px; }
+
+/* ---------- novo nível ---------- */
+.level-up { position: absolute; left: 50%; top: 150px; translate: -50% 0; z-index: 2; width: min(400px, calc(100% - 24px)); max-height: calc(100dvh - 150px - 128px); padding: 50px 22px 20px; text-align: center; display: grid; gap: 10px; justify-items: center; animation: pop 0.35s cubic-bezier(0.3, 1.5, 0.6, 1); }
+.medal { position: absolute; top: -44px; display: grid; place-items: center; width: 86px; height: 86px; padding-top: 4px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #3fb0a5, var(--teal) 62%); border: 6px solid var(--gold); box-shadow: 0 4px 0 var(--gold-dark); color: #fff; font: 800 2.2rem/1 var(--display); }
+.level-up > strong { font-size: 1.9rem; line-height: 1.1; color: var(--teal); }
+.level-up p { font-size: 0.95rem; color: var(--ink-soft); }
+/* Muita novidade rola dentro do cartão: o botão e a barra ficam sempre à vista. */
+.level-up:has(li) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.level-up ul { list-style: none; width: 100%; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #dcb878 transparent; }
+.level-up ul:empty { display: none; }
+.level-up li { flex: 0 1 104px; display: grid; justify-items: center; align-content: start; gap: 1px; font-size: 0.88rem; font-weight: 700; line-height: 1.2; }
+.level-up li figure { display: grid; place-items: center; width: 78px; height: 78px; margin-bottom: 4px; border-radius: 50%; background: var(--cream); }
+.level-up li svg { width: 66px; height: 66px; }
+.level-up li svg.fish-icon { height: 48px; }
+.level-up li small { font-size: 0.82rem; color: var(--ink-soft); }
+.level-up .action { padding-inline: 30px; font-size: 1.05rem; min-height: 44px; margin-bottom: 3px; }
+/* Uma coisa por vez: a festa espera a pesca acabar e, em tela estreita, o painel fechar. */
+#hud:has(.fishing:not([hidden])) .level-up, #hud:has(.level-up:not([hidden])) .talk { display: none; }
+@media (max-width: 1280px) { #hud:has(.drawer:not([hidden])) .level-up { display: none; } }
+
+.flying-coin { position: fixed; z-index: 5; width: 28px; height: 28px; pointer-events: none; }
+.flying-coin svg { display: block; width: 100%; height: 100%; }
+
+@media (min-width: 761px) and (max-width: 1400px) { .guide { left: 84px; translate: none; width: min(480px, calc(100% - 550px)); } }
+@media (min-width: 761px) and (max-width: 960px) { #hud .next-goal { display: none; } }
+@media (max-width: 760px) {
+  .top { padding: max(12px, env(safe-area-inset-top)) 12px 0; }
+  .badge { width: 50px; height: 50px; font-size: 1.3rem; border-width: 4px; }
+  .xp { width: 150px; }
+  .bar { height: 28px; border-width: 3px; }
+  .xp small { font-size: 0.8rem; }
+  .coins { height: 36px; font-size: 1.15rem; padding-right: 14px; }
+  .coins svg { width: 40px; height: 40px; margin-left: -12px; }
+  #hud .next-goal { display: none; }
+  .toolbar { width: 100%; padding: 0 3px; gap: 0; bottom: max(8px, env(safe-area-inset-bottom)); }
+  .toolbar button { flex: 1; width: auto; min-width: 0; }
+  .disc { width: 54px; height: 54px; border-width: 3px; }
+  .disc svg { width: 40px; height: 40px; }
+  .toolbar button > span { font-size: 0.72rem; letter-spacing: -0.02em; }
+  .toolbar .dot { top: -5px; right: 0; min-width: 22px; height: 22px; font-size: 0.78rem; line-height: 17px; padding-inline: 5px; }
+  .camera-controls { left: auto; right: 12px; top: 76px; translate: none; gap: 10px; }
+  .camera-controls > button { width: 44px; height: 44px; }
+  .zoom { padding: 0; }
+  .zoom button { width: 38px; height: 38px; }
+  /* No celular, o zoom é com os dedos; os botões aparecem junto dos ajustes. */
+  .camera-controls:has(.options[hidden]) [data-camera^='zoom'] { display: none; }
+  .options { left: auto; right: 56px; }
+  #hud:has(.drawer:not([hidden]), .level-up:not([hidden])) .camera-controls { display: none; }
+  .toast { top: 76px; font-size: 0.98rem; }
+  .placing { bottom: 100px; }
+  .talk { bottom: 100px; padding: 14px 16px; gap: 12px; }
+  .talk .portrait { width: 64px; height: 64px; }
+  .toolbar .guide-target::after { width: 66px; height: 66px; margin-left: -33px; }
+  .level-up { padding-inline: 14px; }
+  .level-up ul { gap: 12px 4px; }
+  .level-up li { flex-basis: 98px; }
+  .level-up { top: 128px; max-height: calc(100dvh - 128px - 96px); }
+  #hud:has(.level-up:not([hidden])):not(:has(.drawer:not([hidden]))) .guide { display: none; }
+  .guide { top: 76px; bottom: auto; padding: 12px 14px; gap: 12px; }
+  .guide .portrait { width: 52px; height: 52px; }
+  .guide p { font-size: 0.92rem; }
+  #hud:has(.guide:not([hidden])) .camera-controls { top: auto; bottom: 104px; }
+  /* Durante a pesca o guia some; embaixo, o aviso cobriria os botões. */
+  #hud:has(.guide:not([hidden])):not(:has(.fishing:not([hidden]))) .toast { top: auto; bottom: 100px; }
+}
+@media (max-width: 370px) { .toolbar button > span { font-size: 0.66rem; } .xp { width: 124px; } }
+@media (prefers-reduced-motion: reduce) { .level-up, .talk, .guide, .guide-target::after, .options { animation: none; } }

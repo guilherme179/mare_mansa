@@ -6,6 +6,7 @@ import { DISH_BONUS, dishOfDay, dishPrice } from '../../gameplay/restaurant';
 import { activeBait } from '../../gameplay/shop';
 import { upgradeLevel } from '../../gameplay/upgrades';
 import { fishIcon } from '../fishIcon';
+import { portrait } from '../portrait';
 import { baitIcon } from '../thumbs/baits';
 import { reelIcon, rodIcon } from '../thumbs/gear';
 import { placeIcon } from '../thumbs/places';
@@ -91,7 +92,7 @@ function restaurant({ save, now }: PanelContext): string {
 }
 
 export function placePanel(id: PlaceId): Panel {
-  const base = { id: `place:${id}`, label: PLACES[id].name };
+  const base = { id: `place:${id}`, label: PLACES[id].name, art: id === 'restaurant' ? portrait('bento') : placeIcon(id) };
   if (id === 'tackle') {
     return {
       ...base,

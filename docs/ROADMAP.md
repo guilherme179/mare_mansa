@@ -48,4 +48,5 @@ API Node.js, PostgreSQL, cadastro e login, salvamento e sincronização, servido
 ## Fase 6 — Polimento
 Animações (moradores, peixes pulando, redes), áudio, interface, balanceamento, testes em vários aparelhos (incluindo reduzir movimento).
 - [x] Cena mais leve e qualidade automática para aparelhos fracos.
+- [x] Interface redesenhada: botões redondos ilustrados, painéis sem caixa dentro de caixa, vitrines e fontes próprias.
 - [ ] Conferir a qualidade automática em celulares reais.

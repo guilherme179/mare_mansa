@@ -1,7 +1,7 @@
 import type { SaveData } from '../../../shared/save';
 import { parseItem } from '../../gameplay/items';
 import { formatDuration } from '../format';
-import { COIN, ICONS, STAR, type IconName } from '../icons';
+import { COIN, ICONS, STAR } from '../icons';
 
 export interface PanelContext {
   save: SaveData;
@@ -20,6 +20,8 @@ export interface Tab {
 export interface Panel {
   id: string;
   label: string;
+  /** Desenho ao lado do título. */
+  art: string;
   tabs: readonly Tab[];
   initialTab?(context: PanelContext): string;
   /** Quantas coisas pedem atenção; aparece no botão da barra. */
@@ -28,7 +30,6 @@ export interface Panel {
 
 export interface ToolbarPanel extends Panel {
   id: 'build' | 'inventory' | 'garden' | 'market' | 'fishing' | 'goals';
-  icon: IconName;
 }
 
 export interface CardOptions {
@@ -39,10 +40,14 @@ export interface CardOptions {
   /** 0 a 1: barra de progresso. */
   progress?: number;
   muted?: boolean;
+  /** Vitrine: três por linha, com o desenho grande. */
+  tile?: boolean;
+  /** Quantidade, em um selo sobre o desenho. */
+  count?: number;
 }
 
-export const card = ({ title, detail = '', side = '', art = '', progress, muted }: CardOptions): string =>
-  `<li class="card${muted ? ' muted' : ''}">${art ? `<figure>${art}</figure>` : ''}<div><strong>${title}</strong><span>${detail}</span>${
+export const card = ({ title, detail = '', side = '', art = '', progress, muted, tile, count }: CardOptions): string =>
+  `<li class="card${tile ? ' tile' : ''}${muted ? ' muted' : ''}">${art ? `<figure>${art}${count === undefined ? '' : `<b class="count">×${count.toLocaleString('pt-BR')}</b>`}</figure>` : ''}<div><strong>${title}</strong><span>${detail}</span>${
     progress === undefined ? '' : `<span class="progress"><i style="width:${Math.round(progress * 100)}%"></i></span>`
   }</div><em>${side}</em></li>`;
 

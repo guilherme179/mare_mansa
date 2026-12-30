@@ -30,7 +30,7 @@ main.ts ─► app/Game (composição)
 - Um save ilegível é copiado para `mare-mansa:save:backup` antes de ser substituído.
 - `gameplay/tutorial.ts`: o passo atual é derivado do progresso; o save só guarda se o tutorial é novo, está em andamento ou acabou. `ui/Guide` mostra a fala e destaca onde tocar.
 - `gameplay/upgrades.ts`, `goals.ts` e `unlocks.ts`: melhorias, enfeites, metas e o que cada nível libera, a partir dos catálogos em `data/`.
-- A interface dos painéis fica em `ui/panels/`, um arquivo por botão da barra.
+- A interface dos painéis fica em `ui/panels/`, um arquivo por botão da barra. Tudo passa por `card()`: em linha ou, com `tile`, em vitrine. Os estilos ficam em `ui/styles/`: `base` (cores, fontes, botões), `hud`, `drawer` (painéis) e `views` (pesca, enfeites, amigos).
 - `audio/Sound.ts`: a música é sintetizada com Web Audio; mar, gaivotas e efeitos são gravações CC0 em `public/sounds`. `app/soundEvents.ts` liga mudanças do save e da pesca aos efeitos.
 - `config/village.ts`: a planta da vila. Pontos (`NODES`) ligados por ruas viram curvas suaves (`world/curves.ts`), usadas no desenho do chão, nas folgas e no passeio dos moradores (`walk`). `config/world.ts` acrescenta sozinho a entrada até cada porta e o pátio de cada terreno.
 - `gameplay/roads.ts`: piso das estradas, um só para a ilha inteira, do 1 ao 4. O save guarda o nível de destino e o fim da obra, como nas reformas. Preços e efeitos em `config/roads.ts`. Save na versão 13, que também mudou a ilha: `services/resettle.ts` leva cada enfeite para perto do vizinho que ele tinha.

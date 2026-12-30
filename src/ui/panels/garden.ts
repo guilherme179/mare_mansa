@@ -53,7 +53,7 @@ function garden(context: PanelContext): string {
     return card({
       art: cropIcon(crop.id),
       title: crop.name,
-      detail: `Colhe ${crop.yield} por canteiro, você tem ${inPantry(save, crop.id)}<span class="facts"><b>${coins(crop.cost)}</b>${time(growMs(save, crop) / 1000)}</span>`,
+      detail: `Colhe ${crop.yield} por canteiro<br>Você tem ${inPantry(save, crop.id)}<span class="facts"><b>${coins(crop.cost)}</b>${time(growMs(save, crop) / 1000)}</span>`,
       side: early
         ? locked(crop.minLevel)
         : action('plant', 'Plantar 1', crop.id, 1, !many) + (many > 1 ? action('plant', `Plantar ${many}`, crop.id, many) : ''),
@@ -127,7 +127,7 @@ const ripePlots = (save: SaveData, now: number): number => save.garden.filter((p
 export const GARDEN_PANEL: ToolbarPanel = {
   id: 'garden',
   label: 'Horta',
-  icon: 'garden',
+  art: cropIcon('tomate'),
   badge: ({ save, now }) => ripePlots(save, now) + readyDishes(save, now),
   initialTab: ({ save, now }) => (readyDishes(save, now) && !ripePlots(save, now) ? 'kitchen' : 'plots'),
   tabs: [

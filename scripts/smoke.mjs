@@ -922,6 +922,7 @@ try {
     assert.ok(on > 0.01, `sem sinal: ${on}`);
     assert.ok(on < 1, `estourando: ${on}`);
     assert.equal(await page.evaluate(() => window.__mare.sound.loaded), 13, 'faltam gravações');
+    await page.getByRole('button', { name: 'Ajustes' }).click();
     await page.getByRole('button', { name: 'Música' }).click();
     await page.getByRole('button', { name: 'Sons', exact: true }).click();
     await page.waitForTimeout(900);
@@ -930,9 +931,12 @@ try {
     await shot('31-som');
     await page.reload();
     await page.locator('#boot').waitFor({ state: 'hidden', timeout: 60000 });
+    await page.getByRole('button', { name: 'Ajustes' }).click();
     assert.equal(await page.getByRole('button', { name: 'Música' }).getAttribute('aria-pressed'), 'false');
     await page.getByRole('button', { name: 'Música' }).click();
     await page.getByRole('button', { name: 'Sons', exact: true }).click();
+    await page.locator('#scene').click({ position: { x: 200, y: 850 } });
+    assert.ok(await page.locator('.options').isHidden(), 'ajustes continuam abertos');
     return `pico ${on.toFixed(2)}`;
   });
 

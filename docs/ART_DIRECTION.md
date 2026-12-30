@@ -20,7 +20,7 @@ Uma maquete viva: pequena, ensolarada, artesanal. Dá vontade de aproximar e olh
 | Terra | `#86C25A` grama, `#F2D59A` areia, `#CFA56A` caminho |
 | Madeira | `#D99E63`, `#B9794A`, `#7A4B32` |
 | Destaques | `#D9644A` telhado, `#2F9C95` turquesa, `#F5BD45` amarelo |
-| Interface | `#FFF6E0` papel, `#A9693F` borda, `#4A3326` texto |
+| Interface | `#FFF8E8` papel, `#FFFDF6` beirada, `#238079` botões, `#4A3326` texto (fonte: `src/ui/styles/base.css`) |
 
 ## Composição
 
@@ -32,13 +32,22 @@ Cada planta se reconhece pela silhueta e por uma cor só dela: tomate vermelho n
 
 ## Assets
 
-Tudo é procedural e original, gerado em código: não há modelos, texturas, fontes nem imagens de terceiros. A fonte é a do sistema e os ícones são SVG escritos para o projeto.
+Modelos, texturas e ícones são originais, gerados em código. As fontes são abertas (SIL OFL 1.1): Baloo 2 em títulos e botões, Nunito nos textos, com as licenças em `public/licenses/`. Os sons gravados são CC0, com créditos em `public/sounds/`.
 
 Ao adotar modelos externos, preferir glTF com licença CC0 (por exemplo Kenney ou Quaternius), registrar origem e licença aqui e conferir se combinam com a paleta. Nunca usar material extraído de jogos comerciais.
 
+## Interface
+
+A vila é a protagonista; a interface pousa em cima dela e ocupa pouco.
+
+- Uma folha de papel por vez, com beirada clara e sombra. Dentro dela não há outra caixa: linhas separadas por um traço leve e bastante espaço.
+- Botões da barra são redondos, ilustrados e sem moldura em volta. O que é secundário (música, sons) fica em Ajustes.
+- Coisas para olhar e escolher (enfeites, peixes, despensa, presentes) vão em vitrine, três por linha, com o desenho grande. Coisas para ler (obras, receitas, encomendas) vão em linha.
+- Alvos de toque com 38 px ou mais nas ações, texto de leitura com 13 px ou mais.
+
 ## Miniaturas dos painéis
 
-SVG próprio em `src/ui/thumbs/`, `buildingIcon.ts` e `fishIcon.ts`, com as cores da paleta. Todas seguem as mesmas regras: quadro de 64 × 64, sol no alto à esquerda, contorno marrom de 1,6, lado direito na sombra e um pedaço de chão ou mar embaixo do que fica na vila. Precisam ser reconhecidas a 46 px sem o nome. Não usar `id` dentro do SVG: a mesma figura aparece várias vezes na página.
+SVG próprio em `src/ui/thumbs/`, `buildingIcon.ts` e `fishIcon.ts`, com as cores da paleta. Todas seguem as mesmas regras: quadro de 64 × 64, sol no alto à esquerda, contorno marrom de 1,6, lado direito na sombra e um pedaço de chão ou mar embaixo do que fica na vila. Precisam ser reconhecidas a 40 px sem o nome, o tamanho delas na barra do celular. Não usar `id` dentro do SVG: a mesma figura aparece várias vezes na página.
 
 ## Referências de qualidade
 

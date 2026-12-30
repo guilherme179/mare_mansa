@@ -3,12 +3,13 @@ import { goalIcon } from '../goalIcon';
 import { totalHearts } from '../../gameplay/friendship';
 import { FESTIVALS_TAB, festivalBadge } from './festivals';
 import { friendCards } from './friends';
+import { SCENES } from '../thumbs/scenes';
 import { action, card, reward, type ToolbarPanel } from './common';
 
 export const GOALS_PANEL: ToolbarPanel = {
   id: 'goals',
   label: 'Metas',
-  icon: 'goals',
+  art: SCENES.quest,
   badge: (context) => activeGoals(context.save).filter((g) => goalProgress(context.save, g, context.now).done).length + festivalBadge(context),
   tabs: [
     {

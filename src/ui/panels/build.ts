@@ -80,6 +80,7 @@ function decorations(context: PanelContext): string {
     if (d.gift) {
       return card({
         art: decorationIcon(d.id),
+        tile: true,
         title: d.name,
         detail: owned ? `${owned} na vila` : origin(d),
         side: !waiting(d) ? '' : full ? '<small>Vila cheia</small>' : action('decorate', 'Colocar', d.id),
@@ -88,6 +89,7 @@ function decorations(context: PanelContext): string {
     }
     return card({
       art: decorationIcon(d.id),
+      tile: true,
       title: d.name,
       detail: owned ? `${owned} na vila` : '',
       side: full && level >= d.minLevel ? '<small>Vila cheia</small>' : buy('decorate', d.id, d.cost, d.minLevel, context),
@@ -99,7 +101,7 @@ function decorations(context: PanelContext): string {
 export const BUILD_PANEL: ToolbarPanel = {
   id: 'build',
   label: 'Construções',
-  icon: 'build',
+  art: buildingIcon('cottage'),
   tabs: [
     { id: 'buildings', label: 'Prédios', notice: () => 'Escolha o que erguer e depois o terreno.', render: buildings },
     { id: 'areas', label: 'Terrenos', notice: () => 'A ilha é maior do que parece. As obras seguem mesmo com o jogo fechado.', render: (context) => roadsCard(context) + areaCards(context) },

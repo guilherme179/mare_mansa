@@ -23,12 +23,13 @@ import { mountCoinCounter } from './CoinCounter';
 import { mountDecoratingView, type DecoratingPort } from './DecoratingView';
 import { mountFishingView, type FishingPort } from './FishingView';
 import { formatDuration } from './format';
+import { goalIcon } from './goalIcon';
 import { mountGuide } from './Guide';
 import { mountSocialView, type SocialPort } from './SocialView';
 import { ICONS } from './icons';
 import { portrait } from './portrait';
 import { unlockCard } from './unlockCard';
-import { areaPanel, buildingName, buildingPanel, friendPanel, hearts, PANELS, placePanel, type Panel } from './panels/index';
+import { areaPanel, buildingArt, buildingName, buildingPanel, friendPanel, hearts, PANELS, placePanel, type Panel } from './panels/index';
 
 export interface CameraActions {
   toggleSound(channel: 'music' | 'effects'): boolean;
@@ -75,8 +76,8 @@ export function mountHud(
 ): Hud {
   root.innerHTML = `
     <header class="top">
-      <div class="brand panel-box">
-        <h1>${GAME_NAME}</h1>
+      <div class="brand">
+        <h1 class="sr">${GAME_NAME}</h1>
         <div class="level">
           <span class="badge" data-level></span>
           <div class="xp">
@@ -85,21 +86,26 @@ export function mountHud(
           </div>
         </div>
       </div>
-      <button type="button" class="next-goal panel-box" data-panel="goals" hidden><small>Próxima meta</small><span></span></button>
+      <button type="button" class="next-goal panel-box" data-panel="goals" hidden><figure></figure><div><small>Próxima meta</small><span></span></div></button>
       <div class="coins panel-box" title="Moedas"></div>
     </header>
 
     <div class="camera-controls">
-      <button type="button" data-social aria-label="Amigos e conta" title="Amigos e conta">${ICONS.friends}<b class="dot" hidden></b></button>
-      <button type="button" data-camera="zoomIn" aria-label="Aproximar">${ICONS.plus}</button>
-      <button type="button" data-camera="zoomOut" aria-label="Afastar">${ICONS.minus}</button>
-      <button type="button" data-camera="resetCamera" aria-label="Centralizar a vila" title="Centralizar (R)">${ICONS.home}</button>
-      <button type="button" data-sound="music" aria-label="Música" title="Música">${ICONS.music}</button>
-      <button type="button" data-sound="effects" aria-label="Sons" title="Sons do mar e efeitos">${ICONS.speaker}</button>
+      <button type="button" class="panel-box" data-social aria-label="Amigos e conta" title="Amigos e conta">${ICONS.friends}<b class="dot" hidden></b></button>
+      <button type="button" class="panel-box" data-options aria-label="Ajustes" title="Ajustes" aria-expanded="false" aria-controls="options">${ICONS.options}</button>
+      <div class="zoom panel-box">
+        <button type="button" data-camera="zoomIn" aria-label="Aproximar" title="Aproximar">${ICONS.plus}</button>
+        <button type="button" data-camera="zoomOut" aria-label="Afastar" title="Afastar">${ICONS.minus}</button>
+        <button type="button" data-camera="resetCamera" aria-label="Centralizar a vila" title="Centralizar (R)">${ICONS.home}</button>
+      </div>
+      <div class="options panel-box" id="options" hidden>
+        <button type="button" data-sound="music">${ICONS.music}Música</button>
+        <button type="button" data-sound="effects" title="Sons do mar e efeitos">${ICONS.speaker}Sons</button>
+      </div>
     </div>
 
     <section class="drawer panel-box" id="drawer" hidden>
-      <header><h2></h2><button type="button" data-close aria-label="Fechar">${ICONS.close}</button></header>
+      <header><span class="emblem" aria-hidden="true"></span><h2></h2><button type="button" data-close aria-label="Fechar">${ICONS.close}</button></header>
       <div class="tabs" role="tablist"></div>
       <p></p>
       <ul></ul>
@@ -113,8 +119,8 @@ export function mountHud(
 
     <div class="placing panel-box" hidden><span>Toque em um terreno marcado.</span><button type="button" class="action secondary" data-cancel>Cancelar</button></div>
 
-    <nav class="toolbar panel-box" aria-label="Ações da vila">
-      ${PANELS.map((p) => `<button type="button" data-panel="${p.id}" aria-expanded="false" aria-controls="drawer">${ICONS[p.icon]}<span>${p.label}</span><b class="dot" hidden></b></button>`).join('')}
+    <nav class="toolbar" aria-label="Ações da vila">
+      ${PANELS.map((p) => `<button type="button" data-panel="${p.id}" aria-expanded="false" aria-controls="drawer"><i class="disc" aria-hidden="true">${p.art}</i><span>${p.label}</span><b class="dot" hidden></b></button>`).join('')}
     </nav>`;
 
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-sound]')) {
@@ -166,7 +172,9 @@ export function mountHud(
             .map((t) => `<button type="button" role="tab" data-tab="${t.id}" aria-selected="${t.id === current.id}">${t.label}</button>`)
             .join('')
         : '';
-    el(drawer, 'h2').textContent = open.id.startsWith('lot:') ? buildingName(data.save, open.id.slice(4)) : open.label;
+    const lot = open.id.startsWith('lot:') ? open.id.slice(4) : '';
+    el(drawer, 'h2').textContent = lot ? buildingName(data.save, lot) : open.label;
+    el(drawer, '.emblem').innerHTML = lot ? buildingArt(data.save, lot) : open.art;
     el(drawer, 'p').textContent = current.notice(data);
     const list = el(drawer, 'ul');
     list.innerHTML = current.render(data);
@@ -180,6 +188,8 @@ export function mountHud(
     tab = panel?.initialTab?.(context()) ?? panel?.tabs[0]?.id ?? '';
   };
 
+  /** Meta cujo desenho está na tela: ele só é refeito quando ela muda. */
+  let pictured = '';
   /** Bolinhas da barra e a meta em destaque. */
   const renderAlerts = (): void => {
     const data = context();
@@ -197,6 +207,8 @@ export function mountHud(
     const { have, need, done } = goalProgress(data.save, goal, data.now);
     el(box, 'span').textContent = done ? `${goal.text}: receba o prêmio!` : `${goal.text} (${have}/${need})`;
     box.classList.toggle('done', done);
+    if (pictured !== goal.id) el(box, 'figure').innerHTML = goalIcon(goal.objective);
+    pictured = goal.id;
   };
   window.setInterval(renderAlerts, 500);
 
@@ -443,6 +455,15 @@ export function mountHud(
     open = null;
   };
 
+  const showOptions = (visible: boolean): void => {
+    el<HTMLElement>(root, '.options').hidden = !visible;
+    el(root, '[data-options]').setAttribute('aria-expanded', String(visible));
+  };
+  // Tocar em qualquer outro lugar fecha os ajustes.
+  window.addEventListener('pointerdown', (event) => {
+    if (!(event.target as Element).closest?.('.camera-controls')) showOptions(false);
+  });
+
   root.addEventListener('click', (event) => {
     const button = (event.target as Element).closest('button');
     if (!button) return;
@@ -459,6 +480,7 @@ export function mountHud(
     if (camera) view[camera as 'zoomIn' | 'zoomOut' | 'resetCamera']();
     if (action) runAction(action, arg ?? '', Number(quantity));
     if ('cancel' in button.dataset) setPlacing(null);
+    if ('options' in button.dataset) showOptions(button.getAttribute('aria-expanded') === 'false');
     if ('social' in button.dataset) friends.toggle();
     if (panel) {
       const same = open?.id === panel;
@@ -471,6 +493,7 @@ export function mountHud(
   });
   window.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
+    showOptions(false);
     closeAll();
     renderDrawer();
   });
@@ -545,7 +568,7 @@ export function mountHud(
     el(root, '[data-level]').textContent = String(info.level);
     el(root, '[data-level]').setAttribute('aria-label', `Nível ${info.level}`);
     el(root, '[data-xp-fill]').style.width = `${info.ratio * 100}%`;
-    el(root, '[data-xp-text]').textContent = info.xpForNext ? `${info.xpIntoLevel} / ${info.xpForNext} XP` : 'Nível máximo';
+    el(root, '[data-xp-text]').textContent = info.xpForNext ? `${info.xpIntoLevel.toLocaleString('pt-BR')} / ${info.xpForNext.toLocaleString('pt-BR')} XP` : 'Nível máximo';
     const bar = el(root, '.bar');
     bar.setAttribute('aria-valuemax', String(info.xpForNext));
     bar.setAttribute('aria-valuenow', String(info.xpIntoLevel));

@@ -1,0 +1,65 @@
+/* Fontes abertas (SIL OFL): Baloo 2 nos títulos e botões, Nunito nos textos. */
+@import '@fontsource-variable/baloo-2/wght.css';
+@import '@fontsource-variable/nunito/wght.css';
+
+:root {
+  --ink: #4a3326;
+  --ink-soft: #735743;
+  --paper: #fff8e8;
+  --cream: #f8e9c8;
+  --cream-dark: #eed9ab;
+  --rim: #fffdf6;
+  --teal: #238079;
+  --teal-dark: #17605a;
+  --gold: #f5bd45;
+  --gold-dark: #b9852a;
+  --lift: 0 3px 0 rgb(90 55 30 / 26%), 0 8px 20px rgb(30 45 50 / 24%);
+  --display: 'Baloo 2 Variable', ui-rounded, 'Trebuchet MS', system-ui, sans-serif;
+  font-family: 'Nunito Variable', ui-rounded, 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #1d7f9f; }
+#scene { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#scene.dragging { cursor: grabbing; }
+#boot { position: fixed; inset: 0; display: grid; place-items: center; color: #fff; font: 600 1.4rem var(--display); background: #1d7f9f; padding: 24px; text-align: center; }
+#boot[hidden] { display: none; }
+#boot button { margin-top: 14px; padding: 10px 22px; border-radius: 99px; background: var(--paper); color: var(--ink); font-size: 1.05rem; font-weight: 700; }
+#hud { position: fixed; inset: 0; pointer-events: none; user-select: none; }
+#hud button, .panel-box { pointer-events: auto; }
+#hud [hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+svg { width: 24px; height: 24px; flex: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.row { display: flex; justify-content: center; gap: 10px; }
+
+/* Folha de papel solta sobre a vila: sem contorno escuro, só a beirada clara e a sombra. */
+.panel-box { background: var(--paper); border: 3px solid var(--rim); border-radius: 26px; box-shadow: var(--lift); }
+
+h2, strong, .action, .tabs button, .badge, .coins, .reel, .toast { font-family: var(--display); line-height: 1.2; }
+strong { font-weight: 700; }
+
+.action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 6px 16px 3px; border-radius: 99px; background: linear-gradient(#2f978e, var(--teal)); color: #fff; font-weight: 700; font-size: 0.95rem; white-space: nowrap; box-shadow: 0 3px 0 var(--teal-dark); transition: translate 0.08s, box-shadow 0.08s; }
+.action.secondary { background: var(--cream); color: var(--ink); box-shadow: 0 3px 0 #d8bd86; }
+.action:not(:disabled):active { translate: 0 2px; box-shadow: 0 1px 0 var(--teal-dark); }
+.action.secondary:not(:disabled):active { box-shadow: 0 1px 0 #d8bd86; }
+.action:disabled { background: #f1e3c4; color: #7a6248; box-shadow: none; cursor: default; }
+.action:disabled .coin { filter: grayscale(0.7); }
+.action .coin { width: 18px; height: 18px; margin-top: -2px; }
+
+/* Fechar: redondo, sempre no mesmo canto. */
+.drawer header button, .social > header button, .decorating .quit { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--cream); transition: background 0.12s; }
+.drawer header button:hover, .social > header button:hover, .decorating .quit:hover { background: var(--cream-dark); }
+.drawer header button svg, .social > header svg, .decorating .quit svg { width: 19px; height: 19px; }
+
+/* Abas soltas: só a escolhida tem fundo. */
+.tabs { display: flex; gap: 4px; }
+.tabs:empty { display: none; }
+.tabs button { flex: 1 1 auto; min-height: 38px; padding: 5px 10px 4px; border-radius: 99px; font-weight: 600; font-size: 0.98rem; color: var(--ink-soft); transition: background 0.12s; }
+.tabs button[aria-selected='false']:hover { background: var(--cream); }
+.tabs button[aria-selected='true'] { background: var(--teal); color: #fff; font-weight: 700; }
+
+.portrait { display: block; border-radius: 50%; border: 3px solid var(--gold); }
+@keyframes pop { from { scale: 0.4; opacity: 0; } }
+@keyframes spin { to { rotate: 360deg; } }

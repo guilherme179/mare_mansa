@@ -1,4 +1,4 @@
-import { COIN, ICONS } from './icons';
+import { COIN } from './icons';
 
 const FLIGHT = { minCoins: 3, maxCoins: 14, duration: 650, stagger: 45, count: 600 } as const;
 
@@ -16,7 +16,7 @@ export interface CoinCounter {
 /** Contador do topo: ao ganhar, as moedas voam até ele e o número sobe. O saldo real está sempre no save. */
 export function mountCoinCounter(root: HTMLElement): CoinCounter {
   const box = root.querySelector<HTMLElement>('.coins')!;
-  box.innerHTML = `${ICONS.coin}<span data-coins></span>`;
+  box.innerHTML = `${COIN}<span data-coins></span>`;
   const label = box.querySelector<HTMLElement>('[data-coins]')!;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   let origin: { x: number; y: number } | null = null;

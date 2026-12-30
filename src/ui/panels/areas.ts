@@ -34,5 +34,5 @@ export const areaCards = (context: PanelContext): string => AREAS.map((a) => are
 export function areaPanel(id: string): Panel | null {
   const area = areaById(id);
   if (!area) return null;
-  return { id: `area:${id}`, label: area.name, tabs: [{ id: 'area', label: '', notice: () => 'Mata fechada. Pagando a limpeza, a vila ganha este pedaço.', render: (context) => areaCard(area, context) }] };
+  return { id: `area:${id}`, label: area.name, art: WILD_ICON, tabs: [{ id: 'area', label: '', notice: () => 'Mata fechada. Pagando a limpeza, a vila ganha este pedaço.', render: (context) => areaCard(area, context) }] };
 }

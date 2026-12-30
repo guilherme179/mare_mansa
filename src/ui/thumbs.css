@@ -1,4 +1,0 @@
-/* Miniaturas dos cartões: um pouco maiores que a coluna da figura, sem empurrar o texto. */
-.card figure svg.thumb { width: 54px; height: 54px; margin: -4px; }
-/* O peixe acompanha o tamanho das outras figuras. */
-.drawer .card figure svg.fish-icon { width: 54px; height: 39px; margin: -4px; }

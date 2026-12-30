@@ -4,8 +4,7 @@ import { addCoins } from './gameplay/economy';
 import { isQualityLevel, type QualityLevel } from './render/quality';
 import type { SaveRepository } from './services/SaveRepository';
 import { LocalStorageSaveRepository } from './services/LocalStorageSaveRepository';
-import './ui/styles.css';
-import './ui/thumbs.css';
+import './ui/styles/index.css';
 
 const boot = document.getElementById('boot')!;
 

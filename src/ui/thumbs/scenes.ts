@@ -71,6 +71,19 @@ const basket = (): string =>
   line('M9.5 41Q32 51 54.5 41M11.5 48.5Q32 57.5 52.5 48.5', tone(C.woodLight, -0.38), 1.4) +
   line('M17 38.5L20 55.5M27 40.5L28.5 57M37 40.5L35.5 57M47 38.5L44 55.5', tone(C.woodLight, -0.38), 1.4);
 
+/** Quadro de avisos da vila, com um papel e uma estrela. */
+const quest = (): string =>
+  contactShadow(34, 58, 23, 4) +
+  tube('M14 16V57M50 16V57', C.wood, 4) +
+  shape('M6 15Q5 11 9 10.5L55 8Q59 8 59 12L58 44Q58 48 54 48L10 49.5Q6 49.5 6 45.5Z', C.woodLight) +
+  flat('M7.5 40L57 38L56.5 44Q56.5 46.5 54 46.5L10 48Q7.5 48 7.5 45.5Z', SHADE, 0.18) +
+  line('M8 22.5L57 20.5M8 35.5L57 34', tone(C.woodLight, -0.3), 1.2) +
+  shape('M17 15L46 13L48 43L41 44Q30 46 19 45Z', '#fffaf0') +
+  flat('M41 44L48 43L42.5 37.5Z', '#e3cfa2') +
+  shape('M32 17.5L35.6 25L43.8 25.8L37.8 31.4L39.6 39.4L32.4 35.5L25.4 40L26.8 31.9L20.5 26.6L28.7 25.2Z', C.yellow) +
+  flat('M31.8 20.5L34.2 26.3L40 27Q33 28 28.5 31L28.6 30.8L24 27.2L29.8 26.3Z', '#ffe9a0', 0.9) +
+  dot(31.5, 14.8, 2.6, INK) + dot(31.2, 14.4, 1.7, C.red);
+
 /** Cenas avulsas dos painéis. */
 export const SCENES = {
   cast: thumb(cast()),
@@ -79,4 +92,5 @@ export const SCENES = {
   safeFull: thumb(chest(true)),
   hourglass: thumb(hourglass()),
   basket: thumb(basket()),
+  quest: thumb(quest()),
 };

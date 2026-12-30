@@ -48,7 +48,6 @@ function summary(context: PanelContext, id: ResidentId): string {
   const count = heartsOf(save, id);
   const known = friendOf(save, id).tastes;
   return card({
-    art: portrait(id),
     title: RESIDENTS.find((r) => r.id === id)!.role,
     detail: `${hearts(count)}${perkText(context, id)}<span class="tastes">${friendInfo(id)!
       .loves.map(({ id: love }) => (known.includes(love) ? `<i title="${loveName(love)}">${itemArt(love)}<span class="sr">Adora ${loveName(love)}</span></i>` : '<i class="unknown">?<span class="sr">Gosto ainda não descoberto</span></i>'))
@@ -67,7 +66,7 @@ function gifts(context: PanelContext, id: ResidentId): string {
     giftOptions(save, id)
       .sort((a, b) => order(a) - order(b))
       .map((g) =>
-        card({ art: itemArt(g.id), title: g.name, detail: `Você tem ${g.quantity}${tastes.includes(g.id) ? '<br><b class="ok">Adora</b>' : ''}`, side: action('gift', 'Dar', `${id}|${g.key}`) }),
+        card({ art: itemArt(g.id), tile: true, count: g.quantity, title: g.name, detail: tastes.includes(g.id) ? '<b class="ok">Adora!</b>' : '', side: action('gift', 'Dar', `${id}|${g.key}`) }),
       )
       .join('') || card({ art: SCENES.basket, title: 'Nada para levar', detail: 'Pesque, colha ou cozinhe alguma coisa.' })
   );
@@ -98,6 +97,7 @@ export function friendPanel(id: string): Panel | null {
   return {
     id: `friend:${id}`,
     label: resident.name,
+    art: portrait(friend),
     tabs: [
       { id: 'gift', label: 'Presente', notice: () => 'Um presente por dia. Pratos e peixes excelentes agradam sempre.', render: (c) => summary(c, friend) + gifts(c, friend) },
       { id: 'story', label: 'História', notice: () => 'Cada coração traz um pedaço da história.', render: (c) => story(c, friend) },
