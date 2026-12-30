@@ -44,8 +44,12 @@ describe('lugares para enfeites', () => {
       const id = (DECORATIONS[DECORATIONS.length - 1 - i] ?? DECORATIONS[i % 12]!).id;
       // Procura a partir de vários pontos da vila, como faria quem está decorando.
       const starts = Array.from({ length: 35 }, (_, k) => ({ u: ((i + k) % 7) * 5 - 15, v: -6 - ((i + k) % 5) * 4, rotation: 0 }));
-      const spots = starts.map((from) => nearestSpot(save.decorations, id, from));
-      const result = placeDecoration(save, id, spots.find((s) => !spotRefusal(save.decorations, id, s)) ?? spots[0]!);
+      // Para no primeiro lugar que serve: a busca é o que demora.
+      let result = placeDecoration(save, id, nearestSpot(save.decorations, id, starts[0]!));
+      for (const from of starts.slice(1)) {
+        if (!result.refusal) break;
+        result = placeDecoration(save, id, nearestSpot(save.decorations, id, from));
+      }
       expect(result.refusal, `${id}, o ${i + 1}º`).toBeNull();
       save = result.save;
     }

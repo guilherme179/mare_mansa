@@ -1,4 +1,5 @@
 import { decorationById } from '../../config/decorations';
+import { FESTIVAL } from '../../config/festivals';
 import type { FestivalDefinition } from '../../data/festivals';
 import { comingFestivals, festivalNow, type Edition } from '../../gameplay/calendar';
 import { buyRefusal } from '../../gameplay/decorating';
@@ -7,7 +8,7 @@ import { stockFor } from '../../gameplay/orders';
 import { formatDay } from '../format';
 import { ICONS } from '../icons';
 import { decorationIcon } from '../thumbs/decorations';
-import { action, card, reward, type PanelContext, type Tab } from './common';
+import { action, card, locked, reward, type PanelContext, type Tab } from './common';
 import { describe, wantedLine } from './market';
 
 const DAY_MS = 86_400_000;
@@ -39,12 +40,14 @@ function requests(context: PanelContext, { festival }: Edition): string {
 function current(context: PanelContext, edition: Edition): string {
   const { festival, endsAt } = edition;
   const entry = festivalEntry(context.save, festival.id);
-  const done = entry?.done.filter(Boolean).length ?? 0;
-  const need = entry?.lines.length ?? 1;
+  const art = decorationIcon(festival.prize);
+  if (!entry) return card({ art, title: festival.name, detail: `${festival.text}<br>No nível ${FESTIVAL.minLevel} a festa conta com você.`, side: locked(FESTIVAL.minLevel) });
+  const done = entry.done.filter(Boolean).length;
+  const need = entry.lines.length;
   const complete = done >= need;
   return (
     card({
-      art: decorationIcon(festival.prize),
+      art,
       title: festival.name,
       detail: `${festival.text}<br>${complete ? `<b class="ok">Festa completa!</b> ${prizeName(festival)} é da vila.` : `Ajude com tudo e ganhe: ${prizeName(festival)}.`} O barco fica até ${formatDay(endsAt - DAY_MS)}.`,
       progress: done / need,

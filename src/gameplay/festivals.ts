@@ -2,6 +2,7 @@
 import { PANTRY_FORM, type FestivalEntry, type OrderLine, type SaveData } from '../../shared/save';
 import { FESTIVAL } from '../config/festivals';
 import { createRandom } from '../core/random';
+import { CROPS } from '../data/crops';
 import { FESTIVALS } from '../data/festivals';
 import { FISH } from '../data/fish';
 import { festivalNow, type Edition } from './calendar';
@@ -11,6 +12,7 @@ import { isBuilt } from './construction';
 import { linePrice, stockFor, takeLine } from './orders';
 import { isDish, pantryItem } from './pantry';
 import { levelFromXp } from './progression';
+import { speciesIn } from './seas';
 
 export const festivalEntry = (save: SaveData, id: string): FestivalEntry | undefined => (Object.hasOwn(save.festivals, id) ? save.festivals[id] : undefined);
 export const festivalGifts = (save: SaveData, id: string): number => festivalEntry(save, id)?.gifts ?? 0;
@@ -33,17 +35,19 @@ function makeLines(save: SaveData, { festival, year }: Edition, now: number): Or
   });
   // Os mais valiosos dão graça, mas sem repetir sempre os mesmos.
   const chosen = wants.map((line) => ({ line, order: random() })).sort((a, b) => a.order - b.order).slice(0, FESTIVAL.requests).map((w) => w.line);
-  for (const id of ['sardinha', 'manjuba', 'tainha']) {
-    if (chosen.length >= FESTIVAL.requests) break;
-    if (!chosen.some((l) => l.speciesId === id)) chosen.push({ speciesId: id, form: 'fresco', quantity: FESTIVAL.amount.fish + 1 });
-  }
+  // No começo faltam opções: completa com o que já se pesca e se planta.
+  const basics = [
+    ...speciesIn('costa-rasa', level).map(({ id }): OrderLine => ({ speciesId: id, form: 'fresco', quantity: FESTIVAL.amount.fish })),
+    ...CROPS.filter((c) => c.minLevel <= level).map(({ id }): OrderLine => ({ speciesId: id, form: PANTRY_FORM, quantity: FESTIVAL.amount.crop })),
+  ];
+  for (const line of basics) if (chosen.length < FESTIVAL.requests && !chosen.some((l) => l.speciesId === line.speciesId)) chosen.push(line);
   return chosen;
 }
 
 /** Prepara os pedidos da festa de agora. O que ficou pela metade em outro ano continua de onde parou. */
 export function ensureFestival(save: SaveData, now: number): SaveData {
   const edition = festivalNow(now);
-  if (!edition) return save;
+  if (!edition || levelFromXp(save.player.totalXp).level < FESTIVAL.minLevel) return save;
   const { id } = edition.festival;
   const entry = festivalEntry(save, id);
   if (entry && entry.edition >= edition.year) return save;
