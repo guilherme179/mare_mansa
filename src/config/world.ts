@@ -78,8 +78,8 @@ export const LAYOUT = {
   lighthouse: { u: 20.6, v: 8.2 },
   /** Onde o Barco da Festa atraca, com a proa entre as duas boias, e por onde ele vai para o mar aberto. */
   festivalBoat: { u: -4.5, v: 5.45, rotation: -0.775, route: [[-6.25, 7.24], [-8.2, 9.4], [-11, 14], [-12.5, 24], [-12, 48]], seconds: 9 },
-  /** Pesca ativa: vara na ponta do cais (x, y, z no plano) e boia na água (u, v). */
-  fishing: { rodBase: [0.6, 0.7, 9.6], rodTip: [-0.7, 2, 9.2], bobber: [-2.6, 8.4] },
+  /** Pesca ativa: de pé na ponta do cais, com a praia à direita (ver `FishingSpot`). */
+  fishing: { eye: [0.35, 2.75, 10.6], heading: -1.68, reach: [4.4, 6.6] },
   /** Deslocamento do barco quando sai em expedição. */
   voyage: { du: 9, dv: 34, seconds: 6 },
   /** Ruas da vila, com o largo do cais e a entrada até cada porta. */

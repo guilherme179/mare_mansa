@@ -46,7 +46,7 @@ describe('minigame', () => {
       return (hooked = true);
     };
     expect(play('robalo', hookOnly).reason).toBe('lost');
-    expect(play('tainha', () => true).reason).toBe('early');
+    expect(play('tainha', (s) => s.phase === 'waiting').reason).toBe('early');
     expect(play('tainha', () => false).reason).toBe('late');
   });
 

@@ -17,7 +17,10 @@ export const CAMERA = {
   minPlotTap: 40,
   /** Enquadra a horta: no celular, livre dos botões e com canteiros de uns 53 × 31 px, fora a planta. */
   gardenView: { u: 10.8, v: 1.1, zoom: 2 },
-  fishingView: { u: -1, v: 6, zoom: 1.6 },
+  /** Enquadra a ponta do cais, por onde a câmera passa ao começar e ao guardar a vara. */
+  dockView: { u: -1, v: 6, zoom: 1.2 },
+  /** Primeira pessoa, na pesca: tela deitada (`wide`) e em pé (`tall`). Lente em graus, inclinação em radianos. */
+  eyes: { fov: { wide: 54, tall: 74 }, pitch: { wide: -0.24, tall: -0.3 }, focus: 9, seconds: 1.5 },
   /** Quanto a câmera anda em volta de um cenário longe da ilha. */
   spotReach: 3,
   keyboardSpeed: 14,

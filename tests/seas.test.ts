@@ -104,11 +104,19 @@ describe('painéis dos mares', () => {
     PANELS.find((p) => p.id === panel)!.tabs.find((t) => t.id === tab)!.render({ save, level, now: NOON });
 
   it('vende cartas, mostra onde se está e deixa trocar', () => {
-    const shop = html('fishing', 'seas', { ...rich, seas: ['recife'], sea: 'recife' });
-    expect(shop.match(/data-action="chart"/g)).toHaveLength(3);
-    expect(shop.match(/data-action="sea"/g)).toHaveLength(1);
-    expect(shop.match(/Você está aqui/g)).toHaveLength(1);
-    expect(html('fishing', 'fish', { ...rich, seas: ['recife'], sea: 'recife' })).toContain('Recife dos corais');
+    const mine = { ...rich, seas: ['recife'], sea: 'recife' };
+    const chart = (sea?: string, level = 20): string => PANELS.find((p) => p.id === 'fishing')!.tabs[0]!.render({ save: mine, level, now: NOON, sea });
+    // Todos os lugares estão na carta, e ela abre onde se pesca.
+    for (const { id } of SEAS) expect(chart()).toContain(`data-action="see-sea" data-arg="${id}"`);
+    expect(chart()).toContain('data-action="cast" data-arg="recife"');
+    expect(chart()).toMatch(/data-arg="recife" aria-pressed="true"/);
+    // Olhar um mar fechado mostra o preço ou o nível, nunca o botão de pescar.
+    expect(chart('mar-aberto')).toContain('data-action="chart" data-arg="mar-aberto"');
+    expect(chart('mar-aberto')).not.toContain('data-action="cast"');
+    expect(chart('mar-aberto', 10)).toContain('Abre no nível 14');
+    expect(chart('mar-aberto', 10)).not.toMatch(/data-action="(cast|chart)"/);
+    expect(chart('costa-rasa')).toContain('data-action="cast" data-arg="costa-rasa"');
+    expect(chart()).not.toMatch(/undefined|NaN/);
   });
 
   it('o álbum separa os peixes por mar', () => {

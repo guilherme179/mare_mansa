@@ -2,7 +2,7 @@
 import type { SaveData } from '../../shared/save';
 import type { Sound } from '../audio/Sound';
 import type { Store } from '../core/Store';
-import type { FishingState, Phase } from '../gameplay/fishing';
+import type { AnglingState } from '../gameplay/fishing';
 import { levelFromXp } from '../gameplay/progression';
 
 const works = (save: SaveData): number => save.buildings.reduce((sum, b) => sum + (b.level ?? 1), 0);
@@ -27,8 +27,8 @@ export function bindSaveSounds(store: Store<SaveData>, sound: Sound): void {
   });
 }
 
-export function fishingSounds(sound: Sound): (state: FishingState | null) => void {
-  let phase: Phase | undefined;
+export function fishingSounds(sound: Sound): (state: AnglingState | null) => void {
+  let phase: AnglingState['phase'] | undefined;
   return (state) => {
     if (state?.phase === 'reeling' && state.inside) sound.play('reel');
     if (state?.phase === phase) return;

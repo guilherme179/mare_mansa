@@ -1,14 +1,14 @@
-import { QUALITIES } from '../config/fishing';
+import { CAST, QUALITIES } from '../config/fishing';
 import { FISH } from '../data/fish';
 import type { FishingOutcome } from '../app/FishingController';
 import { catchCard } from './catchCard';
-import type { EscapeReason, FishingState } from '../gameplay/fishing';
+import { isAim, type AnglingState, type EscapeReason, type Phase } from '../gameplay/fishing';
 
 export interface FishingPort {
   cast(): void;
   stop(): void;
   setHolding(holding: boolean): void;
-  onChange(listener: (state: FishingState | null, outcome: FishingOutcome | null) => void): void;
+  onChange(listener: (state: AnglingState | null, outcome: FishingOutcome | null) => void): void;
 }
 
 const ESCAPES: Record<EscapeReason, string> = {
@@ -17,16 +17,20 @@ const ESCAPES: Record<EscapeReason, string> = {
   lost: 'O peixe escapou da barra. Quase!',
 };
 
+/** O botão grande diz o que o toque faz agora. */
+const REEL: Partial<Record<Phase, string>> = { waiting: 'Fisgar', bite: 'Fisgar!', reeling: 'Segure para subir' };
+
 const FISH_ICON = '<svg viewBox="0 0 32 20" aria-hidden="true"><path d="M2 10C8 1 19 1 24 10C19 19 8 19 2 10Z" fill="#ff9f43" stroke="#4a3326" stroke-width="2"/><path d="M23 10L30 3V17Z" fill="#ff9f43" stroke="#4a3326" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.8" fill="#4a3326"/></svg>';
 
-/** Painel do minigame. Segurar o clique (em qualquer lugar) ou Espaço fisga e sobe a barra. */
+/** O minigame por cima da vista em primeira pessoa. Segurar o clique (em qualquer lugar) ou Espaço lança, fisga e sobe a barra. */
 export function mountFishingView(root: HTMLElement, fishing: FishingPort): void {
   const panel = document.createElement('section');
-  panel.className = 'fishing panel-box';
+  panel.className = 'fishing';
   panel.hidden = true;
   panel.innerHTML = `
     <p class="status" role="status"></p>
-    <div class="catch-card" aria-hidden="true" hidden></div>
+    <div class="power" aria-hidden="true"><b style="width:${(1 - CAST.sweet) * 100}%"></b><i data-power></i></div>
+    <div class="catch-card panel-box" aria-hidden="true" hidden></div>
     <div class="meters">
       <div class="column"><i class="catch-bar" data-bar></i><span class="fish" data-fish>${FISH_ICON}</span></div>
       <div class="catch-meter" aria-label="Captura"><i data-progress></i></div>
@@ -72,7 +76,16 @@ export function mountFishingView(root: HTMLElement, fishing: FishingPort): void 
   };
   window.addEventListener('keydown', onKey(true));
   window.addEventListener('keyup', onKey(false));
-  q('[data-again]').addEventListener('click', () => fishing.cast());
+  // Um gesto só: apertar pega a vara e já dá força, soltar lança. O clique do teclado só pega a vara.
+  q('[data-again]').addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    fishing.cast();
+    hold(true);
+  });
+  q('[data-again]').addEventListener('click', (e) => {
+    if (e.detail === 0) fishing.cast();
+  });
   q('[data-quit]').addEventListener('click', () => fishing.stop());
 
   const setText = (element: HTMLElement, text: string): void => {
@@ -90,15 +103,25 @@ export function mountFishingView(root: HTMLElement, fishing: FishingPort): void 
     }
     panel.dataset.phase = state.phase;
     catcher.hidden = !active;
-    root.classList.toggle('is-fishing', active);
-    reel.hidden = !active;
+    root.classList.add('is-fishing');
+    reel.hidden = !active || state.phase === 'travel' || state.phase === 'casting';
     const card = q('.catch-card');
     card.hidden = state.phase !== 'caught';
     q('.meters').hidden = state.phase !== 'reeling';
+    q('.power').hidden = state.phase !== 'aiming';
+    q('.row').hidden = state.phase === 'travel';
     q('.row [data-again]').hidden = active;
-    setText(reel, state.phase === 'reeling' ? 'Segure para subir a barra' : 'Fisgar');
+    if (isAim(state)) {
+      setText(reel, state.charging ? 'Solte para lançar' : 'Segure para lançar');
+      setText(status, state.phase === 'travel' ? '' : state.charging ? 'Solte na faixa dourada!' : 'Segure para dar força e solte para lançar.');
+      q('[data-power]').style.left = `${state.power * 100}%`;
+      q('.power').classList.toggle('sweet', state.charging && state.power >= CAST.sweet);
+      return;
+    }
+    setText(reel, REEL[state.phase] ?? '');
 
-    if (state.phase === 'waiting') setText(status, 'Linha na água… espere a boia afundar.');
+    if (state.phase === 'casting') setText(status, state.power >= CAST.sweet ? 'Lance caprichado! O peixe vem mais rápido.' : 'Lá vai a linha…');
+    if (state.phase === 'waiting') setText(status, 'Espere a boia afundar de verdade.');
     if (state.phase === 'bite') setText(status, 'Mordeu! Fisgue agora!');
     if (state.phase === 'reeling') {
       setText(status, 'Mantenha o peixe dentro da barra verde!');

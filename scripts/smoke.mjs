@@ -172,10 +172,25 @@ try {
     return page.evaluate(() => window.__mare.store.get().player.coins);
   };
 
+  // Escolhe o lugar na carta e espera a vara chegar à mão, com viagem e tudo.
+  const goFishing = async () => {
+    await page.locator('#drawer [data-action="cast"]').click();
+    await page.waitForFunction(() => window.__mare.fishing.state?.phase === 'aiming', null, { timeout: 15_000 });
+  };
+  // Segura para dar força e solta: a linha sai.
+  const throwLine = async () => {
+    await page.keyboard.down('Space');
+    await page.waitForTimeout(500);
+    await page.keyboard.up('Space');
+    await page.waitForFunction(() => !['travel', 'aiming'].includes(window.__mare.fishing.state?.phase), null, { timeout: 5000 });
+  };
+
   await step('pesca ativa de ponta a ponta', async () => {
     await page.getByRole('button', { name: /^Pescar/ }).click();
-    assert.equal(await target(), 'Lançar');
-    await page.getByRole('button', { name: 'Lançar', exact: true }).click();
+    assert.equal(await target(), 'Pescar aqui');
+    await goFishing();
+    await shot('06-pesca-mira');
+    await throwLine();
     assert.ok(await page.locator('.guide').isHidden(), 'guia por cima da pesca');
     let held = false;
     const shots = new Set();
@@ -231,6 +246,7 @@ try {
 
   await step('expedição leva o barco e sobrevive à recarga', async () => {
     await page.getByRole('button', { name: /^Pescar/ }).click();
+    await page.locator('#drawer [data-tab="boat"]').click();
     await page.getByRole('button', { name: 'Partir' }).first().click();
     await page.locator('#drawer [data-until]').waitFor();
     await page.waitForTimeout(3000);
@@ -263,7 +279,7 @@ try {
   await step('pesca no celular', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: /^Pescar/ }).click();
-    await page.getByRole('button', { name: 'Lançar', exact: true }).click();
+    await goFishing();
     await settle();
     await shot('11-celular-pesca');
     // Subir de nível no meio da pesca: a tela de nível espera a vara ser guardada.
@@ -831,7 +847,9 @@ try {
     assert.equal((await state()).activeBait, 'minhoca');
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: /^Pescar/ }).click();
-    await drawer.getByRole('button', { name: 'Lançar', exact: true }).click();
+    await goFishing();
+    assert.equal((await state()).baits.minhoca, 10, 'isca gasta antes do lance');
+    await throwLine();
     assert.equal((await state()).baits.minhoca, 9);
     await page.getByRole('button', { name: 'Guardar a vara' }).click();
     await page.getByRole('button', { name: 'Centralizar a vila' }).click();
@@ -992,12 +1010,15 @@ try {
   await step('carta náutica leva a cena até outro mar, e guardar a vara traz de volta', async () => {
     for (const sea of ['recife', 'aguas-profundas', 'mar-aberto', 'ilha-tropical']) {
       await page.evaluate(() => window.__mare.store.update((s) => ({ ...s, inventory: {}, player: { ...s.player, coins: 200000, totalXp: 600000 } })));
-      await openTab('fishing', 'seas');
+      await openTab('fishing', 'fish');
+      await page.locator(`[data-action="see-sea"][data-arg="${sea}"]`).click();
       await page.locator(`[data-action="chart"][data-arg="${sea}"]`).click();
       assert.equal((await state()).sea, sea);
-      await page.locator('#drawer [data-tab="fish"]').click();
-      await page.getByRole('button', { name: 'Lançar', exact: true }).click();
-      await poll(() => !document.querySelector('.curtain').classList.contains('closed') && Math.hypot(window.__mare.renderer.controls.state.u, window.__mare.renderer.controls.state.v) > 40);
+      await page.locator('#drawer [data-action="cast"]').click();
+      assert.equal(await page.evaluate(() => window.__mare.fishing.state.phase), 'travel');
+      await page.waitForTimeout(900);
+      if (sea === 'recife') await shot('43-viagem');
+      await poll(() => window.__mare.fishing.state?.phase === 'aiming' && Math.hypot(window.__mare.renderer.controls.state.u, window.__mare.renderer.controls.state.v) > 40);
       await page.waitForTimeout(900);
       await shot(`43-${sea}`);
       await page.setViewportSize({ width: 390, height: 844 });

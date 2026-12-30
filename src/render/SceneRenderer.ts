@@ -19,12 +19,15 @@ import { LIGHTING, QUALITY, RENDER } from '../config/render';
 import { TERRAIN } from '../config/world';
 import type { Entity } from '../entities/Entity';
 import { terrainHeight } from '../world/terrain';
+import { EyeCamera } from './EyeCamera';
 import { IsoCameraController } from './IsoCameraController';
 import type { QualityLevel } from './quality';
 
 /** Dono do WebGL: renderer, luzes, câmera e loop de animação. */
 export class SceneRenderer {
   readonly controls: IsoCameraController;
+  /** Olhos de quem pesca; enquanto está ativa, é ela que desenha a cena. */
+  readonly eye = new EyeCamera();
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly timer = new Timer();
@@ -47,6 +50,7 @@ export class SceneRenderer {
     this.scene.background = new Color(PALETTE.water.deep);
     this.addLights();
     this.controls = new IsoCameraController(canvas);
+    this.scene.add(this.eye.camera);
     this.timer.connect(document);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(canvas);
@@ -58,6 +62,13 @@ export class SceneRenderer {
   /** `dt` é limitado para a simulação não dar saltos; `realDt` é a duração verdadeira do quadro. */
   onFrame(listener: (dt: number, realDt: number) => void): void {
     this.frameListeners.push(listener);
+  }
+
+  private readonly viewListeners: ((dt: number, time: number) => void)[] = [];
+
+  /** Depois que as câmeras andaram e antes de desenhar: para o que fica preso à vista. */
+  onView(listener: (dt: number, time: number) => void): void {
+    this.viewListeners.push(listener);
   }
 
   get quality(): QualityLevel {
@@ -90,6 +101,8 @@ export class SceneRenderer {
       for (const entity of this.entities) entity.update?.(dt, time);
       for (const listener of this.frameListeners) listener(dt, realDt);
       this.controls.update(dt);
+      this.eye.update(dt, this.controls.framing);
+      for (const listener of this.viewListeners) listener(dt, time);
       this.render(realDt);
     });
   }
@@ -103,7 +116,7 @@ export class SceneRenderer {
       this.aimShadow();
       this.renderer.shadowMap.needsUpdate = true;
     }
-    this.renderer.render(this.scene, this.controls.camera);
+    this.renderer.render(this.scene, this.eye.active ? this.eye.camera : this.controls.camera);
     const { calls, triangles } = this.renderer.info.render;
     if (withShadow) this.counts = { drawCalls: calls, triangles };
   }
@@ -193,6 +206,7 @@ export class SceneRenderer {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY[this.level].pixelRatio));
     this.renderer.setSize(clientWidth, clientHeight, false);
     this.controls.resize(clientWidth, clientHeight);
+    this.eye.resize(clientWidth, clientHeight);
   }
 
   private addLights(): void {

@@ -1,7 +1,6 @@
 import { Group } from 'three';
 import { CAMERA } from '../config/camera';
 import { LAYOUT } from '../config/world';
-import { createBobber, type BobberEntity } from '../entities/Bobber';
 import { createFishingBoat, createRowboat, type BoatEntity } from '../entities/Boat';
 import { createCabin } from '../entities/Cabin';
 import { createDecorations, type DecorationsEntity } from '../entities/Decorations';
@@ -14,6 +13,7 @@ import { createResidents, type ResidentsEntity } from '../entities/Residents';
 import { createLots, type LotsEntity } from '../entities/Lots';
 import { createLighthouse } from '../entities/Lighthouse';
 import { createFestivalBoat, type FestivalBoatEntity } from '../entities/FestivalBoat';
+import { createFishingStage, type FishingStage } from '../entities/fishing/FishingStage';
 import { createProps } from '../entities/Props';
 import { createSeaSpots, type SeaSpotsEntity } from '../entities/SeaSpots';
 import { createSeagulls } from '../entities/Seagulls';
@@ -21,7 +21,8 @@ import { createStall } from '../entities/Stall';
 import { createStreetFurniture, type StreetFurnitureEntity } from '../entities/StreetFurniture';
 import { createTerrain } from '../render/environment/Terrain';
 import { createVegetation, type VegetationEntity } from '../render/environment/Vegetation';
-import { createWater } from '../render/environment/Water';
+import { createSky, type SkyEntity } from '../render/environment/Sky';
+import { createWater, type WaterEntity } from '../render/environment/Water';
 import type { AreaId } from '../config/areas';
 import { createWilds, type WildsEntity } from '../entities/Wilds';
 import { terrainHeight } from '../world/terrain';
@@ -37,7 +38,9 @@ export interface VillageScene extends Entity {
   boat: BoatEntity;
   festivalBoat: FestivalBoatEntity;
   seaSpots: SeaSpotsEntity;
-  bobber: BobberEntity;
+  fishing: FishingStage;
+  sky: SkyEntity;
+  water: WaterEntity;
   lots: LotsEntity;
   decorations: DecorationsEntity;
   places: PlacesEntity;
@@ -57,7 +60,8 @@ export function createVillageScene(): VillageScene {
   const festivalBoat = createFestivalBoat();
   const water = createWater();
   const seaSpots = createSeaSpots(water.setLook);
-  const bobber = createBobber();
+  const fishing = createFishingStage(seaSpots.lift);
+  const sky = createSky();
   const lots = createLots();
   const decorations = createDecorations();
   const places = createPlaces();
@@ -79,7 +83,8 @@ export function createVillageScene(): VillageScene {
     boat,
     festivalBoat,
     seaSpots,
-    bobber,
+    sky,
+    fishing,
     lots,
     decorations,
     places,
@@ -94,7 +99,7 @@ export function createVillageScene(): VillageScene {
   const root = new Group();
   root.rotation.y = CAMERA.azimuth;
   // Em um mar distante, a ilha inteira some de uma vez: nem tudo nela é descartado pela câmera.
-  const abroad: Entity[] = [water, seaSpots, bobber];
+  const abroad: Entity[] = [water, seaSpots, sky, fishing];
   const home = new Group();
   home.name = 'home';
   home.add(...entities.filter((e) => !abroad.includes(e)).map((e) => e.object));
@@ -109,7 +114,9 @@ export function createVillageScene(): VillageScene {
         home.visible = id === null;
       },
     },
-    bobber,
+    fishing,
+    sky,
+    water,
     lots,
     decorations,
     places,
@@ -137,8 +144,6 @@ export function createVillageScene(): VillageScene {
     object: root,
     update: (dt, time) => {
       for (const entity of entities) entity.update?.(dt, time);
-      // A linha sobe e desce com a ondulação larga, como o barco.
-      bobber.object.position.y = seaSpots.lift(time);
     },
   };
 }

@@ -24,6 +24,17 @@ export const FIGHT: Record<Rarity, FightProfile> = {
   lendário: { weight: 1, xp: 120, hookWindow: 0.65, fishSpeed: 0.85, turnEvery: 0.7, gain: 0.14, loss: 0.16 },
 };
 
+/** O lance: segurar dá força, soltar joga a linha. */
+export const CAST = {
+  /** Segundos para a força ir de nada a tudo; depois ela volta, e assim por diante. */
+  charge: 0.9,
+  /** Segundos de voo da boia, do lance mais fraco ao mais forte. */
+  flight: [0.75, 1.1],
+  /** A partir desta força, o lance é caprichado e o peixe vem antes. A viagem da linha mais longa compensa a espera menor. */
+  sweet: 0.82,
+  sweetBite: 0.7,
+} as const;
+
 export const MINIGAME = {
   biteDelay: [1.5, 4.5],
   startProgress: 0.3,

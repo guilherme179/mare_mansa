@@ -1,7 +1,6 @@
 import type { SaveData } from '../../shared/save';
 import { Sound } from '../audio/Sound';
 import { CAMERA } from '../config/camera';
-import { DOCK_SPOT, isFarSea, SEA_SPOTS } from '../config/seaSpots';
 import { INITIAL_SAVE, SAVE_KEY, TUTORIAL } from '../config/game';
 import { QUALITY } from '../config/render';
 import { now as clock } from '../core/clock';
@@ -26,9 +25,11 @@ import type { SaveRepository } from '../services/SaveRepository';
 import { mountCurtain } from '../ui/Curtain';
 import { mountHud } from '../ui/Hud';
 import type { SocialPort } from '../ui/SocialView';
+import { mountVoyage } from '../ui/Voyage';
 import { createActions, createDispatch } from './actions';
 import { DecoratingController } from './DecoratingController';
 import { FishingController } from './FishingController';
+import { createFishingScene } from './FishingScene';
 import { lotViews } from './lotViews';
 import { plotViews } from './plotViews';
 import { bindSaveSounds, fishingSounds } from './soundEvents';
@@ -76,19 +77,12 @@ export async function startGame(
   const curtain = mountCurtain(hud.parentElement ?? document.body);
   const dispatch = createDispatch(store, clock, (action) => cloud.record(action));
   const actions = createActions(store, dispatch);
-  const fishing = new FishingController(store, dispatch, village.bobber, renderer.controls, Math.random, fishingSounds(sound), (region) =>
-    curtain(() => {
-      const far = region && isFarSea(region) ? region : null;
-      village.seaSpots.show(far);
-      village.bobber.setSpot(far ? SEA_SPOTS[far].fishing : DOCK_SPOT);
-      if (far) {
-        const { u, v, zoom } = SEA_SPOTS[far].view;
-        renderer.controls.jump(u, v, zoom);
-      } else renderer.controls.leave();
-    }),
-  );
+  const still = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const voyage = mountVoyage(hud.parentElement ?? document.body, still);
+  const fishing = new FishingController(store, dispatch, createFishingScene(renderer, village, voyage, still), Math.random, fishingSounds(sound));
   bindSaveSounds(store, sound);
   renderer.onFrame((dt) => fishing.update(dt));
+  renderer.onView((dt, time) => village.fishing.play(fishing.state, renderer.eye, dt, time));
 
   const decorating = new DecoratingController(store, dispatch, village.decorations, renderer);
 

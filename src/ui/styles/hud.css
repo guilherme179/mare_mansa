@@ -91,7 +91,7 @@
 .level-up li small { font-size: 0.82rem; color: var(--ink-soft); }
 .level-up .action { padding-inline: 30px; font-size: 1.05rem; min-height: 44px; margin-bottom: 3px; }
 /* Uma coisa por vez: a festa espera a pesca acabar e, em tela estreita, o painel fechar. */
-#hud:has(.fishing:not([hidden])) .level-up, #hud:has(.level-up:not([hidden])) .talk { display: none; }
+#hud:has(.fishing:not([hidden])) .level-up, #hud:has(.drawer[data-showing='fishing-fish']:not([hidden])) .level-up, #hud:has(.level-up:not([hidden])) .talk { display: none; }
 @media (max-width: 1280px) { #hud:has(.drawer:not([hidden])) .level-up { display: none; } }
 
 .flying-coin { position: fixed; z-index: 5; width: 28px; height: 28px; pointer-events: none; }

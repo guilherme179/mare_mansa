@@ -142,6 +142,8 @@ export function mountHud(
   /** Painel e aba na tela, para voltar ao topo da lista só quando eles mudam. */
   let shown = '';
   let placing: string | null = null;
+  /** Mar que o jogador está olhando na carta. */
+  let chartSea: string | undefined;
 
   const setPlacing = (buildingId: string | null): void => {
     placing = buildingId;
@@ -152,7 +154,7 @@ export function mountHud(
 
   const context = () => {
     const save = store.get();
-    return { save, level: levelFromXp(save.player.totalXp).level, now: clock() };
+    return { save, level: levelFromXp(save.player.totalXp).level, now: clock(), sea: chartSea };
   };
 
   const renderDrawer = (): void => {
@@ -181,6 +183,7 @@ export function mountHud(
     const lot = open.id.startsWith('lot:') ? open.id.slice(4) : '';
     el(drawer, 'h2').textContent = lot ? buildingName(data.save, lot) : open.label;
     el(drawer, '.emblem').innerHTML = lot ? buildingArt(data.save, lot) : open.art;
+    drawer.dataset.showing = `${open.id}-${current.id}`;
     el(drawer, 'p').textContent = current.notice(data);
     const list = el(drawer, 'ul');
     list.innerHTML = current.render(data);
@@ -192,6 +195,7 @@ export function mountHud(
   const openPanel = (panel: Panel | null): void => {
     open = panel;
     trail = [];
+    chartSea = undefined;
     tab = panel?.initialTab?.(context()) ?? panel?.tabs[0]?.id ?? '';
   };
 
@@ -373,6 +377,7 @@ export function mountHud(
       if (catches.length) toast(`A expedição trouxe ${catches.length} peixes. +${xp} XP`);
     } else if (name === 'cast') {
       if (game.isStorageFull()) return toast('Estoque cheio. Venda ou produza antes de pescar.');
+      if (arg) game.chooseSea(arg);
       open = null;
       renderDrawer();
       fishing.cast();
@@ -464,9 +469,13 @@ export function mountHud(
       else if (coins) toast(`A festa agradece! +${coins} moedas, +${xp} XP`);
     } else if (name === 'chart') {
       if (!game.buyChart(arg).refusal) toast(`Carta náutica na mão! Próxima parada: ${seaById(arg)!.name}.`);
-    } else if (name === 'sea') {
+    } else if (name === 'see-sea') {
+      chartSea = arg;
+      renderDrawer();
+      el(drawer, `[data-action="see-sea"][data-arg="${arg}"]`).focus({ preventScroll: true });
+    } else if (name === 'send-boat') {
       game.chooseSea(arg);
-      tab = 'fish';
+      tab = 'boat';
       renderDrawer();
     } else if (name === 'claim') {
       const { goal } = game.claimGoal(arg);

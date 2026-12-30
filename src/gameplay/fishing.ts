@@ -1,10 +1,38 @@
-/** Minigame de pesca como máquina de estados pura: espera -> fisgada -> briga -> fim. */
-import { FIGHT, MINIGAME, QUALITIES, type Quality } from '../config/fishing';
+/** Minigame de pesca como máquina de estados pura: lance -> espera -> fisgada -> briga -> fim. */
+import { CAST, FIGHT, MINIGAME, QUALITIES, type Quality } from '../config/fishing';
 import type { Behavior, FishSpecies } from '../data/fish';
 import type { Catch, Random } from './catch';
 
-export type Phase = 'waiting' | 'bite' | 'reeling' | 'caught' | 'escaped';
+export type Phase = 'casting' | 'waiting' | 'bite' | 'reeling' | 'caught' | 'escaped';
 export type EscapeReason = 'early' | 'late' | 'lost';
+
+/** Antes do lance: a caminho do lugar, ou com a vara na mão. O peixe ainda não foi sorteado. */
+export interface AimState {
+  phase: 'travel' | 'aiming';
+  elapsed: number;
+  /** Segurando para dar força. */
+  charging: boolean;
+  /** 0 a 1. */
+  power: number;
+}
+
+export const startAim = (phase: AimState['phase'] = 'aiming'): AimState => ({ phase, elapsed: 0, charging: false, power: 0 });
+
+/** A força sobe até o máximo e volta, enquanto se segura. `thrown` diz que a linha saiu neste passo. */
+export function stepAim(state: AimState, dt: number, { pressed, holding }: FishingInput): { state: AimState; thrown: boolean } {
+  if (state.phase !== 'aiming') return { state: { ...state, elapsed: state.elapsed + dt }, thrown: false };
+  if (!state.charging) {
+    if (!pressed) return { state: { ...state, elapsed: state.elapsed + dt }, thrown: false };
+    // Toque rápido demais para virar força: um lance curto.
+    return { state: { ...state, elapsed: 0, charging: true, power: 0 }, thrown: !holding };
+  }
+  if (!holding) return { state, thrown: true };
+  const elapsed = state.elapsed + dt;
+  return { state: { ...state, elapsed, power: 1 - Math.abs(1 - ((elapsed / CAST.charge) % 2)) }, thrown: false };
+}
+
+export type AnglingState = AimState | FishingState;
+export const isAim = (state: AnglingState): state is AimState => state.phase === 'travel' || state.phase === 'aiming';
 
 export interface FishingState {
   phase: Phase;
@@ -13,6 +41,9 @@ export interface FishingState {
   /** Tempo na fase atual, em segundos. */
   elapsed: number;
   biteDelay: number;
+  /** Força do lance, de 0 a 1, e quanto a linha fica no ar. */
+  power: number;
+  flight: number;
   /** Posições na coluna: 0 = fundo, 1 = superfície. `barPos` é a base da barra. */
   barPos: number;
   barSize: number;
@@ -48,14 +79,17 @@ export function castLine(
   random: Random,
   level = 1,
   gear: Gear = { barBonus: 0, gainBonus: 0 },
+  power = 0,
 ): FishingState {
   const [min, max] = MINIGAME.biteDelay;
   return {
-    phase: 'waiting',
+    phase: 'casting',
     species,
     weightKg,
     elapsed: 0,
-    biteDelay: (min + random() * (max - min)) * (gear.biteFactor ?? 1),
+    biteDelay: (min + random() * (max - min)) * (gear.biteFactor ?? 1) * (power >= CAST.sweet ? CAST.sweetBite : 1),
+    power,
+    flight: CAST.flight[0] + (CAST.flight[1] - CAST.flight[0]) * power,
     barPos: 0,
     barSize: MINIGAME.barSize + MINIGAME.barPerLevel * (level - 1) + gear.barBonus,
     gainBoost: 1 + gear.gainBonus,
@@ -87,6 +121,7 @@ export function stepFishing(state: FishingState, dt: number, input: FishingInput
   const elapsed = state.elapsed + dt;
   const profile = FIGHT[state.species.rarity];
 
+  if (state.phase === 'casting') return elapsed >= state.flight ? { ...state, phase: 'waiting', elapsed: 0 } : { ...state, elapsed };
   if (state.phase === 'waiting') {
     if (input.pressed) return escape(state, 'early');
     return elapsed >= state.biteDelay ? { ...state, phase: 'bite', elapsed: 0 } : { ...state, elapsed };

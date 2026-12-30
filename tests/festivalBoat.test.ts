@@ -1,5 +1,6 @@
 import { Mesh, Raycaster, Vector3, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
+import { ahead } from '../src/config/seaSpots';
 import { LAYOUT } from '../src/config/world';
 import { FESTIVALS } from '../src/data/festivals';
 import { createFestivalBoat } from '../src/entities/FestivalBoat';
@@ -34,7 +35,7 @@ const setup = () => {
 /** Quanto falta para a parte de baixo do barco encostar em cada vizinho. */
 function gaps(points: readonly Vector3[]): number {
   const { dock, rowboat, buoys, boat, fishing } = LAYOUT;
-  const spots = [[rowboat.u, rowboat.v, 1.3], [boat.u, boat.v, 2.4], [...fishing.bobber, 0.3], ...buoys.map(([u, v]) => [u, v, 0.36])] as const;
+  const spots = [[rowboat.u, rowboat.v, 1.3], [boat.u, boat.v, 2.4], [...ahead(fishing, fishing.reach[0]), 0.3], [...ahead(fishing, fishing.reach[1]), 0.3], ...buoys.map(([u, v]) => [u, v, 0.36])] as const;
   const [half, end] = [dock.width / 2 + 0.17, dock.startV + dock.length + 2];
   return points.filter((p) => p.y < 1.6).reduce((least, { x, z }) => {
     const pier = Math.hypot(Math.max(0, Math.abs(x - dock.u) - half), Math.max(0, z - end));

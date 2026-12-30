@@ -21,7 +21,7 @@ main.ts ─► app/Game (composição)
 
 ## Gameplay
 
-- `gameplay/fishing.ts`: máquina de estados pura (espera, fisgada, briga, fim). O passo recebe `dt`, a entrada e a fonte de sorteio.
+- `gameplay/fishing.ts`: máquina de estados pura (viagem, mira, linha no ar, espera, fisgada, briga, fim). O passo recebe `dt`, a entrada e a fonte de sorteio.
 - `gameplay/expedition.ts`: recebe o instante atual e a semente. O resultado é determinado na partida.
 - `gameplay/market.ts` e `catch.ts`: venda, captura, XP e coleção.
 - `gameplay/construction.ts`, `production.ts` e `orders.ts`: obras, lotes de produção e pedidos, sempre com o instante atual como parâmetro. O conteúdo de um pedido é derivado do número sequencial.
@@ -45,10 +45,12 @@ main.ts ─► app/Game (composição)
 - `gameplay/perform.ts`: a porta única das mudanças. Cada ação é uma regra com nome e argumentos conferidos; `app/actions` a aplica no store e a entrega para a sincronização. Nada mais deve mudar o save durante o jogo, ou o servidor não fica sabendo.
 - `gameplay/line.ts`: lançar a linha já define o peixe, pela semente do save (`seed`, `casts`, `line`). O minigame decide só se ele sai da água e com que qualidade. Save na versão 12.
 - `gameplay/calendar.ts` e `festivals.ts`: que festa é agora e a participação do jogador. A edição incompleta continua no ano seguinte. Catálogo em `data/festivals.ts`, ritmo em `config/festivals.ts`.
-- `gameplay/seas.ts`: cartas náuticas, mar escolhido e peixe da temporada, que muda toda segunda-feira. `entities/SeaSpots` monta o cenário de um mar por vez, longe da ilha; `ui/Curtain` esconde a viagem.
+- `gameplay/seas.ts`: cartas náuticas, mar escolhido e peixe da temporada, que muda toda segunda-feira. `entities/SeaSpots` monta o cenário de um mar por vez, longe da ilha; a viagem aparece em `ui/Voyage`, um barco navegando na carta. `ui/Curtain` ficou só para as visitas.
 - Enfeites com `gift` (`data/decorations.ts`) não se compram: `copiesOf` diz quantos o jogador já ganhou.
 - `gameplay/visits.ts`: o que um amigo vê da vila e os agrados. Durante a visita, `app/Game` desenha o save do amigo no lugar do jogador.
-- `app/FishingController` liga o minigame ao loop, à cena e à interface.
+- `app/FishingController` liga o minigame ao loop, à cena e à interface. `app/FishingScene` cuida do caminho: carta, chegada do barco e mergulho da câmera até os olhos de quem pesca.
+- `render/EyeCamera`: câmera em primeira pessoa. Parte do mesmo enquadramento da isométrica, para a passagem não ter corte, e assume o desenho só enquanto a vara está na mão.
+- `entities/fishing/`: vara, mãos, linha, respingos e peixes. `data/fishPatterns.ts` tem os moldes de peixe, de três a cinco por mar, e o jeito de cada um chegar à isca. Espécie nova precisa entrar em um molde; há teste para isso.
 - Balanceamento em `config/fishing.ts`.
 - O save tem migração das versões anteriores em `services/migrate.ts`.
 

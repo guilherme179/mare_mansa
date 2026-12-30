@@ -7,6 +7,8 @@ export interface PanelContext {
   save: SaveData;
   level: number;
   now: number;
+  /** Mar tocado na carta náutica, se não for aquele onde se pesca. */
+  sea?: string;
 }
 
 /** Só interpola dados do jogo: chaves do save passam por `parseItem` ou pelos catálogos. */

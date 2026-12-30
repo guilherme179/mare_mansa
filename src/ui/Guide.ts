@@ -22,7 +22,7 @@ const SCRIPT: Record<TutorialStep, Script> = {
   },
   fish: {
     count: 1,
-    text: 'Toque em Pescar e depois em Lançar. Quando a boia afundar, toque na tela para fisgar. Aí segure para a barra verde subir, solte para ela descer, e mantenha o peixe dentro dela.',
+    text: 'Toque em Pescar e depois em Pescar aqui. Segure para dar força e solte para lançar. Quando a boia afundar, toque para fisgar. Aí segure para a barra verde subir, solte para ela descer, e mantenha o peixe dentro dela.',
     targets: FISH_TARGETS,
   },
   sell: {

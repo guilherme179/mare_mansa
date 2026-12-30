@@ -1,18 +1,15 @@
-import { CAMERA } from '../config/camera';
-import { isFarSea } from '../config/seaSpots';
 import type { Store } from '../core/Store';
 import type { SaveData } from '../../shared/save';
-import type { BobberEntity } from '../entities/Bobber';
 import { type Catch, type Random } from '../gameplay/catch';
-import { castLine, catchOf, stepFishing, type FishingState } from '../gameplay/fishing';
+import { castLine, catchOf, isAim, startAim, stepAim, stepFishing, type AnglingState } from '../gameplay/fishing';
 import { currentSea } from '../gameplay/seas';
 import { activeBait } from '../gameplay/shop';
 import { levelFromXp } from '../gameplay/progression';
 import { tutorialBarBonus } from '../gameplay/tutorial';
 import { upgradeBonus } from '../gameplay/upgrades';
-import { FISH } from '../data/fish';
+import { FISH, type RegionId } from '../data/fish';
 import type { Dispatch } from './actions';
-import type { IsoCameraController } from '../render/IsoCameraController';
+import type { FishingScene } from './FishingScene';
 
 export interface FishingOutcome {
   caught: Catch;
@@ -22,30 +19,27 @@ export interface FishingOutcome {
   isRecord: boolean;
 }
 
-export type FishingListener = (state: FishingState | null, outcome: FishingOutcome | null) => void;
+export type FishingListener = (state: AnglingState | null, outcome: FishingOutcome | null) => void;
 
 /** Liga a máquina de estados da pesca ao loop, à cena, ao save e à interface. */
 export class FishingController {
-  private current: FishingState | null = null;
+  private current: AnglingState | null = null;
   private outcome: FishingOutcome | null = null;
   private holding = false;
   private pressed = false;
   private listener: FishingListener = () => {};
-  /** Mar distante onde a cena está agora. */
-  private away: string | null = null;
+  /** Onde quem pesca está de pé; null é em casa, com a vara guardada. */
+  private at: RegionId | null = null;
 
   constructor(
     private readonly store: Store<SaveData>,
     private readonly dispatch: Dispatch,
-    private readonly bobber: BobberEntity,
-    private readonly camera: IsoCameraController,
+    private readonly scene: FishingScene,
     private readonly random: Random = Math.random,
-    private readonly observe: (state: FishingState | null) => void = () => {},
-    /** Leva a cena até o mar escolhido; null traz de volta à vila. */
-    private readonly travel: (region: string | null) => void = () => {},
+    private readonly observe: (state: AnglingState | null) => void = () => {},
   ) {}
 
-  get state(): FishingState | null {
+  get state(): AnglingState | null {
     return this.current;
   }
 
@@ -53,30 +47,28 @@ export class FishingController {
     this.listener = listener;
   }
 
+  /** Pega a vara no mar escolhido. A linha só sai quando a pessoa soltar o lance. */
   cast(): void {
-    const save = this.store.get();
-    const level = levelFromXp(save.player.totalXp).level;
-    const bait = activeBait(save);
-    const line = this.dispatch('cast').save.line!;
-    this.current = castLine(FISH.find((f) => f.id === line.speciesId)!, line.weightKg, this.random, level, {
-      barBonus: upgradeBonus(save, 'rod') + (bait?.barBonus ?? 0) + tutorialBarBonus(save),
-      gainBonus: upgradeBonus(save, 'reel'),
-      biteFactor: bait?.biteFactor,
-    });
+    const { id } = currentSea(this.store.get());
     this.outcome = null;
     this.holding = this.pressed = false;
-    const { id } = currentSea(save);
-    if (isFarSea(id)) {
-      if (this.away !== id) this.travel(id);
-      this.away = id;
-    } else {
-      const { u, v, zoom } = CAMERA.fishingView;
-      this.camera.focus(u, v, zoom);
+    if (this.at === id && this.current?.phase !== 'travel') this.current = startAim();
+    else {
+      this.at = id;
+      this.current = startAim('travel');
+      this.scene.enter(id, () => {
+        if (this.current?.phase !== 'travel') return;
+        // O toque que apressou a viagem não vale como lance.
+        this.holding = this.pressed = false;
+        this.current = startAim();
+        this.publish();
+      });
     }
     this.publish();
   }
 
   setHolding(holding: boolean): void {
+    if (holding && this.current?.phase === 'travel') return this.scene.skip();
     if (holding && !this.holding) this.pressed = true;
     this.holding = holding;
   }
@@ -84,30 +76,52 @@ export class FishingController {
   stop(): void {
     if (!this.current) return;
     this.current = this.outcome = null;
-    if (this.away) this.travel(null);
-    else this.camera.reset();
-    this.away = null;
+    this.at = null;
+    this.scene.leave();
     this.publish();
   }
 
   update(dt: number): void {
     const state = this.current;
     if (!state || state.phase === 'caught' || state.phase === 'escaped') return;
-    this.current = stepFishing(state, dt, { pressed: this.pressed, holding: this.holding }, this.random);
+    const input = { pressed: this.pressed, holding: this.holding };
     this.pressed = false;
-    const caught = catchOf(this.current);
-    if (caught) {
-      const { xp, isNew, isRecord } = this.dispatch('land', caught.quality);
-      this.outcome = { caught, xp, isNew, isRecord };
+    if (isAim(state)) {
+      const { state: next, thrown } = stepAim(state, dt, input);
+      this.current = next;
+      if (thrown) this.throwLine(next.power);
+    } else {
+      this.current = stepFishing(state, dt, input, this.random);
+      const caught = catchOf(this.current);
+      if (caught) {
+        const { xp, isNew, isRecord } = this.dispatch('land', caught.quality);
+        this.outcome = { caught, xp, isNew, isRecord };
+      }
     }
     this.publish();
   }
 
+  /** A isca é gasta e o peixe é sorteado no momento em que a linha sai. */
+  private throwLine(power: number): void {
+    const save = this.store.get();
+    const bait = activeBait(save);
+    const line = this.dispatch('cast').save.line!;
+    this.current = castLine(
+      FISH.find((f) => f.id === line.speciesId)!,
+      line.weightKg,
+      this.random,
+      levelFromXp(save.player.totalXp).level,
+      {
+        barBonus: upgradeBonus(save, 'rod') + (bait?.barBonus ?? 0) + tutorialBarBonus(save),
+        gainBonus: upgradeBonus(save, 'reel'),
+        biteFactor: bait?.biteFactor,
+      },
+      power,
+    );
+  }
+
   private publish(): void {
-    const state = this.current;
-    const active = state && state.phase !== 'caught' && state.phase !== 'escaped';
-    this.bobber.setMode(active ? (state.phase as 'waiting' | 'bite' | 'reeling') : 'hidden', state?.progress);
-    this.observe(state);
-    this.listener(state, this.outcome);
+    this.observe(this.current);
+    this.listener(this.current, this.outcome);
   }
 }

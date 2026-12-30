@@ -10,6 +10,7 @@ import {
   RepeatWrapping,
   ShaderMaterial,
   Vector2,
+  Vector3,
   Vector4,
 } from 'three';
 import { PALETTE } from '../../config/palette';
@@ -169,6 +170,8 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uShallow;
   uniform vec3 uDeep;
   uniform vec3 uFoam;
+  uniform vec3 uEye;
+  uniform vec3 uHaze;
   #ifdef SPOT
     uniform vec4 uClear;
     uniform vec2 uLight;
@@ -205,7 +208,16 @@ const fragmentShader = /* glsl */ `
     // Reflexos cartunizados: manchas claras que deslizam.
     float n = noise(vPlane * vec2(0.55, 1.5) + vec2(uTime * 0.22, uTime * 0.12));
     float m = noise(vPlane * vec2(0.8, 1.9) - vec2(uTime * 0.17, -uTime * 0.08));
-    color = mix(color, uFoam, smoothstep(0.80, 0.90, n * 0.55 + m * 0.5) * GLINTS);
+    float glint = smoothstep(0.80, 0.90, n * 0.55 + m * 0.5);
+    if (uEye.z > 0.0) {
+      // De perto, as manchas largas viram fantasmas: entram brilhos miúdos e marolas.
+      vec2 p = vPlane * 3.4;
+      float fine = noise(p * vec2(0.6, 1.3) + vec2(uTime * 0.5, uTime * 0.24)) * 0.55 + noise(p * vec2(0.9, 1.7) - vec2(uTime * 0.38, -uTime * 0.2)) * 0.5;
+      float chop = noise(vPlane * vec2(1.3, 2.2) + vec2(uTime * 0.45, -uTime * 0.3)) + noise(vPlane * vec2(2.9, 3.6) - uTime * 0.6) * 0.5;
+      color *= 1.0 + (chop - 0.75) * 0.16 * uEye.z;
+      glint = mix(glint, smoothstep(0.84, 0.93, fine) * 0.8, uEye.z);
+    }
+    color = mix(color, uFoam, glint * GLINTS);
 
     float alpha = mix(SHALLOW_ALPHA, DEEP_ALPHA, smoothstep(0.0, FLOOR_FADE, depth));
     #ifdef SPOT
@@ -232,8 +244,15 @@ const fragmentShader = /* glsl */ `
     float rings = smoothstep(0.86, 0.95, band) * (1.0 - smoothstep(0.15, 0.48, depth));
     float foam = max(edge, rings * 0.75 * smoothstep(0.3, 0.6, noise(vPlane * 0.9 - uTime * 0.15)));
     color = mix(color, uFoam, foam);
+    alpha = max(alpha, foam);
 
-    gl_FragColor = vec4(color, max(alpha, foam));
+    // Em primeira pessoa, a água some no horizonte.
+    float far = smoothstep(14.0, 120.0, distance(vPlane, uEye.xy)) * uEye.z;
+    color = mix(color, uHaze, far);
+
+    // O fundo do lugar tem borda: ela some antes, debaixo de uma água que fica opaca ao longe.
+    float veil = smoothstep(3.8, 7.0, distance(vPlane, uEye.xy)) * uEye.z;
+    gl_FragColor = vec4(color, max(alpha, veil));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -242,17 +261,23 @@ const fragmentShader = /* glsl */ `
 export interface WaterEntity extends Entity {
   /** Leva a água para um lugar longe da ilha, com a cor e o fundo dele; null traz de volta à vila. */
   setLook(look: WaterLook | null): void;
+  /** Olhos de quem pesca, a cor do horizonte e quanto a vista já é em primeira pessoa (0 a 1). */
+  setEye(u: number, v: number, haze: number, blend: number): void;
 }
 
 export function createWater(): WaterEntity {
   const uTime = { value: 0 };
   const uNoise = { value: createNoise() };
+  const uEye = { value: new Vector3() };
+  const uHaze = { value: new Color() };
   const village = new ShaderMaterial({
     vertexShader,
     fragmentShader,
     transparent: true,
     uniforms: {
       uTime,
+      uEye,
+      uHaze,
       uHeight: { value: createHeightMap(MAP_SIZE, TERRAIN.extent, terrainHeight) },
       uNoise,
       uExtent: { value: TERRAIN.extent },
@@ -288,7 +313,7 @@ export function createWater(): WaterEntity {
       fragmentShader,
       transparent: true,
       defines: { SPOT: '' },
-      uniforms: { uTime, uNoise, ...Object.fromEntries(Object.keys(values).map((name) => [name, { value: null }])) },
+      uniforms: { uTime, uNoise, uEye, uHaze, ...Object.fromEntries(Object.keys(values).map((name) => [name, { value: null }])) },
     });
     (spot.uniforms.uHeight!.value as DataTexture | null)?.dispose();
     for (const [name, value] of Object.entries(values)) spot.uniforms[name]!.value = value;
@@ -302,6 +327,12 @@ export function createWater(): WaterEntity {
       mesh.position.set(look ? look.center.u - FINE_CENTER.u : 0, 0, look ? look.center.v - FINE_CENTER.v : 0);
       // Manchas, névoa e brilhos do lugar são desenhados por cima da água.
       mesh.renderOrder = look ? -1 : 0;
+    },
+    setEye(u, v, haze, blend) {
+      uEye.value.set(u, v, blend);
+      uHaze.value.setHex(haze);
+      // O peixe passa por baixo da superfície e precisa aparecer através dela.
+      mesh.material.depthWrite = blend === 0;
     },
     update: (_dt, time) => {
       uTime.value = time;

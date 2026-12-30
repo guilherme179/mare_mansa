@@ -133,6 +133,11 @@ export class IsoCameraController {
     return { target: this.target.clone(), reach: Math.max(halfH * (this.width / this.height), halfH / Math.sin(CAMERA.elevation)) };
   }
 
+  /** O enquadramento atual, de onde parte o voo para a primeira pessoa. */
+  get framing(): { position: Vector3; target: Vector3; height: number } {
+    return { position: this.camera.position, target: this.target, height: this.viewHeight(this.zoomLevel) };
+  }
+
   private readonly target = new Vector3();
 
   private apply(): void {

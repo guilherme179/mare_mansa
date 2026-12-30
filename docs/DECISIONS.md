@@ -131,3 +131,11 @@ Os terrenos mantiveram os nomes, então nenhuma construção mudou de dono ou de
 O piso vale para a ilha inteira, em vez de trecho por trecho: são três decisões grandes, com um antes e depois visível, e não dezenas de compras miúdas. Cascalho, paralelepípedo e calçadão custam 2,5 mil, 35 mil e 200 mil moedas, nos níveis 6, 12 e 16. As encomendas passam a pagar 5%, 10% e 15% a mais, e os moradores andam mais depressa.
 
 A experiência é de 1% do preço, como nas reformas. No simulador, a terceira área abre no dia 30 (2 visitas de 45 min) ou no dia 35 (3 de 10 min), quase como antes, e o paralelepípedo chega entre o dia 27 e o dia 37. Em 45 dias ninguém chegou ao calçadão: é a meta mais longa das três.
+
+## 24. Pescar em primeira pessoa
+
+Escolher o mar era uma aba, lançar era outra, e a troca de lugar acontecia atrás de uma cortina. Agora a primeira coisa do painel é a carta: toca-se no lugar e em "Pescar aqui". O barco navega na carta (2,3 segundos, um toque apressa) e chega à cena, e a câmera desce até os olhos de quem pesca. Na mesma viagem, lançar de novo não repete nada disso.
+
+A força do lance é habilidade sem castigo: soltar na faixa dourada chama o peixe mais cedo, e qualquer outro lance funciona igual ao de antes. O peixe continua sorteado pelas regras, no momento em que a linha sai, e o servidor não precisa saber da força.
+
+São 18 moldes para as 30 espécies, em vez de um modelo para cada. O peixe que se aproxima é da espécie sorteada, então a silhueta já é uma pista para quem conhece o mar.
