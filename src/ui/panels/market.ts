@@ -16,12 +16,15 @@ import { SCENES } from '../thumbs/scenes';
 import { action, card, countdown, reward, stock, type PanelContext, type ToolbarPanel } from './common';
 
 /** Nome e desenho do que o pedido quer; vazio se o jogo não conhece mais o item. */
-function describe(line: OrderLine): [string, string] {
+export function describe(line: OrderLine): [string, string] {
   if (line.form === PANTRY_FORM) return [pantryItem(line.speciesId)?.name ?? '', pantryIcon(line.speciesId)];
   const species = FISH.find((f) => f.id === line.speciesId);
   if (!species || !Object.hasOwn(FORMS, line.form)) return ['', ''];
   return [itemName({ species, quality: 'normal', form: line.form as Form }), fishIcon(species.id)];
 }
+
+export const wantedLine = (art: string, name: string, have: number, need: number): string =>
+  `<span class="wanted">${art}<span>${name ? `${need}× ${name} ` : ''}<b class="${have >= need ? 'ok' : 'missing'}">${have}/${need}</b></span></span>`;
 
 export function orderCards({ save, now }: PanelContext): string {
   if (!isBuilt(save, 'market', now)) {
@@ -35,7 +38,7 @@ export function orderCards({ save, now }: PanelContext): string {
         const [name, art] = describe(line);
         if (!name) return '';
         const have = Math.min(stockFor(save, line), line.quantity);
-        return `<span class="wanted">${art}<span>${line.quantity}× ${name} <b class="${have >= line.quantity ? 'ok' : 'missing'}">${have}/${line.quantity}</b></span></span>`;
+        return wantedLine(art, name, have, line.quantity);
       });
       const { coins, xp } = orderReward(save, order);
       return card({

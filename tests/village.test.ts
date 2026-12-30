@@ -27,7 +27,7 @@ describe('iscas', () => {
     const share = (boost: number): number => {
       const random = createRandom(3);
       let better = 0;
-      for (let i = 0; i < 2000; i++) if (pickSpecies(8, random, boost).rarity !== 'comum') better++;
+      for (let i = 0; i < 2000; i++) if (pickSpecies(8, random, { rareBoost: boost }).rarity !== 'comum') better++;
       return better;
     };
     expect(share(3)).toBeGreaterThan(share(1) * 1.3);

@@ -1,10 +1,10 @@
 import type { SaveData } from '../../shared/save';
 import { COINS_PER_XP } from '../config/fishing';
 import { createRandom } from '../core/random';
-import { FISH, type FishSpecies } from '../data/fish';
+import type { FishSpecies } from '../data/fish';
 import { addCoins, addItem, addXp } from './economy';
 import { parseItem, unitPrice } from './items';
-import { levelFromXp } from './progression';
+import { commonCatch } from './seas';
 
 export const DISH_PERIOD_MS = 10 * 60_000;
 export const DISH_BONUS = 2;
@@ -12,8 +12,7 @@ export const DISH_BONUS = 2;
 /** Peixe do dia: muda a cada período e só pede o que o jogador já consegue pescar. */
 export function dishOfDay(save: SaveData, now: number): { species: FishSpecies; changesAt: number } {
   const period = Math.floor(now / DISH_PERIOD_MS);
-  const level = levelFromXp(save.player.totalXp).level;
-  const pool = FISH.filter((f) => f.minLevel <= level);
+  const pool = commonCatch(save);
   const species = pool[Math.floor(createRandom(period)() * pool.length)]!;
   return { species, changesAt: (period + 1) * DISH_PERIOD_MS };
 }

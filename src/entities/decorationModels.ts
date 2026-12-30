@@ -7,6 +7,8 @@ import { leaf } from './cropModels';
 import { TAU, around, flower, gores, lathe, orb, puff, tube, tuft } from './decorationParts';
 import { gunwale, hullBand, type HullShape } from './hull';
 import { EXTRA_DECORATIONS } from './decorationModelsExtra';
+import { FESTIVAL_DECORATIONS } from './decorationModelsFestival';
+import { KEEPSAKE_DECORATIONS } from './decorationModelsKeepsakes';
 
 type Draw = (b: ShapeBuilder) => void;
 /** Põe a parte móvel no lugar dela naquele instante. */
@@ -66,6 +68,8 @@ function seahorse(b: ShapeBuilder, color: number): void {
 
 const MODELS: Record<DecorationId, { body: Draw; moving?: [Draw, DecorationPose] }> = {
   ...EXTRA_DECORATIONS,
+  ...KEEPSAKE_DECORATIONS,
+  ...FESTIVAL_DECORATIONS,
   stones: {
     body(b) {
       orb(b, 0.4, STONE_DARK, { at: [0, 0.15, 0], rot: [0, 0.4, 0.05], scale: [1.05, 0.58, 0.9] });

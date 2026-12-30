@@ -5,6 +5,8 @@ import { DECORATING, OLD_SPOTS } from '../src/config/decorations';
 import { EDGES, NODES, PLACES } from '../src/config/village';
 import { LAYOUT } from '../src/config/world';
 import { DECORATIONS } from '../src/data/decorations';
+import { FESTIVALS } from '../src/data/festivals';
+import { RESIDENTS } from '../src/data/residents';
 import { decorationKinds, feetOf, moveDecoration, nearestSpot, nextSpot, placeDecoration, returnDecoration, snapSpot, spotRefusal, type Spot } from '../src/gameplay/decorating';
 import { migrateSave } from '../src/services/migrate';
 
@@ -31,7 +33,12 @@ describe('lugares para enfeites', () => {
   });
 
   it('cabe a vila cheia de enfeites variados', () => {
-    let save = rich;
+    // Com todos os presentes já ganhos.
+    let save: SaveData = {
+      ...rich,
+      friends: Object.fromEntries(RESIDENTS.map((r) => [r.id, { points: 1e6, giftDay: 0, chatDay: 0, tastes: [] }])),
+      festivals: Object.fromEntries(FESTIVALS.map((f) => [f.id, { edition: 2026, lines: [], done: [], gifts: 9 }])),
+    };
     for (let i = 0; i < DECORATING.max; i++) {
       // As grandes uma vez; o resto, miudezas repetidas.
       const id = (DECORATIONS[DECORATIONS.length - 1 - i] ?? DECORATIONS[i % 12]!).id;

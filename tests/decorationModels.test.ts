@@ -45,10 +45,10 @@ function points(id: string): Vector3[] {
 }
 
 describe('modelos dos enfeites', () => {
-  for (const { id, minLevel, feet, width } of DECORATIONS) {
+  for (const { id, minLevel, feet, width, ...rest } of DECORATIONS) {
     it(`${id}: cabe no orçamento de triângulos`, () => {
       expect(total(id)).toBeGreaterThan(0);
-      expect(total(id)).toBeLessThanOrEqual(CHEAP.includes(id) ? 250 : minLevel >= 10 ? 2500 : 900);
+      expect(total(id)).toBeLessThanOrEqual(CHEAP.includes(id) ? 250 : minLevel >= 10 || 'gift' in rest ? 2500 : 900);
     });
 
     it(`${id}: só toca o chão e só atrapalha onde diz o catálogo`, () => {

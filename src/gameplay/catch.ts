@@ -1,11 +1,14 @@
 import type { SaveData } from '../../shared/save';
 import { RARE_BOOST } from '../config/buildingLevels';
+import { SEASON } from '../config/festivals';
 import { FIGHT, FIRST_CATCH_XP, type Quality } from '../config/fishing';
 import { FISH, type FishSpecies } from '../data/fish';
 import { addItem, addXp } from './economy';
 import { perk } from './friendship';
 import { itemKey } from './items';
+import { levelFromXp } from './progression';
 import { atLevel, buildingLevel } from './renovation';
+import { currentSea, seasonFish, speciesIn } from './seas';
 
 export interface Catch {
   speciesId: string;
@@ -15,10 +18,19 @@ export interface Catch {
 
 export type Random = () => number;
 
-/** Sorteia uma espécie liberada no nível, ponderada pela raridade. */
-export function pickSpecies(level: number, random: Random, rareBoost = 1): FishSpecies {
-  const pool = FISH.filter((f) => f.minLevel <= level);
-  const weight = (f: FishSpecies): number => FIGHT[f.rarity].weight * (f.rarity === 'comum' ? 1 : rareBoost);
+/** O que puxa a sorte para um lado. */
+export interface Luck {
+  region?: string;
+  rareBoost?: number;
+  /** Peixe da temporada. */
+  season?: string;
+}
+
+/** Sorteia uma espécie do mar escolhido, liberada no nível e ponderada pela raridade. */
+export function pickSpecies(level: number, random: Random, { region = 'costa-rasa', rareBoost = 1, season }: Luck = {}): FishSpecies {
+  const local = speciesIn(region, level);
+  const pool = local.length ? local : speciesIn('costa-rasa', level);
+  const weight = (f: FishSpecies): number => FIGHT[f.rarity].weight * (f.rarity === 'comum' ? 1 : rareBoost) * (f.id === season ? SEASON.boost : 1);
   const total = pool.reduce((sum, f) => sum + weight(f), 0);
   let roll = random() * total;
   for (const species of pool) {
@@ -36,6 +48,12 @@ export function observatoryBoost(save: SaveData, now: number): number {
 
 /** Tudo o que ajuda os raros a aparecer, fora a isca: Observatório e Seu Nico. */
 export const villageBoost = (save: SaveData, now: number): number => observatoryBoost(save, now) * (1 + perk(save, 'nico'));
+
+/** A sorte de uma pescaria agora, no mar escolhido. `bait` é o efeito da isca. */
+export function luckNow(save: SaveData, now: number, bait = 1): Luck {
+  const { id } = currentSea(save);
+  return { region: id, rareBoost: bait * villageBoost(save, now), season: seasonFish(id, levelFromXp(save.player.totalXp).level, now)?.id };
+}
 
 export function rollWeight(species: FishSpecies, random: Random): number {
   const [min, max] = species.weight;

@@ -1,0 +1,19 @@
+const FADE_MS = 260;
+
+/** Cortina azul entre dois lugares: fecha, troca a cena e abre. */
+export function mountCurtain(root: HTMLElement): (change: () => void) => void {
+  const curtain = document.createElement('div');
+  curtain.className = 'curtain';
+  curtain.setAttribute('aria-hidden', 'true');
+  root.append(curtain);
+  let timer = 0;
+  return (change) => {
+    curtain.classList.add('closed');
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      change();
+      // Um quadro para o cenário novo ser desenhado antes de abrir.
+      requestAnimationFrame(() => requestAnimationFrame(() => curtain.classList.remove('closed')));
+    }, FADE_MS);
+  };
+}

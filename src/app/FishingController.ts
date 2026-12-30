@@ -1,9 +1,11 @@
 import { CAMERA } from '../config/camera';
+import { isFarSea } from '../config/seaSpots';
 import type { Store } from '../core/Store';
 import type { SaveData } from '../../shared/save';
 import type { BobberEntity } from '../entities/Bobber';
-import { pickSpecies, receiveCatch, villageBoost, type Catch, type Random } from '../gameplay/catch';
+import { luckNow, pickSpecies, receiveCatch, type Catch, type Random } from '../gameplay/catch';
 import { castLine, catchOf, stepFishing, type FishingState } from '../gameplay/fishing';
+import { currentSea } from '../gameplay/seas';
 import { activeBait, consumeBait } from '../gameplay/shop';
 import { levelFromXp } from '../gameplay/progression';
 import { tutorialBarBonus } from '../gameplay/tutorial';
@@ -27,6 +29,8 @@ export class FishingController {
   private holding = false;
   private pressed = false;
   private listener: FishingListener = () => {};
+  /** Mar distante onde a cena está agora. */
+  private away: string | null = null;
 
   constructor(
     private readonly store: Store<SaveData>,
@@ -34,6 +38,8 @@ export class FishingController {
     private readonly camera: IsoCameraController,
     private readonly random: Random = Math.random,
     private readonly observe: (state: FishingState | null) => void = () => {},
+    /** Leva a cena até o mar escolhido; null traz de volta à vila. */
+    private readonly travel: (region: string | null) => void = () => {},
   ) {}
 
   get state(): FishingState | null {
@@ -48,7 +54,7 @@ export class FishingController {
     const save = this.store.get();
     const level = levelFromXp(save.player.totalXp).level;
     const bait = activeBait(save);
-    this.current = castLine(pickSpecies(level, this.random, (bait?.rareBoost ?? 1) * villageBoost(save, Date.now())), this.random, level, {
+    this.current = castLine(pickSpecies(level, this.random, luckNow(save, Date.now(), bait?.rareBoost)), this.random, level, {
       barBonus: upgradeBonus(save, 'rod') + (bait?.barBonus ?? 0) + tutorialBarBonus(save),
       gainBonus: upgradeBonus(save, 'reel'),
       biteFactor: bait?.biteFactor,
@@ -56,8 +62,14 @@ export class FishingController {
     this.store.update(consumeBait);
     this.outcome = null;
     this.holding = this.pressed = false;
-    const { u, v, zoom } = CAMERA.fishingView;
-    this.camera.focus(u, v, zoom);
+    const { id } = currentSea(save);
+    if (isFarSea(id)) {
+      if (this.away !== id) this.travel(id);
+      this.away = id;
+    } else {
+      const { u, v, zoom } = CAMERA.fishingView;
+      this.camera.focus(u, v, zoom);
+    }
     this.publish();
   }
 
@@ -69,7 +81,9 @@ export class FishingController {
   stop(): void {
     if (!this.current) return;
     this.current = this.outcome = null;
-    this.camera.reset();
+    if (this.away) this.travel(null);
+    else this.camera.reset();
+    this.away = null;
     this.publish();
   }
 

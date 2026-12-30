@@ -3,6 +3,8 @@ import type { Friend, SaveData } from '../../shared/save';
 import { FRIENDSHIP } from '../config/friendship';
 import { FRIENDS, type FriendDefinition, type ResidentId } from '../data/friends';
 import { RESIDENTS } from '../data/residents';
+import { festivalNow } from './calendar';
+import { dayOf } from './day';
 import { addCoins, addItem, addXp } from './economy';
 import { itemName, parseItem } from './items';
 import { addToPantry, inPantry, isDish, pantryItem } from './pantry';
@@ -10,9 +12,6 @@ import { addToPantry, inPantry, isDish, pantryItem } from './pantry';
 export type Taste = keyof typeof FRIENDSHIP.gift;
 
 const NEW_FRIEND: Friend = { points: 0, giftDay: 0, chatDay: 0, tastes: [] };
-
-/** Dia no relógio de quem joga: vira à meia-noite, não 24 horas depois. */
-export const dayOf = (now: number): number => Math.floor((now - new Date(now).getTimezoneOffset() * 60_000) / 86_400_000);
 
 const isResident = (id: string): id is ResidentId => Object.hasOwn(FRIENDS, id);
 export const friendInfo = (id: string): FriendDefinition | undefined => (isResident(id) ? FRIENDS[id] : undefined);
@@ -105,12 +104,15 @@ export function giveGift(save: SaveData, id: string, key: string, now: number): 
   return { ...befriend(paid, id, FRIENDSHIP.gift[gift.taste], { giftDay: dayOf(now), tastes: learned }), taste: gift.taste };
 }
 
-/** O que a pessoa pode dizer agora: as falas de sempre e dicas do que ela ainda não ganhou. */
-export function linesOf(save: SaveData, id: string): readonly string[] {
+/** O que a pessoa pode dizer agora: as falas de sempre, a festa de agora e dicas do que ela ainda não ganhou. */
+export function linesOf(save: SaveData, id: string, now: number): readonly string[] {
   const resident = RESIDENTS.find((r) => r.id === id);
   if (!resident || !isResident(id)) return [];
   const { tastes } = friendOf(save, id);
   const hints = FRIENDS[id].loves.filter((l) => !tastes.includes(l.id)).map((l) => l.hint);
+  // Cada um puxa um assunto diferente da festa.
+  const party = festivalNow(now)?.festival.lines ?? [];
+  const talk = party.length ? [party[RESIDENTS.indexOf(resident) % party.length], ...resident.lines] : resident.lines;
   // Alterna fala e dica.
-  return Array.from({ length: Math.max(resident.lines.length, hints.length) }, (_, i) => [resident.lines[i], hints[i]]).flat().filter((l): l is string => !!l);
+  return Array.from({ length: Math.max(talk.length, hints.length) }, (_, i) => [talk[i], hints[i]]).flat().filter((l): l is string => !!l);
 }

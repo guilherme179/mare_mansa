@@ -1,5 +1,6 @@
 import { FRIENDSHIP, MAX_HEARTS } from '../../config/friendship';
 import type { ResidentId } from '../../data/friends';
+import { GIFT_DECORATIONS, type DecorationId } from '../../data/decorations';
 import { RESIDENTS } from '../../data/residents';
 import { canGift, friendInfo, friendOf, giftOptions, heartProgress, heartsOf, livesHere, perk, type Gift } from '../../gameplay/friendship';
 import { pantryItem } from '../../gameplay/pantry';
@@ -10,7 +11,9 @@ import { HEART } from '../icons';
 import { pantryIcon } from '../pantryIcon';
 import { portrait } from '../portrait';
 import { SCENES } from '../thumbs/scenes';
+import { decorationIcon } from '../thumbs/decorations';
 import { action, card, type Panel, type PanelContext } from './common';
+import { placeGift } from './festivals';
 
 /** Corações cheios e vazios; o leitor de tela ouve o número. */
 export const hearts = (count: number): string =>
@@ -70,13 +73,21 @@ function gifts(context: PanelContext, id: ResidentId): string {
   );
 }
 
-function story({ save }: PanelContext, id: ResidentId): string {
+/** O enfeite que só este amigo dá, junto do último capítulo. */
+function keepsake(context: PanelContext, id: ResidentId): string {
+  const gift = GIFT_DECORATIONS.find((d) => 'friend' in d.gift && d.gift.friend === id);
+  if (!gift || heartsOf(context.save, id) < MAX_HEARTS) return '';
+  return card({ art: decorationIcon(gift.id as DecorationId), title: gift.name, detail: 'Um presente para a vila lembrar desta amizade.', side: placeGift(context, gift.id) || '<small>Na vila</small>' });
+}
+
+function story(context: PanelContext, id: ResidentId): string {
+  const { save } = context;
   const count = heartsOf(save, id);
   const chapters = friendInfo(id)!.story;
   // O capítulo mais novo vem primeiro.
   const told = chapters.slice(0, count).map((c, i) => `<li class="chapter"><small>Capítulo ${i + 1}</small><strong>${c.title}</strong><p>${c.text}</p></li>`).reverse();
-  const next = count < chapters.length ? card({ art: `<span class="hearts big"><i class="on">${HEART}</i></span>`, title: `Capítulo ${count + 1}`, detail: 'Mais um coração e a conversa continua.', muted: true }) : '';
-  return next + told.join('');
+  const next = count < chapters.length ? card({ art: `<span class="hearts big"><i class="on">${HEART}</i></span>`, title: `Capítulo ${count + 1}`, detail: count === chapters.length - 1 ? 'Mais um coração, o fim da história e um presente para a vila.' : 'Mais um coração e a conversa continua.', muted: true }) : '';
+  return keepsake(context, id) + next + told.join('');
 }
 
 /** Aberto pela conversa com o morador ou pela lista de Moradores. */

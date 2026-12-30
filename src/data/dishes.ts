@@ -8,9 +8,9 @@ export type IngredientId = CropId | HoneyDefinition['id'];
 
 /** Grupos de peixe das receitas: qualquer espécie do grupo serve. */
 export const FISH_GROUPS = {
-  pequeno: { name: 'Peixe pequeno', species: ['sardinha', 'manjuba'] },
-  posta: { name: 'Peixe de posta', species: ['tainha', 'corvina', 'robalo', 'pescada'] },
-  nobre: { name: 'Peixe nobre', species: ['garoupa', 'linguado'] },
+  pequeno: { name: 'Peixe pequeno', species: ['sardinha', 'manjuba', 'sargentinho'] },
+  posta: { name: 'Peixe de posta', species: ['tainha', 'corvina', 'robalo', 'pescada', 'budiao', 'cirurgiao', 'batata', 'namorado', 'bonito', 'cavala', 'xareu', 'papagaio', 'voador'] },
+  nobre: { name: 'Peixe nobre', species: ['garoupa', 'linguado', 'frade', 'cherne', 'tamboril', 'dourado', 'atum', 'galo'] },
 } as const;
 
 export type FishGroup = keyof typeof FISH_GROUPS;

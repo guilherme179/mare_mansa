@@ -1,9 +1,11 @@
 import { FIGHT, QUALITIES } from '../../config/fishing';
+import { SEAS } from '../../config/seas';
 import { FISH } from '../../data/fish';
 import { HONEY } from '../../data/honey';
 import { stockCount, storageCapacity } from '../../gameplay/construction';
 import { itemName } from '../../gameplay/items';
 import { isDish, pantryItem } from '../../gameplay/pantry';
+import { isSeaOpen } from '../../gameplay/seas';
 import { fishIcon } from '../fishIcon';
 import { pantryIcon } from '../pantryIcon';
 import { SCENES } from '../thumbs/scenes';
@@ -35,16 +37,16 @@ const pantry = ({ save }: PanelContext): string =>
     })
     .join('') || card({ art: SCENES.basket, title: 'Despensa vazia', detail: 'Colha na horta ou prepare um prato.' });
 
-const album = ({ save }: PanelContext): string =>
-  [...FISH]
-    .sort((a, b) => a.minLevel - b.minLevel)
-    .map((f) => {
+const album = ({ save, level }: PanelContext): string =>
+  SEAS.map(({ id, name }) => {
+    const local = FISH.filter((f) => f.region === id).sort((a, b) => a.minLevel - b.minLevel);
+    return `<li class="section">${name}<small>${local.filter((f) => f.id in save.discovered).length} de ${local.length}</small></li>${local.map((f) => {
       const record = save.discovered[f.id];
       return record === undefined
         ? card({
             art: fishIcon(f.id, true),
             title: '???',
-            detail: `Peixe ${f.rarity}, aparece a partir do nível ${f.minLevel}`,
+            detail: `Peixe ${f.rarity}, ${isSeaOpen(save, id) || f.minLevel > level ? `aparece a partir do nível ${f.minLevel}` : 'espera por você neste mar'}`,
             muted: true,
           })
         : card({
@@ -53,8 +55,8 @@ const album = ({ save }: PanelContext): string =>
             detail: `Peixe ${f.rarity} que vale ${f.basePrice} moedas<br>Seu recorde: ${record.toLocaleString('pt-BR')} kg`,
             side: `<small>+${FIGHT[f.rarity].xp} XP</small>`,
           });
-    })
-    .join('');
+    }).join('')}`;
+  }).join('');
 
 export const BAG_PANEL: ToolbarPanel = {
   id: 'inventory',

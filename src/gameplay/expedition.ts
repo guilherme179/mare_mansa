@@ -6,13 +6,14 @@ import { pickSpecies, receiveCatch, rollWeight, type Catch } from './catch';
 import { perk } from './friendship';
 import { levelFromXp } from './progression';
 import { atLevel, buildingLevel } from './renovation';
+import { currentSea } from './seas';
 import { upgradeBonus } from './upgrades';
 
-/** Duração e carga já considerando as melhorias do barco, o Estaleiro e a ajuda da Lia e do Zeca. */
+/** Duração e carga já considerando as melhorias do barco, o Estaleiro, a distância do mar e a ajuda da Lia e do Zeca. */
 export function expeditionPlan(save: SaveData, option: { durationMs: number; catches: number }, now: number): { durationMs: number; catches: number } {
   const shipyard = buildingLevel(save, 'shipyard', now);
   return {
-    durationMs: Math.round(option.durationMs * (1 - upgradeBonus(save, 'engine')) * (shipyard ? atLevel(TRIP_TIME, shipyard) : 1) * (1 - perk(save, 'zeca'))),
+    durationMs: Math.round(option.durationMs * (1 - upgradeBonus(save, 'engine')) * (shipyard ? atLevel(TRIP_TIME, shipyard) : 1) * (1 - perk(save, 'zeca')) * currentSea(save).travel),
     catches: Math.round(option.catches * (1 + upgradeBonus(save, 'hold')) * (shipyard ? atLevel(TRIP_CATCHES, shipyard) : 1) * (1 + perk(save, 'lia'))),
   };
 }
@@ -22,7 +23,7 @@ export function startExpedition(save: SaveData, durationId: string, now: number,
   if (!option || save.expedition) return save;
   const level = levelFromXp(save.player.totalXp).level;
   const { durationMs, catches } = expeditionPlan(save, option, now);
-  return { ...save, expedition: { durationId, startedAt: now, endsAt: now + durationMs, seed, level, catches } };
+  return { ...save, expedition: { durationId, startedAt: now, endsAt: now + durationMs, seed, level, catches, region: currentSea(save).id } };
 }
 
 export const remainingMs = (save: SaveData, now: number): number =>
@@ -36,7 +37,7 @@ export function collectExpedition(save: SaveData, now: number): { save: SaveData
   let xp = 0;
   // Expedições trazem qualidade normal: a pesca ativa premia a habilidade.
   const catches = Array.from({ length: trip.catches }, (): Catch => {
-    const species = pickSpecies(trip.level, random);
+    const species = pickSpecies(trip.level, random, { region: trip.region });
     return { speciesId: species.id, quality: 'normal', weightKg: rollWeight(species, random) };
   });
   for (const caught of catches) {

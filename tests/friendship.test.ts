@@ -13,7 +13,8 @@ import { RESIDENTS } from '../src/data/residents';
 import { villageBoost } from '../src/gameplay/catch';
 import { build } from '../src/gameplay/construction';
 import { expeditionPlan } from '../src/gameplay/expedition';
-import { canGift, chat, dayOf, giftOptions, giveGift, heartProgress, heartsOf, linesOf, perk, totalHearts } from '../src/gameplay/friendship';
+import { canGift, chat, giftOptions, giveGift, heartProgress, heartsOf, linesOf, perk, totalHearts } from '../src/gameplay/friendship';
+import { dayOf } from '../src/gameplay/day';
 import { growMs } from '../src/gameplay/garden';
 import { cookMs } from '../src/gameplay/kitchen';
 import { orderReward } from '../src/gameplay/orders';
@@ -55,8 +56,8 @@ describe('amizade', () => {
     expect(save.pantry.coentro).toBe(1);
     expect(save.friends.cida!.tastes).toEqual(['coentro']);
     const hint = FRIENDS.cida.loves[1]!.hint;
-    expect(linesOf(stocked, 'cida')).toContain(hint);
-    expect(linesOf(save, 'cida')).not.toContain(hint);
+    expect(linesOf(stocked, 'cida', NOON)).toContain(hint);
+    expect(linesOf(save, 'cida', NOON)).not.toContain(hint);
     expect(giftOptions(save, 'cida').find((g) => g.id === 'coentro')!.quantity).toBe(1);
   });
 

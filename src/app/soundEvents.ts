@@ -9,7 +9,7 @@ const works = (save: SaveData): number => save.buildings.reduce((sum, b) => sum 
 
 export function soundForChange(before: SaveData, after: SaveData): Parameters<Sound['play']>[0] | null {
   if (levelFromXp(after.player.totalXp).level > levelFromXp(before.player.totalXp).level) return 'level';
-  if (after.buildings.length > before.buildings.length || works(after) > works(before) || Object.keys(after.areas).length > Object.keys(before.areas).length) return 'build';
+  if (after.buildings.length > before.buildings.length || works(after) > works(before) || Object.keys(after.areas).length > Object.keys(before.areas).length || after.seas.length > before.seas.length) return 'build';
   if (Object.entries(after.friends).some(([id, f]) => f.giftDay !== (before.friends[id]?.giftDay ?? 0))) return 'collect';
   if (after.player.coins !== before.player.coins) return 'coins';
   // Produção, expedição ou mel recolhido.

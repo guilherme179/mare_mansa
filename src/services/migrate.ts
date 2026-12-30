@@ -4,7 +4,8 @@ import { DECORATING, OLD_SPOTS } from '../config/decorations';
 import { EXPEDITIONS } from '../config/fishing';
 import { INITIAL_SAVE } from '../config/game';
 import { GARDEN, KITCHEN, MAX_PLOTS } from '../config/garden';
-import { SAVE_VERSION, type Expedition, type Friend, type Kitchen, type Order, type PlacedBuilding, type PlacedDecoration, type Plot, type SaveData, type TutorialStatus } from '../../shared/save';
+import { SEAS } from '../config/seas';
+import { SAVE_VERSION, type Expedition, type FestivalEntry, type Friend, type Kitchen, type Order, type OrderLine, type PlacedBuilding, type PlacedDecoration, type Plot, type SaveData, type TutorialStatus } from '../../shared/save';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isCount = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v) && v >= 0;
@@ -12,7 +13,7 @@ const counts = (v: Record<string, unknown>): Record<string, number> =>
   Object.fromEntries(Object.entries(v).filter(([, n]) => isCount(n))) as Record<string, number>;
 
 const isExpedition = (v: unknown): v is Expedition =>
-  isRecord(v) && typeof v.durationId === 'string' && [v.startedAt, v.endsAt, v.seed, v.level, v.catches].every(isCount);
+  isRecord(v) && typeof v.durationId === 'string' && typeof v.region === 'string' && [v.startedAt, v.endsAt, v.seed, v.level, v.catches].every(isCount);
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : []);
 
@@ -32,13 +33,10 @@ function building({ level, upgradedAt, ...rest }: PlacedBuilding): PlacedBuildin
 const isDecoration = (v: unknown): v is PlacedDecoration =>
   isRecord(v) && typeof v.id === 'string' && [v.u, v.v, v.rotation].every((n) => typeof n === 'number' && Number.isFinite(n));
 
+const isLine = (l: unknown): l is OrderLine => isRecord(l) && typeof l.speciesId === 'string' && typeof l.form === 'string' && isCount(l.quantity);
+
 const isOrder = (v: unknown): v is Order =>
-  isRecord(v) &&
-  isCount(v.id) &&
-  isCount(v.availableAt) &&
-  typeof v.customerId === 'string' &&
-  Array.isArray(v.lines) &&
-  v.lines.every((l) => isRecord(l) && typeof l.speciesId === 'string' && typeof l.form === 'string' && isCount(l.quantity));
+  isRecord(v) && isCount(v.id) && isCount(v.availableAt) && typeof v.customerId === 'string' && Array.isArray(v.lines) && v.lines.every(isLine);
 
 const isPlot = (v: unknown): v is Plot =>
   isRecord(v) && (v.cropId === null || typeof v.cropId === 'string') && isCount(v.plantedAt) && isCount(v.readyAt);
@@ -67,6 +65,17 @@ function friends(v: unknown): Record<string, Friend> {
     Object.entries(v).flatMap(([id, f]) =>
       isRecord(f) && [f.points, f.giftDay, f.chatDay].every(isCount)
         ? [[id, { points: f.points as number, giftDay: f.giftDay as number, chatDay: f.chatDay as number, tastes: strings(f.tastes) }]]
+        : [],
+    ),
+  );
+}
+
+function festivals(v: unknown): Record<string, FestivalEntry> {
+  if (!isRecord(v)) return {};
+  return Object.fromEntries(
+    Object.entries(v).flatMap(([id, f]) =>
+      isRecord(f) && isCount(f.edition) && isCount(f.gifts) && Array.isArray(f.lines) && f.lines.every(isLine) && Array.isArray(f.done)
+        ? [[id, { edition: f.edition as number, gifts: f.gifts as number, lines: f.lines, done: f.lines.map((_, i) => (f.done as unknown[])[i] === true) }]]
         : [],
     ),
   );
@@ -113,7 +122,13 @@ export function migrateSave(raw: unknown): SaveData | null {
   // Até a v8 a ilha não tinha áreas novas.
   if (data.version === 8) data = { ...data, version: 9, areas: {} };
   // Até a v9 os moradores não faziam amizade.
-  if (data.version === 9) data = { ...data, version: SAVE_VERSION, friends: {} };
+  if (data.version === 9) data = { ...data, version: 10, friends: {} };
+  // Até a v10 não havia festas, e só se pescava na costa rasa.
+  if (data.version === 10) {
+    const trip = data.expedition;
+    data = { ...data, version: SAVE_VERSION, festivals: {}, seas: [], sea: 'costa-rasa', expedition: isRecord(trip) ? { ...trip, region: 'costa-rasa' } : null };
+  }
+  const seas = strings(data.seas).filter((id) => SEAS.some((s) => s.id === id));
   const { coins, gems, totalXp } = raw.player;
   if (data.version !== SAVE_VERSION || !isCount(coins) || !isCount(totalXp) || !isRecord(data.discovered)) return null;
   return {
@@ -136,6 +151,9 @@ export function migrateSave(raw: unknown): SaveData | null {
     pantry: isRecord(data.pantry) ? counts(data.pantry) : {},
     areas: isRecord(data.areas) ? counts(data.areas) : {},
     friends: friends(data.friends),
+    festivals: festivals(data.festivals),
+    seas,
+    sea: seas.includes(data.sea as string) ? (data.sea as string) : 'costa-rasa',
     tutorial: TUTORIAL_STATUS.includes(data.tutorial) ? (data.tutorial as TutorialStatus) : 'done',
   };
 }

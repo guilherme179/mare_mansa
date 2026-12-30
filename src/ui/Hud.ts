@@ -15,6 +15,7 @@ import { incomeState } from '../gameplay/income';
 import { readyNews, sentence } from '../gameplay/news';
 import { pantryItem } from '../gameplay/pantry';
 import { levelFromXp } from '../gameplay/progression';
+import { seaById } from '../gameplay/seas';
 import { unlocksAt } from '../gameplay/unlocks';
 import { mountCoinCounter } from './CoinCounter';
 import { mountDecoratingView, type DecoratingPort } from './DecoratingView';
@@ -44,6 +45,8 @@ export interface Hud {
   /** Clique em um terreno na cena. */
   tapLot(lotId: string): void;
   tapPlace(placeId: string): void;
+  /** Clique no Barco da Festa. */
+  tapFestival(): void;
   tapResident(residentId: string): void;
   tapPlot(index: number): void;
   tapDecoration(index: number): void;
@@ -225,7 +228,7 @@ export function mountHud(
     el(box, 'figure').innerHTML = portrait(residentId);
     el(box, 'strong').textContent = resident.name;
     el(box, 'small').textContent = resident.role;
-    const lines = linesOf(save, residentId);
+    const lines = linesOf(save, residentId, now);
     el(box, '.bond').innerHTML = hearts(heartsOf(save, residentId));
     el(box, 'p').textContent = heart
       ? 'Que bom ter você por perto! Senta aqui, quero contar uma coisa.'
@@ -268,6 +271,14 @@ export function mountHud(
     if (items.length) toast(`Colheita: ${sentence(items)}. +${xp} XP`);
   };
 
+  const openTab = (panelId: string, at: string): void => {
+    fishing.stop();
+    hideTalk();
+    openPanel(PANELS.find((p) => p.id === panelId)!);
+    tab = at;
+    renderDrawer();
+  };
+
   const visit = (placeId: string): void => {
     if (!Object.hasOwn(PLACES, placeId)) return;
     fishing.stop();
@@ -292,7 +303,7 @@ export function mountHud(
     if (!taste) return;
     const joy = taste === 'loved' ? 'adorou! É das coisas preferidas' : taste === 'liked' ? 'gostou muito' : 'agradeceu com um sorriso';
     if (!heart) return toast(`${name} ${joy}.`);
-    toast(heart === MAX_HEARTS ? `${name} ${joy}. Vocês são melhores amigos!` : `${name} ${joy}. Mais um coração!`);
+    toast(heart === MAX_HEARTS ? `${name} ${joy}. Vocês são melhores amigos, e tem um presente para a vila!` : `${name} ${joy}. Mais um coração!`);
     openFriend(residentId, 'story');
   };
 
@@ -395,6 +406,17 @@ export function mountHud(
     } else if (name === 'sell-pantry') {
       const { coins, xp } = game.sellFromPantry(arg, quantity);
       if (coins) toast(`Vendido por ${coins} moedas. +${xp} XP`);
+    } else if (name === 'contribute') {
+      const [id = '', index] = arg.split('|');
+      const { coins, xp, finished } = game.contribute(id, Number(index));
+      if (finished) toast('Festa completa! Um enfeite novo está esperando um lugar na vila.');
+      else if (coins) toast(`A festa agradece! +${coins} moedas, +${xp} XP`);
+    } else if (name === 'chart') {
+      if (!game.buyChart(arg).refusal) toast(`Carta náutica na mão! Próxima parada: ${seaById(arg)!.name}.`);
+    } else if (name === 'sea') {
+      game.chooseSea(arg);
+      tab = 'fish';
+      renderDrawer();
     } else if (name === 'claim') {
       const { goal } = game.claimGoal(arg);
       if (goal) toast(`Meta concluída! +${goal.coins} moedas, +${goal.xp} XP`);
@@ -536,6 +558,9 @@ export function mountHud(
       hideTalk();
       openPanel(areaPanel(id));
       renderDrawer();
+    },
+    tapFestival() {
+      if (!placing) openTab('goals', 'festivals');
     },
     tapPlace(placeId) {
       if (!placing) visit(placeId);

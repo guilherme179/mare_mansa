@@ -10,3 +10,6 @@ export function formatDuration(ms: number): string {
   const seconds = total % 60;
   return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
+
+/** "28 de dezembro". */
+export const formatDay = (ms: number): string => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });

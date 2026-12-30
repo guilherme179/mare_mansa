@@ -5,7 +5,6 @@ import { createRandom } from '../core/random';
 import { CROPS } from '../data/crops';
 import { CUSTOMERS } from '../data/customers';
 import { DISHES } from '../data/dishes';
-import { FISH } from '../data/fish';
 import { RECIPES, type Form } from '../data/recipes';
 import { isBuilt } from './construction';
 import { addCoins, addItem, addXp } from './economy';
@@ -15,13 +14,14 @@ import { dishUnlocked } from './kitchen';
 import { addToPantry, inPantry, pantryItem } from './pantry';
 import { levelFromXp } from './progression';
 import { atLevel, buildingLevel } from './renovation';
+import { commonCatch } from './seas';
 
 /** Pedido derivado do número sequencial: recarregar não muda o conteúdo. */
 export function createOrder(save: SaveData, id: number, availableAt: number, now: number): Order {
   const random = createRandom(id * 7919);
   const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
   const level = levelFromXp(save.player.totalXp).level;
-  const species = FISH.filter((f) => f.minLevel <= level);
+  const species = commonCatch(save);
   // Só pede o que a vila consegue produzir.
   const forms: Form[] = ['fresco', ...RECIPES.filter((r) => isBuilt(save, r.buildingId, now)).map((r) => r.output)];
   const lines: OrderLine[] = [];
@@ -51,7 +51,7 @@ export function ensureOrders(save: SaveData, now: number): SaveData {
   return { ...save, orders, orderSerial: serial };
 }
 
-const linePrice = (l: OrderLine): number =>
+export const linePrice = (l: OrderLine): number =>
   l.form === PANTRY_FORM ? (pantryItem(l.speciesId)?.price ?? 0) : unitPrice(itemKey(l.speciesId, 'normal', l.form as Form));
 
 export function orderReward(save: SaveData, order: Order): { coins: number; xp: number } {
@@ -73,6 +73,20 @@ function matching(save: SaveData, line: OrderLine): [string, number][] {
 export const stockFor = (save: SaveData, line: OrderLine): number =>
   line.form === PANTRY_FORM ? inPantry(save, line.speciesId) : matching(save, line).reduce((sum, [, n]) => sum + n, 0);
 
+/** Tira do estoque o que uma linha pede, começando pela pior qualidade. */
+export function takeLine(save: SaveData, line: OrderLine): SaveData {
+  if (line.form === PANTRY_FORM) return addToPantry(save, line.speciesId, -line.quantity);
+  let next = save;
+  let missing = line.quantity;
+  for (const [key, have] of matching(save, line)) {
+    const used = Math.min(have, missing);
+    next = addItem(next, key, -used);
+    missing -= used;
+    if (!missing) break;
+  }
+  return next;
+}
+
 const replaceOrder = (save: SaveData, orderId: number, availableAt: number, now: number): SaveData => ({
   ...save,
   orders: save.orders.map((o) => (o.id === orderId ? createOrder(save, save.orderSerial, availableAt, now) : o)),
@@ -87,20 +101,7 @@ export function deliverOrder(save: SaveData, orderId: number, now: number): { sa
   if (!order || !canDeliver(save, order, now)) {
     return { save, coins: 0, xp: 0 };
   }
-  let next = save;
-  for (const line of order.lines) {
-    if (line.form === PANTRY_FORM) {
-      next = addToPantry(next, line.speciesId, -line.quantity);
-      continue;
-    }
-    let missing = line.quantity;
-    for (const [key, have] of matching(next, line)) {
-      const used = Math.min(have, missing);
-      next = addItem(next, key, -used);
-      missing -= used;
-      if (!missing) break;
-    }
-  }
+  let next = order.lines.reduce(takeLine, save);
   const { coins, xp } = orderReward(save, order);
   next = { ...next, stats: { ...next.stats, orders: next.stats.orders + 1 } };
   return { save: replaceOrder(addXp(addCoins(next, coins), xp), orderId, now, now), coins, xp };

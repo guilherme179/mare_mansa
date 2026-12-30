@@ -1,6 +1,8 @@
 import type { DecorationId } from '../../data/decorations';
 import { C, INK, ball, contactShadow, dot, flat, ground, group, line, miniFish, oval, shape, sparkle, thumb, tone, tube, xy } from './draw';
 import { EXTRA_DRAWINGS, flower } from './decorationsExtra';
+import { FESTIVAL_DRAWINGS } from './decorationsFestival';
+import { KEEPSAKE_DRAWINGS } from './decorationsKeepsakes';
 import { box, castShadow, view } from './house';
 
 function flowerbed(): string {
@@ -157,6 +159,8 @@ const DRAWINGS: Record<DecorationId, string> = {
   well: well(),
   statue: statue(),
   ...EXTRA_DRAWINGS,
+  ...KEEPSAKE_DRAWINGS,
+  ...FESTIVAL_DRAWINGS,
 };
 
 /** Miniatura de cada enfeite da vila. */

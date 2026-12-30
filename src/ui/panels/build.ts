@@ -1,8 +1,12 @@
 import { workMs } from '../../gameplay/friendship';
 import { BUILDINGS } from '../../data/buildings';
-import { DECORATIONS } from '../../data/decorations';
+import { DECORATIONS, type DecorationDefinition, type DecorationId } from '../../data/decorations';
+import { FESTIVALS } from '../../data/festivals';
+import { RESIDENTS } from '../../data/residents';
 import { UPGRADES, type UpgradeDefinition } from '../../data/upgrades';
+import { MAX_HEARTS } from '../../config/friendship';
 import { decorationLimit } from '../../gameplay/areas';
+import { copiesOf } from '../../gameplay/decorating';
 import { canBuild, findBuilding } from '../../gameplay/construction';
 import { canRenovate, isRenovating, levelOf } from '../../gameplay/renovation';
 import { upgradeLevel } from '../../gameplay/upgrades';
@@ -55,11 +59,32 @@ function upgrades(context: PanelContext): string {
   }).join('');
 }
 
+/** De onde vem um presente. */
+function origin({ gift }: DecorationDefinition): string {
+  if (!gift) return '';
+  if ('festival' in gift) return `Prêmio da festa: ${FESTIVALS.find((f) => f.id === gift.festival)!.name}`;
+  return `Presente de ${RESIDENTS.find((r) => r.id === gift.friend)!.name}, com ${MAX_HEARTS} corações`;
+}
+
 function decorations(context: PanelContext): string {
   const { save, level, now } = context;
   const full = save.decorations.length >= decorationLimit(save, now);
-  return DECORATIONS.map((d) => {
-    const owned = save.decorations.filter((p) => p.id === d.id).length;
+  /** Presentes esperando um lugar vêm antes de tudo; os que faltam ganhar, no fim. */
+  const waiting = (d: DecorationDefinition): boolean => !!d.gift && copiesOf(save, d.id) > placed(d.id);
+  const placed = (id: string): number => save.decorations.filter((p) => p.id === id).length;
+  const rank = (d: DecorationDefinition): number => (!d.gift ? 1 : waiting(d) ? 0 : 2);
+  const all: readonly (DecorationDefinition & { id: DecorationId })[] = DECORATIONS;
+  return [...all].sort((a, b) => rank(a) - rank(b)).map((d) => {
+    const owned = placed(d.id);
+    if (d.gift) {
+      return card({
+        art: decorationIcon(d.id),
+        title: d.name,
+        detail: owned ? `${owned} na vila` : origin(d),
+        side: !waiting(d) ? '' : full ? '<small>Vila cheia</small>' : action('decorate', 'Colocar', d.id),
+        muted: !copiesOf(save, d.id),
+      });
+    }
     return card({
       art: decorationIcon(d.id),
       title: d.name,

@@ -25,6 +25,9 @@ export const INITIAL_SAVE: SaveData = {
   pantry: {},
   areas: {},
   friends: {},
+  festivals: {},
+  seas: [],
+  sea: 'costa-rasa',
   tutorial: 'new',
 };
 

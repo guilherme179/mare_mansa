@@ -25,6 +25,8 @@ const REFUSALS: Record<DecorationRefusal, string> = {
   coins: 'Faltam moedas para mais um.',
   full: 'A vila já tem todos os enfeites que cabem.',
   level: 'Ainda não dá para usar este enfeite.',
+  gift: 'Este enfeite é um presente. Ainda não chegou a hora dele.',
+  placed: 'Este presente já está na vila.',
   unknown: 'Este enfeite não existe mais.',
 };
 
@@ -77,8 +79,9 @@ export function mountDecoratingView(root: HTMLElement, decorating: DecoratingPor
     set('p', state.refusal ? REFUSALS[state.refusal] : moving ? 'Arraste para mudar de lugar.' : 'Arraste para escolher o lugar.');
     q('p').classList.toggle('refused', !!state.refusal);
     q('[data-back]').hidden = !moving;
-    set('[data-back]', `Devolver ${coins(decoration.cost)}`);
-    set('[data-confirm]', moving ? 'Deixar aqui' : `Colocar ${coins(decoration.cost)}`);
+    // Presente não tem preço: guarda e coloca de novo quando quiser.
+    set('[data-back]', decoration.gift ? 'Guardar' : `Devolver ${coins(decoration.cost)}`);
+    set('[data-confirm]', moving ? 'Deixar aqui' : decoration.gift ? 'Colocar' : `Colocar ${coins(decoration.cost)}`);
     q<HTMLButtonElement>('[data-confirm]').disabled = !!state.refusal;
   });
 }

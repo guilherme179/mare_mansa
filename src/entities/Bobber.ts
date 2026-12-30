@@ -1,6 +1,6 @@
 import { Group, Mesh, MeshBasicMaterial, RingGeometry, Vector3, BufferGeometry, Line, LineBasicMaterial } from 'three';
 import { PALETTE } from '../config/palette';
-import { LAYOUT } from '../config/world';
+import { DOCK_SPOT, type FishingSpot } from '../config/seaSpots';
 import { ShapeBuilder } from '../render/ShapeBuilder';
 import { waveHeight } from '../world/waves';
 import type { Entity } from './Entity';
@@ -9,20 +9,28 @@ export type BobberMode = 'hidden' | 'waiting' | 'bite' | 'reeling';
 
 export interface BobberEntity extends Entity {
   setMode(mode: BobberMode, progress?: number): void;
+  /** Leva a vara e a boia para outro lugar de pesca. */
+  setSpot(spot: FishingSpot): void;
 }
 
 /** Vara, linha e boia mostradas na cena durante a pesca ativa. */
 export function createBobber(): BobberEntity {
-  const { rodBase, rodTip, bobber } = LAYOUT.fishing;
-  const base = new Vector3(...rodBase);
-  const tip = new Vector3(...rodTip);
+  let { rodTip, bobber } = DOCK_SPOT;
+  const tip = new Vector3();
   const group = new Group();
   group.visible = false;
 
-  const rodLength = base.distanceTo(tip);
-  const rod = new ShapeBuilder().cylinder(0.025, 0.06, rodLength, PALETTE.woodDark, { at: [0, rodLength / 2, 0] }, 8).build('rod');
-  rod.position.copy(base);
-  rod.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), tip.clone().sub(base).normalize());
+  // De comprimento 1: cada lugar estica a vara até a ponta dela.
+  const rod = new ShapeBuilder().cylinder(0.025, 0.06, 1, PALETTE.woodDark, { at: [0, 0.5, 0] }, 8).build('rod');
+  const setSpot = (spot: FishingSpot): void => {
+    ({ rodTip, bobber } = spot);
+    const base = new Vector3(...spot.rodBase);
+    tip.set(...spot.rodTip);
+    rod.position.copy(base);
+    rod.scale.set(1, base.distanceTo(tip), 1);
+    rod.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), tip.clone().sub(base).normalize());
+  };
+  setSpot(DOCK_SPOT);
 
   const float = new ShapeBuilder()
     .sphere(0.2, PALETTE.red, { scale: [1, 0.9, 1] })
@@ -41,6 +49,7 @@ export function createBobber(): BobberEntity {
   let progress = 0;
   return {
     object: group,
+    setSpot,
     setMode(next, value = 0) {
       mode = next;
       progress = value;

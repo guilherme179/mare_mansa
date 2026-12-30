@@ -2,17 +2,20 @@
 import type { PlacedDecoration, SaveData } from '../../shared/save';
 import { areaAt, AREAS, type AreaId } from '../config/areas';
 import { decorationById, DECORATING } from '../config/decorations';
+import { MAX_HEARTS } from '../config/friendship';
 import { SCENERY } from '../config/scenery';
 import { PLACES } from '../config/village';
 import { LAYOUT } from '../config/world';
 import { distanceToPaths, gardenDistance, shoreDistance } from '../world/terrain';
 import { decorationLimit, openAreas } from './areas';
 import { addCoins } from './economy';
+import { festivalGifts } from './festivals';
+import { heartsOf } from './friendship';
 import { levelFromXp } from './progression';
 
 export type Spot = Pick<PlacedDecoration, 'u' | 'v' | 'rotation'>;
 export type SpotRefusal = 'water' | 'wild' | 'path' | 'blocked' | 'decoration';
-export type DecorationRefusal = SpotRefusal | 'unknown' | 'level' | 'coins' | 'full';
+export type DecorationRefusal = SpotRefusal | 'unknown' | 'level' | 'coins' | 'full' | 'gift' | 'placed';
 
 type Circle = readonly [u: number, v: number, radius: number];
 
@@ -130,11 +133,21 @@ export function nextSpot(placed: readonly PlacedDecoration[], id: string, last: 
   return beside.map((s) => snapSpot(placed, id, s, null, open)).find((s) => !spotRefusal(placed, id, s, null, open)) ?? nearestSpot(placed, id, last, open);
 }
 
+/** Quantas peças de presente o jogador já ganhou deste tipo; infinitas para as da loja. */
+export function copiesOf(save: SaveData, id: string): number {
+  const gift = decorationById(id)?.gift;
+  if (!gift) return Infinity;
+  return 'friend' in gift ? Number(heartsOf(save, gift.friend) >= MAX_HEARTS) : festivalGifts(save, gift.festival);
+}
+
 /** Por que não dá para comprar mais um; null se dá. Aqui e abaixo, sem `now` nenhuma área nova conta como aberta. */
 export function buyRefusal(save: SaveData, id: string, now = 0): DecorationRefusal | null {
   const decoration = decorationById(id);
   if (!decoration) return 'unknown';
   if (levelFromXp(save.player.totalXp).level < decoration.minLevel) return 'level';
+  const copies = copiesOf(save, id);
+  if (!copies) return 'gift';
+  if (save.decorations.filter((d) => d.id === id).length >= copies) return 'placed';
   if (save.decorations.length >= decorationLimit(save, now)) return 'full';
   return save.player.coins < decoration.cost ? 'coins' : null;
 }

@@ -1,4 +1,4 @@
-import { DECORATIONS, type DecorationId } from '../data/decorations';
+import { DECORATIONS, type DecorationDefinition, type DecorationId } from '../data/decorations';
 
 /** Enfeites livres. */
 export const DECORATING = {
@@ -36,4 +36,4 @@ export const OLD_SPOTS = {
   statue: { u: 3.4, v: -14, rotation: -0.2 },
 } as const satisfies Partial<Record<DecorationId, { u: number; v: number; rotation: number }>>;
 
-export const decorationById = (id: string) => DECORATIONS.find((d) => d.id === id);
+export const decorationById = (id: string): (DecorationDefinition & { id: DecorationId }) | undefined => DECORATIONS.find((d) => d.id === id);

@@ -2,7 +2,7 @@
  * Contrato de persistência compartilhado entre o frontend e a futura API Node.js.
  * Mantenha este arquivo livre de dependências de DOM, Three.js ou Node.
  */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export interface PlayerProgress {
   coins: number;
@@ -63,6 +63,19 @@ export interface Expedition {
   level: number;
   /** Peixes que o barco trará, fixado na partida. */
   catches: number;
+  /** Mar de destino. */
+  region: string;
+}
+
+/** Participação em uma festa do calendário. */
+export interface FestivalEntry {
+  /** Ano em que esta edição começou. */
+  edition: number;
+  lines: OrderLine[];
+  /** Pedidos já entregues, na ordem de `lines`. */
+  done: boolean[];
+  /** Edições completas: cada uma deu um enfeite. */
+  gifts: number;
 }
 
 /** Contadores usados pelas metas. */
@@ -140,6 +153,12 @@ export interface SaveData {
   areas: Record<string, number>;
   /** morador -> amizade. Ausente enquanto ninguém conversou. */
   friends: Record<string, Friend>;
+  /** festa -> participação. Ausente enquanto ela não aconteceu com o jogador na vila. */
+  festivals: Record<string, FestivalEntry>;
+  /** Mares com carta náutica comprada, além da costa rasa. */
+  seas: string[];
+  /** Mar escolhido para pescar. */
+  sea: string;
   /** Primeiros passos com o Seu Nico. */
   tutorial: TutorialStatus;
 }

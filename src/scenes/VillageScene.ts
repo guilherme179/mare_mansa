@@ -13,7 +13,9 @@ import { createPlaces, type PlacesEntity } from '../entities/Places';
 import { createResidents, type ResidentsEntity } from '../entities/Residents';
 import { createLots, type LotsEntity } from '../entities/Lots';
 import { createLighthouse } from '../entities/Lighthouse';
+import { createFestivalBoat, type FestivalBoatEntity } from '../entities/FestivalBoat';
 import { createProps } from '../entities/Props';
+import { createSeaSpots, type SeaSpotsEntity } from '../entities/SeaSpots';
 import { createSeagulls } from '../entities/Seagulls';
 import { createStall } from '../entities/Stall';
 import { createTerrain } from '../render/environment/Terrain';
@@ -32,6 +34,8 @@ function placed(entity: Entity, at: { u: number; v: number; rotation: number }):
 /** Monta a vila. O grupo raiz usa o plano (u, v) alinhado à tela. */
 export interface VillageScene extends Entity {
   boat: BoatEntity;
+  festivalBoat: FestivalBoatEntity;
+  seaSpots: SeaSpotsEntity;
   bobber: BobberEntity;
   lots: LotsEntity;
   decorations: DecorationsEntity;
@@ -47,6 +51,8 @@ export interface VillageScene extends Entity {
 
 export function createVillageScene(): VillageScene {
   const boat = createFishingBoat();
+  const festivalBoat = createFestivalBoat();
+  const seaSpots = createSeaSpots();
   const bobber = createBobber();
   const lots = createLots();
   const decorations = createDecorations();
@@ -65,6 +71,8 @@ export function createVillageScene(): VillageScene {
     placed(createStall(), LAYOUT.stall),
     createDock(),
     boat,
+    festivalBoat,
+    seaSpots,
     bobber,
     lots,
     decorations,
@@ -82,6 +90,8 @@ export function createVillageScene(): VillageScene {
   root.add(...entities.map((e) => e.object));
   return {
     boat,
+    festivalBoat,
+    seaSpots,
     bobber,
     lots,
     decorations,

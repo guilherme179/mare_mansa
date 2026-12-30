@@ -1,6 +1,7 @@
 import { activeGoals, goalProgress } from '../../gameplay/goals';
 import { goalIcon } from '../goalIcon';
 import { totalHearts } from '../../gameplay/friendship';
+import { FESTIVALS_TAB, festivalBadge } from './festivals';
 import { friendCards } from './friends';
 import { action, card, reward, type ToolbarPanel } from './common';
 
@@ -8,7 +9,7 @@ export const GOALS_PANEL: ToolbarPanel = {
   id: 'goals',
   label: 'Metas',
   icon: 'goals',
-  badge: ({ save, now }) => activeGoals(save).filter((g) => goalProgress(save, g, now).done).length,
+  badge: (context) => activeGoals(context.save).filter((g) => goalProgress(context.save, g, context.now).done).length + festivalBadge(context),
   tabs: [
     {
       id: 'goals',
@@ -34,5 +35,6 @@ export const GOALS_PANEL: ToolbarPanel = {
       notice: ({ save }) => `Corações na vila: ${totalHearts(save)}. Converse e leve presentes.`,
       render: friendCards,
     },
+    FESTIVALS_TAB,
   ],
 };

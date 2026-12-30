@@ -18,5 +18,7 @@ export const CAMERA = {
   minPlotTap: 40,
   gardenView: { u: 7.2, v: 1.2, zoom: 2 },
   fishingView: { u: -1, v: 6, zoom: 1.6 },
+  /** Quanto a câmera anda em volta de um cenário longe da ilha. */
+  spotReach: 3,
   keyboardSpeed: 14,
 } as const;

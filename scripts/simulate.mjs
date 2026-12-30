@@ -142,7 +142,7 @@ function play({ sessions, minutes }, seed) {
       for (let now = start; now < end; now += CAST_SECONDS * 1000) {
         s = manage(s, now, (end - now) / 60_000, random);
         if (!g.isStorageFull(s, now) && random() < CATCH_CHANCE) {
-          const species = g.pickSpecies(level(s), random, g.villageBoost(s, now));
+          const species = g.pickSpecies(level(s), random, g.luckNow(s, now));
           const q = random();
           const caught = { speciesId: species.id, quality: q < 0.35 ? 'normal' : q < 0.7 ? 'boa' : 'excelente', weightKg: g.rollWeight(species, random) };
           s = track('pesca', s, g.receiveCatch(s, caught).save);

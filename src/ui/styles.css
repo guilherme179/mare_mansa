@@ -276,3 +276,10 @@ svg { width: 24px; height: 24px; flex: none; }
 .drawer .card .wanted svg.thumb { width: 24px; height: 24px; margin: 0; }
 .wanted + .wanted { margin-top: 2px; }
 @media (max-width: 430px) { .toolbar button { font-size: 0.6rem; letter-spacing: -0.01em; } }
+
+/* ---------- festas e mares ---------- */
+.curtain { position: fixed; inset: 0; background: #1d7f9f; opacity: 0; pointer-events: none; transition: opacity 0.26s; }
+.curtain.closed { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .curtain { transition: none; } }
+.section { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 4px 0; font-weight: 800; color: var(--teal); }
+.section small { color: var(--ink-soft); }

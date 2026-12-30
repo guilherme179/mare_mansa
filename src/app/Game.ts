@@ -1,6 +1,7 @@
 import type { SaveData } from '../../shared/save';
 import { Sound } from '../audio/Sound';
 import { CAMERA } from '../config/camera';
+import { DOCK_SPOT, isFarSea, SEA_SPOTS } from '../config/seaSpots';
 import { INITIAL_SAVE, SAVE_KEY, TUTORIAL } from '../config/game';
 import { QUALITY } from '../config/render';
 import { Store } from '../core/Store';
@@ -8,6 +9,7 @@ import { AREAS } from '../config/areas';
 import { areaById, clearing, freeLots, isAreaOpen, openAreas } from '../gameplay/areas';
 import { feetOf } from '../gameplay/decorating';
 import { remainingMs } from '../gameplay/expedition';
+import { festivalNow } from '../gameplay/calendar';
 import { canDeliver } from '../gameplay/orders';
 import { QualityMonitor, type QualityLevel } from '../render/quality';
 import { SceneRenderer } from '../render/SceneRenderer';
@@ -15,6 +17,7 @@ import { createVillageScene } from '../scenes/VillageScene';
 import { rememberQuality, startingQuality } from '../services/deviceQuality';
 import { LocalStorageSaveRepository } from '../services/LocalStorageSaveRepository';
 import type { SaveRepository } from '../services/SaveRepository';
+import { mountCurtain } from '../ui/Curtain';
 import { mountHud } from '../ui/Hud';
 import { createActions } from './actions';
 import { DecoratingController } from './DecoratingController';
@@ -55,7 +58,21 @@ export async function startGame(
   }
 
   const sound = new Sound();
-  const fishing = new FishingController(store, village.bobber, renderer.controls, Math.random, fishingSounds(sound));
+  const curtain = mountCurtain(hud.parentElement ?? document.body);
+  const fishing = new FishingController(store, village.bobber, renderer.controls, Math.random, fishingSounds(sound), (region) =>
+    curtain(() => {
+      const far = region && isFarSea(region) ? region : null;
+      village.seaSpots.show(far);
+      village.bobber.setSpot(far ? SEA_SPOTS[far].fishing : DOCK_SPOT);
+      if (far) {
+        const { u, v, zoom } = SEA_SPOTS[far].view;
+        renderer.controls.jump(u, v, zoom);
+      } else {
+        renderer.controls.reset();
+        renderer.controls.settle();
+      }
+    }),
+  );
   bindSaveSounds(store, sound);
   renderer.onFrame((dt) => fishing.update(dt));
 
@@ -70,6 +87,8 @@ export async function startGame(
     const now = Date.now();
     village.boat.setAway(remainingMs(store.get(), now) > 0, firstSync);
     const save = store.get();
+    // Durante o tutorial, um assunto por vez.
+    village.festivalBoat.setFestival(save.tutorial === 'done' ? (festivalNow(now)?.festival.id ?? null) : null, firstSync);
     village.wilds.sync(AREAS.map(({ id }) => ({ id, cleared: clearing(save, id, now), open: isAreaOpen(save, id, now) })));
     const areas = openAreas(save, now);
     if (areas.join() !== opened) {
@@ -132,6 +151,7 @@ export async function startGame(
     const resident = renderer.pick(px, py, village.residents.pickables)?.userData.residentId as string | undefined;
     // Um segundo toque atravessa quem já está conversando e alcança o que está atrás.
     if (resident && village.residents.greet(resident)) return ui.tapResident(resident);
+    if (renderer.pick(px, py, village.festivalBoat.pickables)) return ui.tapFestival();
     const plot = renderer.pick(px, py, village.garden.pickables)?.userData.plot as number | undefined;
     if (plot !== undefined) return ui.tapPlot(plot);
     // Entre prédios e enfeites, vale o que está na frente.

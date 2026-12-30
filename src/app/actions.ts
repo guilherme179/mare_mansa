@@ -5,6 +5,7 @@ import { collectHoney } from '../gameplay/apiary';
 import { availableLots, clearArea } from '../gameplay/areas';
 import { build, isStorageFull } from '../gameplay/construction';
 import { collectExpedition, startExpedition } from '../gameplay/expedition';
+import { contribute, ensureFestival } from '../gameplay/festivals';
 import { chat, giveGift } from '../gameplay/friendship';
 import { claimGoal } from '../gameplay/goals';
 import { buyPlot, harvest, plant } from '../gameplay/garden';
@@ -18,6 +19,7 @@ import { collectJob, startJob } from '../gameplay/production';
 import { renovate } from '../gameplay/renovation';
 import { sellToRestaurant } from '../gameplay/restaurant';
 import { finishTutorial, startTutorial } from '../gameplay/tutorial';
+import { buyChart, chooseSea } from '../gameplay/seas';
 import { buyBait, selectBait } from '../gameplay/shop';
 
 export function createActions(store: Store<SaveData>, now: () => number = Date.now) {
@@ -55,6 +57,11 @@ export function createActions(store: Store<SaveData>, now: () => number = Date.n
     claimGoal: (id: string) => apply(claimGoal(store.get(), id, now())),
     chat: (id: string) => apply(chat(store.get(), id, now())),
     gift: (id: string, key: string) => apply(giveGift(store.get(), id, key, now())),
+    contribute: (id: string, index: number) => apply(contribute(store.get(), id, index, now())),
+    buyChart: (id: string) => apply(buyChart(store.get(), id)),
+    chooseSea(id: string) {
+      store.update((save) => chooseSea(save, id));
+    },
     buyBait(id: string) {
       store.update((save) => buyBait(save, id));
     },
@@ -82,7 +89,7 @@ export function createActions(store: Store<SaveData>, now: () => number = Date.n
       store.update(finishTutorial);
     },
     refreshOrders() {
-      store.update((save) => ensureOrders(save, now()));
+      store.update((save) => ensureFestival(ensureOrders(save, now()), now()));
     },
   };
 }

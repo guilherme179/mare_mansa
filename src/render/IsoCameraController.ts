@@ -1,6 +1,6 @@
 import { MathUtils, OrthographicCamera, Vector3 } from 'three';
 import { CAMERA } from '../config/camera';
-import { baseViewHeight, clamp, clampToBounds, screenToGround, zoomAnchor, type Ground } from './cameraMath';
+import { baseViewHeight, clamp, clampToBounds, screenToGround, zoomAnchor, type Bounds, type Ground } from './cameraMath';
 
 /** Câmera isométrica: arrastar move, roda/pinça dá zoom, teclado complementa. */
 export class IsoCameraController {
@@ -8,6 +8,8 @@ export class IsoCameraController {
   private goal: Ground = { ...CAMERA.home };
   private current: Ground = { ...CAMERA.home };
   private goalZoom: number = CAMERA.zoom.initial;
+  /** Até onde a câmera anda: a ilha ou, na pesca distante, só em volta do barco. */
+  private bounds: Bounds = CAMERA.bounds;
   private zoomLevel: number = CAMERA.zoom.initial;
   private width = 1;
   private height = 1;
@@ -55,18 +57,35 @@ export class IsoCameraController {
         this.unitsPerPixel(this.goalZoom),
         CAMERA.elevation,
       );
-      this.goal = clampToBounds(zoomAnchor(this.goal, offset, this.goalZoom, next), CAMERA.bounds);
+      this.goal = clampToBounds(zoomAnchor(this.goal, offset, this.goalZoom, next), this.bounds);
     }
     this.goalZoom = next;
   }
 
   /** Enquadra um ponto da vila (usado pela pesca). */
   focus(u: number, v: number, zoom: number): void {
+    this.bounds = CAMERA.bounds;
     this.goal = clampToBounds({ u, v }, CAMERA.bounds);
     this.goalZoom = clamp(zoom, CAMERA.zoom.min, CAMERA.zoom.max);
   }
 
+  /** Vai de uma vez a um lugar longe da ilha e fica por lá até o próximo `focus` ou `reset`. */
+  jump(u: number, v: number, zoom: number): void {
+    const r = CAMERA.spotReach;
+    this.bounds = { minU: u - r, maxU: u + r, minV: v - r, maxV: v + r };
+    this.goal = { u, v };
+    this.goalZoom = zoom;
+    this.settle();
+  }
+
+  /** Chega ao destino sem passear até ele. */
+  settle(): void {
+    this.current = { ...this.goal };
+    this.zoomLevel = this.goalZoom;
+  }
+
   reset(): void {
+    this.bounds = CAMERA.bounds;
     this.goal = { ...CAMERA.home };
     this.goalZoom = CAMERA.zoom.initial;
   }
@@ -123,7 +142,7 @@ export class IsoCameraController {
 
   private pan(dx: number, dy: number): void {
     const move = screenToGround(dx, dy, this.unitsPerPixel(this.goalZoom), CAMERA.elevation);
-    this.goal = clampToBounds({ u: this.goal.u - move.u, v: this.goal.v - move.v }, CAMERA.bounds);
+    this.goal = clampToBounds({ u: this.goal.u - move.u, v: this.goal.v - move.v }, this.bounds);
   }
 
   private readonly onPointerDown = (e: PointerEvent): void => {
@@ -181,6 +200,6 @@ export class IsoCameraController {
     const y = held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp');
     if (!x && !y) return;
     const step = (CAMERA.keyboardSpeed * dt) / this.goalZoom;
-    this.goal = clampToBounds({ u: this.goal.u + x * step, v: this.goal.v + y * step }, CAMERA.bounds);
+    this.goal = clampToBounds({ u: this.goal.u + x * step, v: this.goal.v + y * step }, this.bounds);
   }
 }
