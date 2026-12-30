@@ -15,6 +15,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #1d7f9f; }
 #scene.dragging { cursor: grabbing; }
 #boot { position: fixed; inset: 0; display: grid; place-items: center; color: #fff; font-size: 1.3rem; background: #1d7f9f; padding: 24px; text-align: center; }
 #boot[hidden] { display: none; }
+#boot button { margin-top: 14px; padding: 10px 18px; border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 1rem; font-weight: 800; }
 #hud { position: fixed; inset: 0; pointer-events: none; user-select: none; }
 #hud button, .panel-box { pointer-events: auto; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; }
@@ -283,3 +284,40 @@ svg { width: 24px; height: 24px; flex: none; }
 @media (prefers-reduced-motion: reduce) { .curtain { transition: none; } }
 .section { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 4px 0; font-weight: 800; color: var(--teal); }
 .section small { color: var(--ink-soft); }
+
+/* ---------- amigos e conta ---------- */
+.camera-controls [data-social] { position: relative; }
+.camera-controls .dot { position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: #d9534a; border: 2px solid var(--paper); }
+.social { position: absolute; z-index: 3; left: 50%; top: 50%; translate: -50% -50%; width: min(400px, calc(100% - 24px)); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; animation: pop 0.25s ease-out; }
+.social[hidden], .visiting-bar[hidden], .camera-controls .dot[hidden] { display: none; }
+.social > header { display: flex; justify-content: space-between; align-items: center; }
+.social h2 { font-size: 1.3rem; line-height: 1.2; }
+.social > header button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--paper-dark); }
+.social > header svg { width: 18px; height: 18px; }
+.social .tabs { margin: 0; }
+.social .body { display: grid; gap: 10px; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d9bd8b transparent; }
+.social p { font-size: 0.85rem; line-height: 1.4; color: var(--ink-soft); }
+.social ul { list-style: none; display: grid; gap: 8px; }
+.social form { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: var(--paper-dark); }
+.social form[data-form='friend'] { grid-template-columns: 1fr auto; align-items: end; }
+.social label { display: grid; gap: 4px; font-size: 0.8rem; font-weight: 800; }
+/* 16px: abaixo disso o celular aproxima a página ao tocar no campo. */
+.social input { width: 100%; min-width: 0; padding: 9px 11px; border: 2px solid #dcc08e; border-radius: 10px; background: #fffdf6; color: var(--ink); font: inherit; font-size: 1rem; font-weight: 600; user-select: text; }
+.social input:focus-visible { outline: 3px solid var(--teal); outline-offset: 1px; border-color: transparent; }
+.social [data-form='friend'] input, .social .code { font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.08em; }
+.social .code { font-size: 1.05rem; user-select: text; }
+.social .code.big { padding: 14px 8px; border-radius: 12px; background: var(--paper-dark); text-align: center; font-size: 1.1rem; }
+.social .action { min-height: 40px; }
+.social .link { justify-self: center; padding: 6px; background: none; font-size: 0.8rem; font-weight: 700; text-decoration: underline; color: var(--ink-soft); }
+.social .empty { padding: 6px 4px; font-size: 0.85rem; color: var(--ink-soft); }
+.social .problem { color: #b0402f; font-weight: 700; }
+.social .problem:empty { display: none; }
+.social[aria-busy='true'] .action { opacity: 0.6; }
+.visiting-bar { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 12px 14px; }
+.visiting-bar strong { font-size: 1.05rem; }
+.visiting-bar .action { min-height: 40px; }
+/* Na casa dos outros, só se olha. */
+#hud.is-visiting :is(.toolbar, .drawer, .talk, .guide, .level-up, .placing, .next-goal, [data-social]), #hud.is-visiting .brand, #hud.is-visiting .coins { display: none; }
+#hud.is-social :is(.guide, .level-up) { display: none; }
+@media (max-width: 760px) { #hud.is-social .camera-controls { display: none; } }
+@media (prefers-reduced-motion: reduce) { .social { animation: none; } }

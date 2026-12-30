@@ -31,6 +31,7 @@ export const ICONS = {
   speaker: svg('<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/>'),
   rotate: svg('<path d="M18.5 15.8A7.5 7.5 0 1117.4 6.8L20 9.2"/><path d="M20 4v5.2h-5.2"/>'),
   move: svg('<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>'),
+  friends: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 2.8-6.5 6.5-6.5s6.5 2.5 6.5 6.5"/><path d="M16 4.8a3.5 3.5 0 010 6.4M18 14c2.2.9 3.5 3 3.5 6"/>'),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
 } as const;
 

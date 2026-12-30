@@ -9,11 +9,22 @@ import './ui/thumbs.css';
 
 const boot = document.getElementById('boot')!;
 
+function showTaken(): void {
+  boot.innerHTML = '<div><p>A vila abriu em outra aba.</p><button type="button">Continuar aqui</button></div>';
+  boot.querySelector('button')!.addEventListener('click', () => location.reload());
+  boot.hidden = false;
+}
+
+/** Cada save de desenvolvimento tem a própria conta, separada da real. */
+const params = new URLSearchParams(import.meta.env.DEV ? location.search : '');
+const accountKey = `${SAVE_KEY}:${params.has('novo') ? 'novo:' : params.has('teste') ? 'teste:' : ''}conta`;
+
 async function createRepository() {
   // `?novo` (só em desenvolvimento) começa sempre do zero, para ver o tutorial.
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('novo')) {
     const fresh = new LocalStorageSaveRepository(`${SAVE_KEY}:novo`);
     await fresh.save(INITIAL_SAVE);
+    localStorage.removeItem(accountKey);
     return fresh;
   }
   // `?teste` (só em desenvolvimento) não toca no progresso real.
@@ -46,7 +57,7 @@ function forcedQuality(): QualityLevel | undefined {
 
 createRepository()
   .then(grantCoins)
-  .then((saves) => startGame(document.getElementById('scene') as HTMLCanvasElement, document.getElementById('hud')!, saves, forcedQuality()))
+  .then((saves) => startGame(document.getElementById('scene') as HTMLCanvasElement, document.getElementById('hud')!, saves, forcedQuality(), accountKey, showTaken))
   .then((game) => {
     boot.hidden = true;
     // Gancho usado apenas pelo teste de fumaça em desenvolvimento.

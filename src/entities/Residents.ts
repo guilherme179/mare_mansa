@@ -138,6 +138,13 @@ export function createResidents(): ResidentsEntity {
     },
     setOpenAreas(ids) {
       edges = [...EDGES, ...ids.flatMap((id) => AREA_EDGES[id])];
+      // Na visita a uma vila menor, ninguém fica preso onde ainda é mata.
+      for (const p of people) {
+        if (p.stationed || neighbours(p.from).includes(p.to)) continue;
+        p.from = HOMES[p.id]!;
+        p.to = neighbours(p.from)[0]!;
+        p.t = 0;
+      }
     },
     greet(id) {
       const person = people.find((p) => p.id === id);

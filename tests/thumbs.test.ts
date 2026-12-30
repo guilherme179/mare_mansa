@@ -17,12 +17,14 @@ import { decorationIcon } from '../src/ui/thumbs/decorations';
 import { COOKING_ICON, HONEY_ICON, STOVE_ICON, dishIcon, fishGroupIcon } from '../src/ui/thumbs/dishes';
 import { reelIcon, rodIcon } from '../src/ui/thumbs/gear';
 import { SCENES } from '../src/ui/thumbs/scenes';
+import { seaIcon } from '../src/ui/thumbs/seas';
 
 const GROUPS = Object.keys(FISH_GROUPS) as FishGroup[];
 const PLOTS = [plotIcon(null, 0), LOCKED_PLOT, plotIcon('tomate', 0), ...CROPS.flatMap((c) => [plotIcon(c.id, 0.5), plotIcon(c.id, 1)])];
 const KITCHEN = [...CROPS.map((c) => cropIcon(c.id)), ...DISHES.map((d) => dishIcon(d.id)), ...GROUPS.map(fishGroupIcon), STOVE_ICON, COOKING_ICON, HONEY_ICON];
 const DECOR = DECORATIONS.map((d) => decorationIcon(d.id));
 const LANDS = [...AREAS.map((a) => areaIcon(a.id)), WILD_ICON];
+const SEAS = [...new Set(FISH.map((f) => f.region))].map(seaIcon);
 const EXTRAS = (Object.keys(EXTRA_BUILDINGS) as (keyof typeof EXTRA_BUILDINGS)[]).map(buildingIcon);
 
 const ICONS = [
@@ -35,6 +37,7 @@ const ICONS = [
   ...BUILDINGS.map((b) => buildingIcon(b.id)),
   ...DECOR,
   ...LANDS,
+  ...SEAS,
   ...BAITS.map((b) => baitIcon(b.id)),
   ...ROD_NAMES.map(rodIcon),
   ...REEL_NAMES.map(reelIcon),
@@ -45,6 +48,19 @@ const ICONS = [
 describe('miniaturas', () => {
   it('cada espécie tem desenho próprio, sem cair no padrão', () => {
     expect(new Set(FISH.map((f) => fishIcon(f.id))).size).toBe(FISH.length);
+  });
+
+  it('os peixes são leves, e a silhueta escondida dos de forma especial é só deles', () => {
+    for (const { id } of FISH) expect(fishIcon(id).length).toBeLessThanOrEqual(5000);
+    const odd = ['regaleco', 'peixe-lua', 'arraia', 'agulhao', 'tamboril', 'voador', 'galo', 'cirurgiao', 'frade', 'dourado', 'rei-da-mare'];
+    const hidden = ['sardinha', ...odd].map((id) => fishIcon(id, true));
+    expect(new Set(hidden).size).toBe(hidden.length);
+  });
+
+  it('cada mar tem cartão-postal próprio e leve', () => {
+    expect(SEAS).toHaveLength(5);
+    expect(new Set(SEAS).size).toBe(SEAS.length);
+    for (const svg of SEAS) expect(svg.length).toBeLessThanOrEqual(9000);
   });
 
   it('cada produto, prato e fase do canteiro tem desenho próprio', () => {

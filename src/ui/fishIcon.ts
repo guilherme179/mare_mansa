@@ -1,6 +1,9 @@
-import { INK, SHADE, blend, dot, flat, group, line, oval, shape, tone, xy, type Point } from './thumbs/draw';
+import { eye, fishFrame, question, renderFish } from './fishBody';
+import { COMMON } from './fishLooks';
+import { SPECIAL } from './fishSpecial';
+import { INK, SHADE, blend, dot, flat, line, shape, tone, xy, type Point } from './thumbs/draw';
 
-/** Desenho próprio de cada espécie, em SVG, com a mesma luz e o mesmo contorno das miniaturas. */
+/** Peixes da costa rasa, em SVG, com a mesma luz e o mesmo contorno das miniaturas. Os outros mares ficam em fishLooks.ts e fishSpecial.ts. */
 interface Look {
   back: string;
   belly: string;
@@ -90,6 +93,8 @@ function dorsalFin(top: readonly [Point, Point], [from, to, height, spikes]: Loo
 }
 
 export function fishIcon(speciesId: string, hidden = false): string {
+  const art = COMMON[speciesId] ?? SPECIAL[speciesId];
+  if (art) return renderFish(art, hidden);
   const look = LOOKS[speciesId] ?? LOOKS.sardinha!;
   const top = curve(look.up, -1);
   const bottom = curve(look.down, 1);
@@ -105,9 +110,8 @@ export function fishIcon(speciesId: string, hidden = false): string {
       : look.dorsal.map((d) => shape(dorsalFin(top, d), fin, 'stroke-width="1.1"')).join('') +
         shape(`M22 ${16 + look.down * 0.7}L27.5 ${16 + look.down * 0.95}L27 ${16 + look.down * 0.3}Z`, fin) +
         shape(`M12.5 ${16 + look.down * 0.8}L17.5 ${16 + look.down * 1.25}L18.5 ${16 + look.down * 0.8}Z`, fin));
-  const eye = (x: number, y: number, r: number): string => oval(x, y, r, r, '#fffdf4', 'stroke-width="1"') + dot(x - 0.2, y, r * 0.58, INK) + dot(x - 0.6, y - 0.6, r * 0.22, '#ffffff');
   const detail = hidden
-    ? shape(body, '#b7a98c') + group(line('M-3 -3a3 3 0 1 1 4.3 2.7q-1.3 .7 -1.3 2.3M0 5.1v.1', '#fff6e0', 2.2), `transform="translate(18 16) scale(${Math.min(1.25, look.up / 6.5).toFixed(2)})"`)
+    ? shape(body, '#b7a98c') + question(18, 16, Math.min(1.25, look.up / 6.5))
     : flat(body, look.back) +
       flat(`M${xy(MOUTH)}Q17 ${16 + look.down * 0.1} ${END} 16.5V17.5${lower}`, look.belly) +
       flat(`M${xy([6, 16 + look.down * 0.42])}Q18 ${16 + look.down * 0.85} 30 17.8${lower.replace(/ [\d.]+ [\d.]+Z$/, ` ${xy([6, 16 + look.down * 0.42])}Z`)}`, SHADE, 0.13) +
@@ -119,5 +123,5 @@ export function fishIcon(speciesId: string, hidden = false): string {
       line(`M3.7 17.3Q5.5 18.2 7 17.5`, INK, 0.9) +
       shape('M15 17.8C18 16.8 20.5 18.2 21 20.5C18.5 21.5 16 20.5 15 17.8Z', look.fin, 'stroke-width="1"') +
       (look.flat ? eye(9.3, 14.8, 1.9) + eye(9.8, 10.9, 1.7) : eye(8.7, 14.6, 2.1));
-  return `<svg class="fish-icon" viewBox="0 0 44 32" aria-hidden="true"><g stroke="${hidden ? '#8f7f61' : INK}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${fins}${detail}</g></svg>`;
+  return fishFrame(fins + detail, hidden);
 }

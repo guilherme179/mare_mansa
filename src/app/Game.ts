@@ -17,9 +17,14 @@ import { SceneRenderer } from '../render/SceneRenderer';
 import { createVillageScene } from '../scenes/VillageScene';
 import { rememberQuality, startingQuality } from '../services/deviceQuality';
 import { LocalStorageSaveRepository } from '../services/LocalStorageSaveRepository';
+import { httpTransport } from '../services/ApiClient';
+import { onlyTab } from '../services/onlyTab';
+import { Cloud, watchPage } from '../services/Cloud';
+import { migrateSave } from '../services/migrate';
 import type { SaveRepository } from '../services/SaveRepository';
 import { mountCurtain } from '../ui/Curtain';
 import { mountHud } from '../ui/Hud';
+import type { SocialPort } from '../ui/SocialView';
 import { createActions, createDispatch } from './actions';
 import { DecoratingController } from './DecoratingController';
 import { FishingController } from './FishingController';
@@ -35,7 +40,11 @@ export async function startGame(
   hud: HTMLElement,
   saves: SaveRepository = new LocalStorageSaveRepository(SAVE_KEY),
   forcedQuality?: QualityLevel,
+  accountKey = `${SAVE_KEY}:conta`,
+  /** A vila foi aberta em outra aba. */
+  onTaken: () => void = () => {},
 ): Promise<{
+  cloud: Cloud;
   renderer: SceneRenderer;
   store: Store<SaveData>;
   fishing: FishingController;
@@ -43,7 +52,8 @@ export async function startGame(
   village: ReturnType<typeof createVillageScene>;
   sound: Sound;
 }> {
-  const loaded = (await saves.load()) ?? structuredClone(INITIAL_SAVE);
+  const cloud = new Cloud(httpTransport, accountKey);
+  const loaded = cloud.localSave() ?? (await saves.load()) ?? structuredClone(INITIAL_SAVE);
   const store = new Store<SaveData>(loaded.seed ? loaded : { ...loaded, seed: newSeed() });
   const quality = forcedQuality ?? startingQuality();
   const renderer = new SceneRenderer(canvas, quality);
@@ -63,7 +73,7 @@ export async function startGame(
 
   const sound = new Sound();
   const curtain = mountCurtain(hud.parentElement ?? document.body);
-  const dispatch = createDispatch(store);
+  const dispatch = createDispatch(store, clock, (action) => cloud.record(action));
   const actions = createActions(store, dispatch);
   const fishing = new FishingController(store, dispatch, village.bobber, renderer.controls, Math.random, fishingSounds(sound), (region) =>
     curtain(() => {
@@ -88,10 +98,12 @@ export async function startGame(
   let firstSync = true;
   let decorated: SaveData['decorations'] = [];
   let opened = '';
+  /** Vila de um amigo na tela; a do jogador continua guardada e correndo. */
+  let visiting: SaveData | null = null;
   const sync = (): void => {
     const now = clock();
-    village.boat.setAway(remainingMs(store.get(), now) > 0, firstSync);
-    const save = store.get();
+    const save = visiting ?? store.get();
+    village.boat.setAway(remainingMs(save, now) > 0, firstSync);
     // Durante o tutorial, um assunto por vez.
     village.festivalBoat.setFestival(save.tutorial === 'done' ? (festivalNow(now)?.festival.id ?? null) : null, firstSync);
     village.wilds.sync(AREAS.map(({ id }) => ({ id, cleared: clearing(save, id, now), open: isAreaOpen(save, id, now) })));
@@ -100,19 +112,19 @@ export async function startGame(
       village.setOpenAreas(areas);
       opened = areas.join();
     }
-    village.lots.sync(lotViews(store.get(), now));
-    village.garden.sync(plotViews(store.get(), now));
-    const { decorations } = store.get();
+    village.lots.sync(lotViews(save, now));
+    village.garden.sync(plotViews(save, now));
+    const { decorations } = save;
     if (decorations !== decorated) {
       village.decorations.sync(decorations);
       village.clearGrass(decorations.flatMap((d) => feetOf(d.id, d)));
       decorated = decorations;
     }
-    village.residents.setBuilt(store.get().buildings.filter((b) => now >= b.readyAt).map((b) => b.buildingId));
+    village.residents.setBuilt(save.buildings.filter((b) => now >= b.readyAt).map((b) => b.buildingId));
     village.residents.setAlerts(
-      store.get().orders.filter((o) => canDeliver(store.get(), o, now)).map((o) => o.customerId),
+      save.orders.filter((o) => canDeliver(save, o, now)).map((o) => o.customerId),
     );
-    village.residents.station(TUTORIAL.guide.resident, store.get().tutorial === 'done' ? null : TUTORIAL.guide.node);
+    village.residents.station(TUTORIAL.guide.resident, save.tutorial === 'done' ? null : TUTORIAL.guide.node);
     firstSync = false;
   };
   store.subscribe(sync);
@@ -120,6 +132,54 @@ export async function startGame(
     actions.refreshOrders();
     sync();
   }, 500);
+
+  /** Troca a vila da tela atrás da cortina; null volta para casa. */
+  const show = (other: SaveData | null): Promise<void> =>
+    new Promise((resolve) => {
+      fishing.stop();
+      decorating.stop();
+      curtain(() => {
+        visiting = other;
+        firstSync = true;
+        renderer.controls.reset();
+        renderer.controls.settle();
+        sync();
+        resolve();
+      });
+    });
+  const social: SocialPort = {
+    get player() { return cloud.player; },
+    get status() { return cloud.status; },
+    get treats() { return cloud.treats; },
+    onChange: (listener) => cloud.onChange(listener),
+    signUp: (name, password) => cloud.signUp(name, password),
+    // Outra vila inteira: recarregar a página recomeça tudo com ela.
+    async logIn(name, password) {
+      await cloud.logIn(name, password);
+      location.reload();
+    },
+    recover: (name, recovery, password) => cloud.recover(name, recovery, password),
+    async logOut() {
+      await cloud.logOut();
+      location.reload();
+    },
+    async deleteAccount(password) {
+      await cloud.deleteAccount(password);
+      await saves.save(store.get());
+      location.reload();
+    },
+    friends: () => cloud.friends(),
+    addFriend: (code) => cloud.addFriend(code),
+    removeFriend: (id) => cloud.removeFriend(id),
+    openTreats: () => cloud.openTreats(),
+    leaveTreat: (id) => cloud.leaveTreat(id),
+    async visit(id) {
+      const { friend, village: theirs } = await cloud.visit(id);
+      await show(migrateSave(theirs) ?? INITIAL_SAVE);
+      return friend;
+    },
+    goHome: () => void show(null),
+  };
 
   const step = CAMERA.zoom.buttonStep;
   const ui = mountHud(hud, store, fishing, decorating, actions, {
@@ -149,11 +209,15 @@ export async function startGame(
       const area = areaById(id);
       if (area) renderer.controls.focus(area.view.u, area.view.v, area.view.zoom);
     },
-  });
+  }, social);
   renderer.controls.onTap = (px, py) => {
     if (decorating.state) return decorating.tap(px, py);
     // Gente primeiro: os moradores passam na frente das construções.
     const resident = renderer.pick(px, py, village.residents.pickables)?.userData.residentId as string | undefined;
+    if (visiting) {
+      if (resident && village.residents.greet(resident)) ui.greet(resident);
+      return;
+    }
     // Um segundo toque atravessa quem já está conversando e alcança o que está atrás.
     if (resident && village.residents.greet(resident)) return ui.tapResident(resident);
     if (renderer.pick(px, py, village.festivalBoat.pickables)) return ui.tapFestival();
@@ -167,7 +231,16 @@ export async function startGame(
     else if (decoration !== undefined) ui.tapDecoration(decoration as number);
   };
   actions.refreshOrders();
-  store.subscribe((save) => void saves.save(save));
+  // Com conta, quem guarda é a fila de ações; a vila sem conta fica como estava.
+  let taken = false;
+  store.subscribe((save) => void (taken || cloud.player || saves.save(save)));
+  onlyTab(accountKey, () => {
+    taken = true;
+    cloud.pause();
+    onTaken();
+  });
+  watchPage(cloud);
+  void cloud.start(store);
   renderer.start();
-  return { renderer, store, fishing, decorating, village, sound };
+  return { cloud, renderer, store, fishing, decorating, village, sound };
 }

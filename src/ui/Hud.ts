@@ -23,6 +23,7 @@ import { mountDecoratingView, type DecoratingPort } from './DecoratingView';
 import { mountFishingView, type FishingPort } from './FishingView';
 import { formatDuration } from './format';
 import { mountGuide } from './Guide';
+import { mountSocialView, type SocialPort } from './SocialView';
 import { ICONS } from './icons';
 import { portrait } from './portrait';
 import { unlockCard } from './unlockCard';
@@ -49,11 +50,15 @@ export interface Hud {
   /** Clique no Barco da Festa. */
   tapFestival(): void;
   tapResident(residentId: string): void;
+  /** Durante uma visita, os moradores só cumprimentam. */
+  greet(residentId: string): void;
   tapPlot(index: number): void;
   tapDecoration(index: number): void;
   /** Placa de uma área ainda fechada. */
   tapArea(id: string): void;
 }
+
+const GREETINGS = ['Visita! Que alegria.', 'Fique o tempo que quiser.', 'Essa vila é linda, não é?', 'Leve um abraço para a sua ilha.'];
 
 const el = <T extends HTMLElement>(root: ParentNode, selector: string): T => root.querySelector<T>(selector)!;
 
@@ -65,6 +70,7 @@ export function mountHud(
   decorating: DecoratingPort,
   game: GameActions,
   view: CameraActions,
+  social: SocialPort,
 ): Hud {
   root.innerHTML = `
     <header class="top">
@@ -83,6 +89,7 @@ export function mountHud(
     </header>
 
     <div class="camera-controls">
+      <button type="button" data-social aria-label="Amigos e conta" title="Amigos e conta">${ICONS.friends}<b class="dot" hidden></b></button>
       <button type="button" data-camera="zoomIn" aria-label="Aproximar">${ICONS.plus}</button>
       <button type="button" data-camera="zoomOut" aria-label="Afastar">${ICONS.minus}</button>
       <button type="button" data-camera="resetCamera" aria-label="Centralizar a vila" title="Centralizar (R)">${ICONS.home}</button>
@@ -263,6 +270,7 @@ export function mountHud(
     el(box, 'p').textContent = `Que bom ver você de novo! Olha só: ${sentence(news)}.`;
     el(box, '.row').innerHTML = '';
     box.hidden = false;
+    window.clearTimeout(talkTimer);
     talkTimer = window.setTimeout(hideTalk, 9000);
   };
 
@@ -425,6 +433,7 @@ export function mountHud(
   };
 
   const closeAll = (): void => {
+    friends.close();
     fishing.stop();
     decorating.stop();
     if (placing) setPlacing(null);
@@ -447,9 +456,11 @@ export function mountHud(
     if (camera) view[camera as 'zoomIn' | 'zoomOut' | 'resetCamera']();
     if (action) runAction(action, arg ?? '', Number(quantity));
     if ('cancel' in button.dataset) setPlacing(null);
+    if ('social' in button.dataset) friends.toggle();
     if (panel) {
       const same = open?.id === panel;
       closeAll();
+      hideTalk();
       openPanel(same ? null : (PANELS.find((p) => p.id === panel) ?? null));
     }
     if ('close' in button.dataset) open = null;
@@ -515,6 +526,11 @@ export function mountHud(
 
   mountFishingView(root, fishing);
   mountDecoratingView(root, decorating, toast);
+  const friends = mountSocialView(root, social, toast, () => {
+    closeAll();
+    hideTalk();
+    renderDrawer();
+  });
 
   let knownLevel = context().level;
   store.subscribe((save) => {
@@ -537,6 +553,10 @@ export function mountHud(
   welcomeBack();
 
   return {
+    greet(residentId) {
+      const resident = RESIDENTS.find((r) => r.id === residentId);
+      if (resident) toast(`${resident.name}: ${GREETINGS[lineIndex++ % GREETINGS.length]}`);
+    },
     tapPlot(index) {
       if (placing || view.approachGarden()) return;
       const plot = store.get().garden[index];
