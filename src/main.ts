@@ -35,15 +35,36 @@ async function createRepository() {
   return repository;
 }
 
-/** `?moedas=5000` (só em desenvolvimento) soma moedas ao save uma única vez. */
-async function grantCoins(saves: SaveRepository): Promise<SaveRepository> {
+/**
+ * Só em desenvolvimento, uma única vez por endereço aberto: `?moedas=5000` soma moedas, `?nivel=max` (ou um número)
+ * sobe o nível e `?pronto` termina as obras. O primeiro `?nivel` guarda uma cópia do save, que `?nivel=voltar` traz de volta.
+ */
+async function applyGrants(saves: SaveRepository): Promise<SaveRepository> {
   if (!import.meta.env.DEV) return saves;
   const url = new URL(location.href);
-  const amount = Number(url.searchParams.get('moedas'));
-  if (!Number.isInteger(amount) || amount <= 0) return saves;
-  await saves.save(addCoins((await saves.load()) ?? INITIAL_SAVE, amount));
-  // Tira o parâmetro do endereço para recarregar não somar de novo.
-  url.searchParams.delete('moedas');
+  const coins = Number(url.searchParams.get('moedas'));
+  const level = url.searchParams.get('nivel');
+  const finish = url.searchParams.has('pronto');
+  if (!coins && !level && !finish) return saves;
+  const { finishAll, raiseTo } = await import('./app/devGrants');
+  let save = (await saves.load()) ?? INITIAL_SAVE;
+  if (level) {
+    const kept = `${accountKey}:antes-do-nivel`;
+    const before = new LocalStorageSaveRepository(kept);
+    const copy = await before.load();
+    if (level === 'voltar') {
+      save = copy ?? save;
+      localStorage.removeItem(kept);
+    } else {
+      if (!copy) await before.save(save);
+      save = raiseTo(save, level);
+    }
+  }
+  if (Number.isInteger(coins) && coins > 0) save = addCoins(save, coins);
+  if (finish) save = finishAll(save, Date.now());
+  await saves.save(save);
+  // Tira os parâmetros do endereço para recarregar não repetir.
+  for (const name of ['moedas', 'nivel', 'pronto']) url.searchParams.delete(name);
   history.replaceState(null, '', url);
   return saves;
 }
@@ -55,7 +76,7 @@ function forcedQuality(): QualityLevel | undefined {
 }
 
 createRepository()
-  .then(grantCoins)
+  .then(applyGrants)
   .then((saves) => startGame(document.getElementById('scene') as HTMLCanvasElement, document.getElementById('hud')!, saves, forcedQuality(), accountKey, showTaken))
   .then((game) => {
     boot.hidden = true;

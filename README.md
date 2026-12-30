@@ -7,7 +7,7 @@ Para experimentar a produção sem horas de pesca, abra `http://localhost:5173/?
 
 Para ver o tutorial, abra `http://localhost:5173/?novo` (só no `npm run dev`): um jogo que recomeça do zero a cada recarga, também separado do seu.
 
-Para ganhar moedas no seu próprio save, abra `http://localhost:5173/?moedas=5000` (também só no `npm run dev`).
+Para ganhar moedas no seu próprio save, abra `http://localhost:5173/?moedas=5000` (também só no `npm run dev`). Do mesmo jeito, `?nivel=max` ou `?nivel=12` sobe o nível, guardando antes uma cópia do save que `?nivel=voltar` traz de volta, e `?pronto` termina na hora tudo o que está em andamento.
 
 O jogo escolhe sozinho a qualidade da imagem conforme o aparelho. Para fixar um nível, abra `http://localhost:5173/?qualidade=baixa`, `media` ou `alta` (só no `npm run dev`).
 
