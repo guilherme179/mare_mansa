@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { villageTime } from '../src/gameplay/day';
 import type { SaveData } from '../shared/save';
 import { TEST_SAVE } from '../src/app/testSave';
 import { EXPEDITIONS } from '../src/config/fishing';
@@ -23,7 +24,7 @@ import { migrateSave } from '../src/services/migrate';
 import { friendPanel } from '../src/ui/panels';
 
 const DAY = 86_400_000;
-const NOON = new Date(2027, 0, 10, 12).getTime();
+const NOON = villageTime(2027, 1, 10, 12);
 const IDS = Object.keys(FRIENDS) as ResidentId[];
 const stocked: SaveData = { ...TEST_SAVE, friends: {}, inventory: { 'corvina:normal': 3, 'sardinha:excelente': 2, 'tainha:normal': 40 }, pantry: { coentro: 2, caldo: 1 } };
 const friendly = (id: string, points: number, save = stocked): SaveData => ({ ...save, friends: { ...save.friends, [id]: { points, giftDay: 0, chatDay: 0, tastes: [] } } });
@@ -62,11 +63,11 @@ describe('amizade', () => {
   });
 
   it('um presente por dia: vira à meia-noite e atrasar o relógio não ajuda', () => {
-    const { save } = giveGift(stocked, 'cida', 'corvina:normal', new Date(2027, 0, 10, 23, 59).getTime());
-    expect(giveGift(save, 'cida', 'corvina:normal', new Date(2027, 0, 10, 23, 59, 30).getTime()).save).toBe(save);
+    const { save } = giveGift(stocked, 'cida', 'corvina:normal', villageTime(2027, 1, 10, 23) + 59 * 60_000);
+    expect(giveGift(save, 'cida', 'corvina:normal', villageTime(2027, 1, 10, 23) + 59.5 * 60_000).save).toBe(save);
     expect(canGift(save, 'cida', NOON - 3 * DAY)).toBe(false);
     expect(canGift(save, 'bento', NOON)).toBe(true);
-    expect(canGift(save, 'cida', new Date(2027, 0, 11, 0, 1).getTime())).toBe(true);
+    expect(canGift(save, 'cida', villageTime(2027, 1, 11) + 60_000)).toBe(true);
     expect(dayOf(NOON + DAY) - dayOf(NOON)).toBe(1);
   });
 

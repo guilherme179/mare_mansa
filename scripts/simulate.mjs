@@ -23,7 +23,7 @@ const g = await load(
   'config/areas', 'config/buildingLevels', 'config/game', 'config/garden', 'config/seas', 'core/random',
   'data/buildings', 'data/crops', 'data/decorations', 'data/dishes', 'data/fish', 'data/residents', 'data/festivals', 'data/levels', 'data/upgrades',
   'gameplay/apiary', 'gameplay/areas', 'gameplay/calendar', 'gameplay/catch', 'gameplay/construction', 'gameplay/decorating', 'gameplay/expedition', 'gameplay/festivals', 'gameplay/friendship', 'gameplay/garden', 'gameplay/goals', 'gameplay/income', 'gameplay/items',
-  'gameplay/kitchen', 'gameplay/market', 'gameplay/orders', 'gameplay/pantry', 'gameplay/production', 'gameplay/progression', 'gameplay/renovation', 'gameplay/restaurant', 'gameplay/seas', 'gameplay/upgrades',
+  'gameplay/kitchen', 'gameplay/line', 'gameplay/market', 'gameplay/orders', 'gameplay/pantry', 'gameplay/production', 'gameplay/progression', 'gameplay/renovation', 'gameplay/restaurant', 'gameplay/seas', 'gameplay/upgrades',
 );
 const level = (s) => g.levelFromXp(s.player.totalXp).level;
 
@@ -118,7 +118,7 @@ function manage(save, now, minutesLeft, random) {
     s = g.placeDecoration(s, d.id, g.nearestSpot(s.decorations, d.id, { u: 0, v: -14, rotation: 0 }, g.openAreas(s, now)), now).save;
     if (s === before) noRoom.add(tried);
   }
-  if (!s.expedition) s = g.startExpedition(s, minutesLeft < 5 ? 'longa' : 'media', now, Math.floor(random() * 1e9));
+  if (!s.expedition) s = g.startExpedition(s, minutesLeft < 5 ? 'longa' : 'media', now);
   return s;
 }
 
@@ -149,7 +149,7 @@ const MILESTONES = {
 
 function play({ sessions, minutes }, seed) {
   const random = g.createRandom(seed);
-  let s = { ...structuredClone(g.INITIAL_SAVE), tutorial: 'done' };
+  let s = { ...structuredClone(g.INITIAL_SAVE), tutorial: 'done', seed };
   const reached = {};
   let hours = 0;
   for (let day = 1; day <= DAYS; day++) {
@@ -160,10 +160,9 @@ function play({ sessions, minutes }, seed) {
       for (let now = start; now < end; now += CAST_SECONDS * 1000) {
         s = manage(s, now, (end - now) / 60_000, random);
         if (!g.isStorageFull(s, now) && random() < CATCH_CHANCE) {
-          const species = g.pickSpecies(level(s), random, g.luckNow(s, now));
           const q = random();
-          const caught = { speciesId: species.id, quality: q < 0.35 ? 'normal' : q < 0.7 ? 'boa' : 'excelente', weightKg: g.rollWeight(species, random) };
-          s = track('pesca', s, g.receiveCatch(s, caught).save);
+          const cast = g.throwLine(s, now);
+          s = track('pesca', s, g.land(cast, q < 0.35 ? 'normal' : q < 0.7 ? 'boa' : 'excelente', now + CAST_SECONDS * 1000).save);
         }
         hours += CAST_SECONDS / 3600;
         for (const [name, done] of Object.entries(MILESTONES)) if (!reached[name] && done(s, now)) reached[name] = `dia ${day} (${hours.toFixed(1)} h)`;

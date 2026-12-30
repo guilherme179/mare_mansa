@@ -28,6 +28,9 @@ export const INITIAL_SAVE: SaveData = {
   festivals: {},
   seas: [],
   sea: 'costa-rasa',
+  seed: 0,
+  casts: 0,
+  line: null,
   tutorial: 'new',
 };
 

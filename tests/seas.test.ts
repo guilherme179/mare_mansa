@@ -6,13 +6,14 @@ import { createRandom } from '../src/core/random';
 import { LEVEL_THRESHOLDS } from '../src/data/levels';
 import { FISH } from '../src/data/fish';
 import { luckNow, pickSpecies } from '../src/gameplay/catch';
+import { villageTime } from '../src/gameplay/day';
 import { collectExpedition, expeditionPlan, startExpedition } from '../src/gameplay/expedition';
 import { createOrder } from '../src/gameplay/orders';
 import { dishOfDay } from '../src/gameplay/restaurant';
 import { buyChart, chooseSea, commonCatch, currentSea, isSeaOpen, seaRefusal, seasonFish, speciesIn } from '../src/gameplay/seas';
 import { PANELS } from '../src/ui/panels';
 
-const NOON = new Date(2027, 0, 13, 12).getTime();
+const NOON = villageTime(2027, 1, 13, 12);
 const DAY = 86_400_000;
 const rich: SaveData = { ...TEST_SAVE, player: { ...TEST_SAVE.player, coins: 1e6, totalXp: LEVEL_THRESHOLDS.at(-1)! } };
 const all: SaveData = { ...rich, seas: SEAS.slice(1).map((s) => s.id) };
@@ -58,7 +59,7 @@ describe('mares', () => {
         expect(fish.minLevel).toBeLessThanOrEqual(minLevel);
       }
     }
-    const trip = startExpedition({ ...all, sea: 'recife', expedition: null }, 'longa', NOON, 9);
+    const trip = startExpedition({ ...all, sea: 'recife', expedition: null }, 'longa', NOON);
     // Trocar de mar com o barco fora não muda a carga.
     const { catches } = collectExpedition(chooseSea(trip, 'mar-aberto'), trip.expedition!.endsAt);
     expect(catches.every((c) => FISH.find((f) => f.id === c.speciesId)!.region === 'recife')).toBe(true);
@@ -80,7 +81,7 @@ describe('mares', () => {
 
 describe('temporada da semana', () => {
   it('dura de segunda a domingo e muda ao longo do ano', () => {
-    const monday = new Date(2027, 0, 11, 0, 1).getTime();
+    const monday = villageTime(2027, 1, 11) + 60_000;
     const fish = seasonFish('costa-rasa', 20, monday)!;
     expect(seasonFish('costa-rasa', 20, monday + 7 * DAY - 2 * 60_000)).toBe(fish);
     const year = new Set(Array.from({ length: 52 }, (_, i) => seasonFish('costa-rasa', 20, monday + i * 7 * DAY)!.id));

@@ -1,11 +1,13 @@
 import type { SaveData } from '../../shared/save';
 import { CAMERA } from '../config/camera';
 import { DECORATING, decorationById } from '../config/decorations';
+import { now } from '../core/clock';
 import type { Store } from '../core/Store';
 import type { DecorationsEntity } from '../entities/Decorations';
 import { openAreas } from '../gameplay/areas';
-import { buyRefusal, moveDecoration, nearestSpot, nextSpot, placeDecoration, returnDecoration, snapSpot, spotRefusal, type DecorationRefusal, type Spot } from '../gameplay/decorating';
+import { buyRefusal, nearestSpot, nextSpot, snapSpot, spotRefusal, type DecorationRefusal, type Spot } from '../gameplay/decorating';
 import type { SceneRenderer } from '../render/SceneRenderer';
+import type { Dispatch } from './actions';
 
 export interface DecoratingState extends Spot {
   id: string;
@@ -23,6 +25,7 @@ export class DecoratingController {
 
   constructor(
     private readonly store: Store<SaveData>,
+    private readonly dispatch: Dispatch,
     private readonly scene: DecorationsEntity,
     private readonly renderer: SceneRenderer,
   ) {
@@ -34,11 +37,11 @@ export class DecoratingController {
     const piece = this.current;
     if (!piece) return null;
     const save = this.store.get();
-    return { ...piece, refusal: (piece.index === null ? buyRefusal(save, piece.id, Date.now()) : null) ?? spotRefusal(save.decorations, piece.id, piece, piece.index, this.open) };
+    return { ...piece, refusal: (piece.index === null ? buyRefusal(save, piece.id, now()) : null) ?? spotRefusal(save.decorations, piece.id, piece, piece.index, this.open) };
   }
 
   private get open() {
-    return openAreas(this.store.get(), Date.now());
+    return openAreas(this.store.get(), now());
   }
 
   onChange(listener: (state: DecoratingState | null) => void): void {
@@ -81,13 +84,15 @@ export class DecoratingController {
   confirm(): DecorationRefusal | null {
     const piece = this.current;
     if (!piece) return null;
-    const now = Date.now();
-    const { save, refusal } = piece.index === null ? placeDecoration(this.store.get(), piece.id, piece, now) : moveDecoration(this.store.get(), piece.index, piece, now);
-    if (refusal) return refusal;
-    this.current = piece.index === null && !buyRefusal(save, piece.id, now) ? { ...piece, ...nextSpot(save.decorations, piece.id, piece, this.open) } : null;
+    const spot = { u: piece.u, v: piece.v, rotation: piece.rotation };
     // A peça antiga volta a aparecer antes de a cena receber o lugar novo.
     this.scene.hide(null);
-    this.store.update(() => save);
+    const { save, refusal } = piece.index === null ? this.dispatch('placeDecoration', piece.id, spot) : this.dispatch('moveDecoration', piece.index, spot);
+    if (refusal) {
+      this.publish();
+      return refusal;
+    }
+    this.current = piece.index === null && !buyRefusal(save, piece.id, now()) ? { ...piece, ...nextSpot(save.decorations, piece.id, piece, this.open) } : null;
     this.publish();
     return null;
   }
@@ -96,10 +101,9 @@ export class DecoratingController {
   giveBack(): number {
     const index = this.current?.index;
     if (index === null || index === undefined) return 0;
-    const { save, coins } = returnDecoration(this.store.get(), index);
     this.current = null;
     this.scene.hide(null);
-    this.store.update(() => save);
+    const { coins } = this.dispatch('returnDecoration', index);
     this.publish();
     return coins;
   }

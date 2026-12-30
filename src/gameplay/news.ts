@@ -13,7 +13,7 @@ export function readyNews(save: SaveData, now: number): string[] {
   const honey = save.buildings.reduce((sum, b) => sum + (now >= b.readyAt ? (honeyState(b, now)?.amount ?? 0) : 0), 0);
   const party = festivalNow(now);
   // Só nos primeiros dias, para não repetir a notícia.
-  const arrived = party && now - party.startsAt < 3 * 86_400_000 ? `o Barco da Festa atracou para ${party.festival.name}` : '';
+  const arrived = party && now - party.startsAt < 3 * 86_400_000 ? `o Barco da Festa chegou trazendo ${party.festival.article} ${party.festival.name}` : '';
   return [
     arrived,
     ripe ? (ripe === 1 ? 'um canteiro está no ponto de colher' : `${ripe} canteiros estão no ponto de colher`) : '',

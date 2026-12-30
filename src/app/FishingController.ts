@@ -3,13 +3,15 @@ import { isFarSea } from '../config/seaSpots';
 import type { Store } from '../core/Store';
 import type { SaveData } from '../../shared/save';
 import type { BobberEntity } from '../entities/Bobber';
-import { luckNow, pickSpecies, receiveCatch, type Catch, type Random } from '../gameplay/catch';
+import { type Catch, type Random } from '../gameplay/catch';
 import { castLine, catchOf, stepFishing, type FishingState } from '../gameplay/fishing';
 import { currentSea } from '../gameplay/seas';
-import { activeBait, consumeBait } from '../gameplay/shop';
+import { activeBait } from '../gameplay/shop';
 import { levelFromXp } from '../gameplay/progression';
 import { tutorialBarBonus } from '../gameplay/tutorial';
 import { upgradeBonus } from '../gameplay/upgrades';
+import { FISH } from '../data/fish';
+import type { Dispatch } from './actions';
 import type { IsoCameraController } from '../render/IsoCameraController';
 
 export interface FishingOutcome {
@@ -34,6 +36,7 @@ export class FishingController {
 
   constructor(
     private readonly store: Store<SaveData>,
+    private readonly dispatch: Dispatch,
     private readonly bobber: BobberEntity,
     private readonly camera: IsoCameraController,
     private readonly random: Random = Math.random,
@@ -54,12 +57,12 @@ export class FishingController {
     const save = this.store.get();
     const level = levelFromXp(save.player.totalXp).level;
     const bait = activeBait(save);
-    this.current = castLine(pickSpecies(level, this.random, luckNow(save, Date.now(), bait?.rareBoost)), this.random, level, {
+    const line = this.dispatch('cast').save.line!;
+    this.current = castLine(FISH.find((f) => f.id === line.speciesId)!, line.weightKg, this.random, level, {
       barBonus: upgradeBonus(save, 'rod') + (bait?.barBonus ?? 0) + tutorialBarBonus(save),
       gainBonus: upgradeBonus(save, 'reel'),
       biteFactor: bait?.biteFactor,
     });
-    this.store.update(consumeBait);
     this.outcome = null;
     this.holding = this.pressed = false;
     const { id } = currentSea(save);
@@ -94,9 +97,8 @@ export class FishingController {
     this.pressed = false;
     const caught = catchOf(this.current);
     if (caught) {
-      const result = receiveCatch(this.store.get(), caught);
-      this.outcome = { caught, xp: result.xp, isNew: result.isNew, isRecord: result.isRecord };
-      this.store.update(() => result.save);
+      const { xp, isNew, isRecord } = this.dispatch('land', caught.quality);
+      this.outcome = { caught, xp, isNew, isRecord };
     }
     this.publish();
   }

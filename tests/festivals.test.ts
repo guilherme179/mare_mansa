@@ -10,6 +10,7 @@ import { FESTIVALS } from '../src/data/festivals';
 import { FISH } from '../src/data/fish';
 import { LEVEL_THRESHOLDS } from '../src/data/levels';
 import { RESIDENTS } from '../src/data/residents';
+import { villageTime } from '../src/gameplay/day';
 import { comingFestivals, festivalNow } from '../src/gameplay/calendar';
 import { buyRefusal, copiesOf, nearestSpot, placeDecoration, returnDecoration } from '../src/gameplay/decorating';
 import { contribute, ensureFestival, festivalGifts } from '../src/gameplay/festivals';
@@ -19,7 +20,7 @@ import { pantryItem } from '../src/gameplay/pantry';
 import { migrateSave } from '../src/services/migrate';
 import { PANELS } from '../src/ui/panels';
 
-const on = (year: number, month: number, day: number, hour = 12): number => new Date(year, month - 1, day, hour).getTime();
+const on = (year: number, month: number, day: number, hour = 12): number => villageTime(year, month, day, hour);
 const JUNE = on(2027, 6, 15);
 
 /** Enche o estoque com o que a festa pede. */
@@ -41,7 +42,8 @@ describe('calendário', () => {
     for (let day = 0; day < 365; day++) {
       const now = on(2027, 1, 1) + day * 86_400_000;
       const active = FESTIVALS.filter((f) => {
-        const [m, d] = [new Date(now).getMonth() + 1, new Date(now).getDate()];
+        const date = new Date(now - 3 * 3_600_000);
+        const [m, d] = [date.getUTCMonth() + 1, date.getUTCDate()];
         const at = m * 100 + d;
         const [from, to] = [f.from[0] * 100 + f.from[1], f.to[0] * 100 + f.to[1]];
         return from <= to ? at >= from && at <= to : at >= from || at <= to;
@@ -169,7 +171,7 @@ describe('save e painel das festas', () => {
   it('atualiza a v10 sem perder a viagem do barco e limpa o que veio quebrado', () => {
     const { festivals: _f, seas: _s, sea: _a, ...rest } = TEST_SAVE;
     const old = { ...rest, version: 10, expedition: { durationId: 'media', startedAt: 1, endsAt: 2, seed: 3, level: 1, catches: 9 } };
-    expect(migrateSave(JSON.parse(JSON.stringify(old)))).toMatchObject({ version: 11, festivals: {}, seas: [], sea: 'costa-rasa', expedition: { region: 'costa-rasa', catches: 9 } });
+    expect(migrateSave(JSON.parse(JSON.stringify(old)))).toMatchObject({ version: 12, festivals: {}, seas: [], sea: 'costa-rasa', expedition: { region: 'costa-rasa', catches: 9 } });
     const entry = { edition: 2027, lines: [{ speciesId: 'tainha', form: 'fresco', quantity: 2 }], done: [true, true], gifts: 1 };
     const raw = JSON.parse(JSON.stringify({ ...TEST_SAVE, festivals: { junina: entry, natal: { edition: 'x' } }, seas: ['recife', 'lua'], sea: 'lua' }));
     expect(migrateSave(raw)).toMatchObject({ festivals: { junina: { ...entry, done: [true] } }, seas: ['recife'], sea: 'costa-rasa' });

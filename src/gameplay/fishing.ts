@@ -1,7 +1,7 @@
 /** Minigame de pesca como máquina de estados pura: espera -> fisgada -> briga -> fim. */
 import { FIGHT, MINIGAME, QUALITIES, type Quality } from '../config/fishing';
 import type { Behavior, FishSpecies } from '../data/fish';
-import { rollWeight, type Catch, type Random } from './catch';
+import type { Catch, Random } from './catch';
 
 export type Phase = 'waiting' | 'bite' | 'reeling' | 'caught' | 'escaped';
 export type EscapeReason = 'early' | 'late' | 'lost';
@@ -44,6 +44,7 @@ export interface Gear {
 
 export function castLine(
   species: FishSpecies,
+  weightKg: number,
   random: Random,
   level = 1,
   gear: Gear = { barBonus: 0, gainBonus: 0 },
@@ -52,7 +53,7 @@ export function castLine(
   return {
     phase: 'waiting',
     species,
-    weightKg: rollWeight(species, random),
+    weightKg,
     elapsed: 0,
     biteDelay: (min + random() * (max - min)) * (gear.biteFactor ?? 1),
     barPos: 0,

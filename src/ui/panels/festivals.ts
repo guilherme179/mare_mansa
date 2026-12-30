@@ -5,7 +5,7 @@ import { comingFestivals, festivalNow, type Edition } from '../../gameplay/calen
 import { buyRefusal } from '../../gameplay/decorating';
 import { canContribute, festivalEntry, festivalGifts, requestReward } from '../../gameplay/festivals';
 import { stockFor } from '../../gameplay/orders';
-import { formatDay } from '../format';
+import { formatDay, formatDays } from '../format';
 import { ICONS } from '../icons';
 import { decorationIcon } from '../thumbs/decorations';
 import { action, card, locked, reward, type PanelContext, type Tab } from './common';
@@ -61,7 +61,7 @@ function coming({ save }: PanelContext, { festival, startsAt, endsAt }: Edition)
   return card({
     art: decorationIcon(festival.prize),
     title: festival.name,
-    detail: `De ${formatDay(startsAt)} a ${formatDay(endsAt - DAY_MS)}${gifts ? `<br><b class="ok">Você tem ${gifts === 1 ? 'uma lembrança' : `${gifts} lembranças`}</b>` : ''}`,
+    detail: `${formatDays(startsAt, endsAt - DAY_MS)}${gifts ? `<br><b class="ok">Você tem ${gifts === 1 ? 'uma lembrança' : `${gifts} lembranças`}</b>` : ''}`,
     muted: !gifts,
   });
 }

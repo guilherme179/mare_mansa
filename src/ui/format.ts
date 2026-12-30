@@ -1,3 +1,5 @@
+import { TIME_ZONE } from '../gameplay/day';
+
 export function formatDuration(ms: number): string {
   const total = Math.ceil(ms / 1000);
   // Acima de uma hora os segundos só atrapalham.
@@ -12,4 +14,10 @@ export function formatDuration(ms: number): string {
 }
 
 /** "28 de dezembro". */
-export const formatDay = (ms: number): string => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+export const formatDay = (ms: number): string => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: TIME_ZONE });
+/** "De 5 a 22 de fevereiro", sem repetir o mês. */
+export function formatDays(from: number, to: number): string {
+  const [start, end] = [formatDay(from), formatDay(to)];
+  const [day, month] = start.split(' de ');
+  return `De ${end.endsWith(` de ${month}`) ? day : start} a ${end}`;
+}

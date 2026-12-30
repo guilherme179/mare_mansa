@@ -4,6 +4,7 @@ import { EXPEDITION_XP, EXPEDITIONS } from '../config/fishing';
 import { createRandom } from '../core/random';
 import { pickSpecies, receiveCatch, rollWeight, type Catch } from './catch';
 import { perk } from './friendship';
+import { seedOf } from './line';
 import { levelFromXp } from './progression';
 import { atLevel, buildingLevel } from './renovation';
 import { currentSea } from './seas';
@@ -18,12 +19,12 @@ export function expeditionPlan(save: SaveData, option: { durationMs: number; cat
   };
 }
 
-export function startExpedition(save: SaveData, durationId: string, now: number, seed: number): SaveData {
+export function startExpedition(save: SaveData, durationId: string, now: number): SaveData {
   const option = EXPEDITIONS.find((e) => e.id === durationId);
   if (!option || save.expedition) return save;
   const level = levelFromXp(save.player.totalXp).level;
   const { durationMs, catches } = expeditionPlan(save, option, now);
-  return { ...save, expedition: { durationId, startedAt: now, endsAt: now + durationMs, seed, level, catches, region: currentSea(save).id } };
+  return { ...save, expedition: { durationId, startedAt: now, endsAt: now + durationMs, seed: seedOf(save, 2, save.stats.expeditions), level, catches, region: currentSea(save).id } };
 }
 
 export const remainingMs = (save: SaveData, now: number): number =>

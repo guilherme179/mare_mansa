@@ -2,7 +2,7 @@
  * Contrato de persistência compartilhado entre o frontend e a futura API Node.js.
  * Mantenha este arquivo livre de dependências de DOM, Three.js ou Node.
  */
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 export interface PlayerProgress {
   coins: number;
@@ -67,6 +67,14 @@ export interface Expedition {
   region: string;
 }
 
+/** Linha na água: o peixe já está definido, falta tirá-lo de lá. */
+export interface FishingLine {
+  speciesId: string;
+  weightKg: number;
+  /** Antes disso ninguém conseguiria ter pescado. */
+  readyAt: number;
+}
+
 /** Participação em uma festa do calendário. */
 export interface FestivalEntry {
   /** Ano em que esta edição começou. */
@@ -111,7 +119,7 @@ export interface Kitchen {
   jobs: { dishId: string; startedAt: number; endsAt: number }[];
 }
 
-/** Amizade com um morador. Os dias são contados no relógio de quem joga. */
+/** Amizade com um morador. Os dias são os da vila (ver gameplay/day.ts). */
 export interface Friend {
   points: number;
   /** Dia do último presente e da última conversa que contou. */
@@ -159,6 +167,11 @@ export interface SaveData {
   seas: string[];
   /** Mar escolhido para pescar. */
   sea: string;
+  /** Semente dos sorteios deste jogador; 0 enquanto a vila não começou. */
+  seed: number;
+  /** Vezes que a linha foi lançada. */
+  casts: number;
+  line: FishingLine | null;
   /** Primeiros passos com o Seu Nico. */
   tutorial: TutorialStatus;
 }

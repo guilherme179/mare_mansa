@@ -12,7 +12,7 @@ type Strategy = (s: FishingState) => boolean;
 
 function play(speciesId: string, strategy: Strategy, seed = 1): FishingState {
   const random = createRandom(seed);
-  let state = castLine(FISH.find((f) => f.id === speciesId)!, random);
+  let state = castLine(FISH.find((f) => f.id === speciesId)!, 1, random);
   let held = false;
   for (let i = 0; i < 60 * 90 && state.phase !== 'caught' && state.phase !== 'escaped'; i++) {
     const holding = strategy(state);
@@ -79,10 +79,10 @@ describe('capturas', () => {
 });
 
 describe('expedição', () => {
-  const sent = startExpedition(INITIAL_SAVE, 'curta', 1000, 42);
+  const sent = startExpedition(INITIAL_SAVE, 'curta', 1000);
 
   it('não permite duas ao mesmo tempo nem recolher antes da hora', () => {
-    expect(startExpedition(sent, 'longa', 2000, 1)).toBe(sent);
+    expect(startExpedition(sent, 'longa', 2000)).toBe(sent);
     expect(collectExpedition(sent, sent.expedition!.endsAt - 1).save).toBe(sent);
   });
 
@@ -116,6 +116,6 @@ describe('mercado', () => {
 describe('migração do save', () => {
   it('atualiza um save da versão 1 sem perder o progresso', () => {
     const old = { version: 1, player: { coins: 99, gems: 1, totalXp: 120 }, inventory: {}, buildings: [] };
-    expect(migrateSave(old)).toMatchObject({ version: 11, player: { coins: 99, totalXp: 120 }, expedition: null, discovered: {} });
+    expect(migrateSave(old)).toMatchObject({ version: 12, player: { coins: 99, totalXp: 120 }, expedition: null, discovered: {} });
   });
 });

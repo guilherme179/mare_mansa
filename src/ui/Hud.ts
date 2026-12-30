@@ -1,3 +1,4 @@
+import { now as clock } from '../core/clock';
 import type { SaveData } from '../../shared/save';
 import { GAME_NAME } from '../config/game';
 import type { GameActions } from '../app/actions';
@@ -135,7 +136,7 @@ export function mountHud(
 
   const context = () => {
     const save = store.get();
-    return { save, level: levelFromXp(save.player.totalXp).level, now: Date.now() };
+    return { save, level: levelFromXp(save.player.totalXp).level, now: clock() };
   };
 
   const renderDrawer = (): void => {
@@ -328,7 +329,7 @@ export function mountHud(
       renderDrawer();
       fishing.cast();
     } else if (name === 'place') {
-      if (!freeLots(store.get(), Date.now()).length) return toast('Todos os terrenos estão ocupados. Abra uma área nova em Terrenos.');
+      if (!freeLots(store.get(), clock()).length) return toast('Todos os terrenos estão ocupados. Abra uma área nova em Terrenos.');
       open = null;
       renderDrawer();
       setPlacing(arg);
@@ -462,7 +463,7 @@ export function mountHud(
 
   // Atualiza só os cronômetros; redesenha o painel quando algum termina.
   window.setInterval(() => {
-    const now = Date.now();
+    const now = clock();
     let finished = false;
     for (const element of root.querySelectorAll<HTMLElement>('[data-until]')) {
       const left = Number(element.dataset.until) - now;
@@ -485,7 +486,7 @@ export function mountHud(
   let pending = new Set<string>();
   window.setInterval(() => {
     const save = store.get();
-    const now = Date.now();
+    const now = clock();
     const running = new Set<string>();
     const done: string[] = [];
     const track = (key: string, endsAt: number, message: string): void => {
@@ -539,7 +540,7 @@ export function mountHud(
     tapPlot(index) {
       if (placing || view.approachGarden()) return;
       const plot = store.get().garden[index];
-      if (plot && isRipe(plot, Date.now())) return gather(index);
+      if (plot && isRipe(plot, clock())) return gather(index);
       fishing.stop();
       openPanel(PANELS.find((p) => p.id === 'garden')!);
       tab = 'plots';

@@ -4,6 +4,7 @@ import { CAMERA } from '../config/camera';
 import { DOCK_SPOT, isFarSea, SEA_SPOTS } from '../config/seaSpots';
 import { INITIAL_SAVE, SAVE_KEY, TUTORIAL } from '../config/game';
 import { QUALITY } from '../config/render';
+import { now as clock } from '../core/clock';
 import { Store } from '../core/Store';
 import { AREAS } from '../config/areas';
 import { areaById, clearing, freeLots, isAreaOpen, openAreas } from '../gameplay/areas';
@@ -19,12 +20,14 @@ import { LocalStorageSaveRepository } from '../services/LocalStorageSaveReposito
 import type { SaveRepository } from '../services/SaveRepository';
 import { mountCurtain } from '../ui/Curtain';
 import { mountHud } from '../ui/Hud';
-import { createActions } from './actions';
+import { createActions, createDispatch } from './actions';
 import { DecoratingController } from './DecoratingController';
 import { FishingController } from './FishingController';
 import { lotViews } from './lotViews';
 import { plotViews } from './plotViews';
 import { bindSaveSounds, fishingSounds } from './soundEvents';
+
+const newSeed = (): number => 1 + Math.floor(Math.random() * (2 ** 31 - 2));
 
 /** Raiz de composição: o único lugar que conhece renderização, UI, gameplay e serviços juntos. */
 export async function startGame(
@@ -40,7 +43,8 @@ export async function startGame(
   village: ReturnType<typeof createVillageScene>;
   sound: Sound;
 }> {
-  const store = new Store<SaveData>((await saves.load()) ?? structuredClone(INITIAL_SAVE));
+  const loaded = (await saves.load()) ?? structuredClone(INITIAL_SAVE);
+  const store = new Store<SaveData>(loaded.seed ? loaded : { ...loaded, seed: newSeed() });
   const quality = forcedQuality ?? startingQuality();
   const renderer = new SceneRenderer(canvas, quality);
   const village = createVillageScene();
@@ -59,7 +63,9 @@ export async function startGame(
 
   const sound = new Sound();
   const curtain = mountCurtain(hud.parentElement ?? document.body);
-  const fishing = new FishingController(store, village.bobber, renderer.controls, Math.random, fishingSounds(sound), (region) =>
+  const dispatch = createDispatch(store);
+  const actions = createActions(store, dispatch);
+  const fishing = new FishingController(store, dispatch, village.bobber, renderer.controls, Math.random, fishingSounds(sound), (region) =>
     curtain(() => {
       const far = region && isFarSea(region) ? region : null;
       village.seaSpots.show(far);
@@ -76,15 +82,14 @@ export async function startGame(
   bindSaveSounds(store, sound);
   renderer.onFrame((dt) => fishing.update(dt));
 
-  const actions = createActions(store);
-  const decorating = new DecoratingController(store, village.decorations, renderer);
+  const decorating = new DecoratingController(store, dispatch, village.decorations, renderer);
 
   // Cena e pedidos acompanham o save e a passagem do tempo (obras, produção, expedição).
   let firstSync = true;
   let decorated: SaveData['decorations'] = [];
   let opened = '';
   const sync = (): void => {
-    const now = Date.now();
+    const now = clock();
     village.boat.setAway(remainingMs(store.get(), now) > 0, firstSync);
     const save = store.get();
     // Durante o tutorial, um assunto por vez.
@@ -135,7 +140,7 @@ export async function startGame(
       village.lots.setPlacing(placing);
       if (!placing) return;
       // Com a vila cheia, mostra a área onde ainda há lugar.
-      const free = freeLots(store.get(), Date.now());
+      const free = freeLots(store.get(), clock());
       const area = free.every((l) => l.area) ? AREAS.find((a) => a.id === free[0]?.area) : undefined;
       const { u, v, zoom } = area?.view ?? CAMERA.buildView;
       renderer.controls.focus(u, v, zoom);
